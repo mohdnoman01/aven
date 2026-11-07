@@ -1,0 +1,40 @@
+name: Feature request
+description: Propose a user problem and a possible solution.
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What user problem are we solving?
+      description: Focus on the user need, not only the proposed feature.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Who benefits and how will we know?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Product area
+      options:
+        - Onboarding and identity
+        - Communities and discovery
+        - Rooms and conversations
+        - Audio and realtime
+        - Privacy and safety
+        - Android
+        - Backend
+        - Web
+        - Other
+    validations:
+      required: true
