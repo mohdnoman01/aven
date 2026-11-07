@@ -28,9 +28,9 @@
 - [x] Create phased roadmap and decision log.
 - [ ] Confirm MVP scope through user research.
 - [ ] Finalise design system and screen specifications.
-- [ ] Agree Android/backend/web workspace layout and build tooling.
-- [ ] Add CI checks and issue/PR templates.
-- [ ] Review architecture and open questions.
+- [x] Add Android/backend/web/infrastructure workspace guidance; build tooling remains pending.
+- [x] Add documentation CI, issue templates and PR template.
+- [x] Create an explicit open-questions and Phase 0 exit-gates tracker.
 
 ## Current technical direction
 - Android: Kotlin + Jetpack Compose.
