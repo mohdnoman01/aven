@@ -1,0 +1,52 @@
+package com.aven.core.data.di
+
+import com.aven.core.data.repository.AuthRepositoryImpl
+import com.aven.core.data.repository.CommunityRepositoryImpl
+import com.aven.core.data.repository.InterestRepositoryImpl
+import com.aven.core.data.repository.MessageRepositoryImpl
+import com.aven.core.data.repository.UserRepositoryImpl
+import com.aven.core.domain.repository.AuthRepository
+import com.aven.core.domain.repository.CommunityRepository
+import com.aven.core.domain.repository.InterestRepository
+import com.aven.core.domain.repository.MessageRepository
+import com.aven.core.domain.repository.UserRepository
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class RepositoryModule {
+
+    @Binds
+    @Singleton
+    abstract fun bindAuthRepository(
+        impl: AuthRepositoryImpl
+    ): AuthRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindUserRepository(
+        impl: UserRepositoryImpl
+    ): UserRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCommunityRepository(
+        impl: CommunityRepositoryImpl
+    ): CommunityRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindMessageRepository(
+        impl: MessageRepositoryImpl
+    ): MessageRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindInterestRepository(
+        impl: InterestRepositoryImpl
+    ): InterestRepository
+}

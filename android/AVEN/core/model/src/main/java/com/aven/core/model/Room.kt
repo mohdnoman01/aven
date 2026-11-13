@@ -1,0 +1,13 @@
+package com.aven.core.model
+
+enum class RoomType {
+    TEXT, VOICE
+}
+
+data class Room(
+    val id: String,
+    val communityId: String,
+    val name: String,
+    val type: RoomType = RoomType.TEXT,
+    val activeUserCount: Int = 0
+)
