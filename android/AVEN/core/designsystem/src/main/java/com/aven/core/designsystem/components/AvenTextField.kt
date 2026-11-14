@@ -1,11 +1,13 @@
 package com.aven.core.designsystem.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.VisualTransformation
 import com.aven.core.designsystem.theme.DarkIndigoSurface
 import com.aven.core.designsystem.theme.MintAccent
 import com.aven.core.designsystem.theme.TextMuted
@@ -18,7 +20,12 @@ fun AvenTextField(
     label: String,
     modifier: Modifier = Modifier,
     placeholder: String = "",
-    isSingleLine: Boolean = true
+    isSingleLine: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    isError: Boolean = false,
+    supportingText: String? = null,
+    trailingIcon: @Composable (() -> Unit)? = null
 ) {
     OutlinedTextField(
         value = value,
@@ -26,6 +33,11 @@ fun AvenTextField(
         label = { Text(label) },
         placeholder = { Text(placeholder) },
         singleLine = isSingleLine,
+        keyboardOptions = keyboardOptions,
+        visualTransformation = visualTransformation,
+        isError = isError,
+        supportingText = supportingText?.let { text -> { Text(text = text) } },
+        trailingIcon = trailingIcon,
         modifier = modifier.fillMaxWidth(),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MintAccent,

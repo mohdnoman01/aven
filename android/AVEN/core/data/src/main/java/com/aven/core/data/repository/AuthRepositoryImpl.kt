@@ -1,26 +1,97 @@
 package com.aven.core.data.repository
 
+import com.aven.core.common.result.AppError
 import com.aven.core.common.result.Resource
+import com.aven.core.data.error.toAppError
+import com.aven.core.data.mapper.toDomain
+import com.aven.core.domain.model.AuthState
 import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.model.User
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import com.aven.core.network.supabase.SupabaseAuthDataSource
+import com.aven.core.network.supabase.SupabaseSession
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
-class AuthRepositoryImpl @Inject constructor() : AuthRepository {
-    override suspend fun login(email: String, pass: String): Resource<User> {
-        return Resource.Success(User(id = "1", username = "demo", email = email))
+class AuthRepositoryImpl @Inject constructor(
+    private val dataSource: SupabaseAuthDataSource
+) : AuthRepository {
+
+    override val authState: Flow<AuthState> = dataSource.session.map { session ->
+        when (session) {
+            SupabaseSession.Loading -> AuthState.Loading
+            is SupabaseSession.Authenticated -> session.user.toDomain().let { user ->
+                if (session.user.isEmailVerified) {
+                    AuthState.Authenticated(user)
+                } else {
+                    AuthState.Unverified(user)
+                }
+            }
+            SupabaseSession.Unauthenticated -> AuthState.Unauthenticated
+            SupabaseSession.NetworkError -> AuthState.NetworkError
+        }
     }
 
-    override suspend fun signUp(email: String, pass: String, username: String): Resource<User> {
-        return Resource.Success(User(id = "1", username = username, email = email))
+    override suspend fun login(email: String, pass: String): Resource<User> = call {
+        dataSource.signIn(email, pass).toDomain()
     }
 
-    override suspend fun logout(): Resource<Unit> {
-        return Resource.Success(Unit)
+    override suspend fun signUp(
+        email: String,
+        pass: String,
+        username: String
+    ): Resource<User> {
+        val available = try {
+            dataSource.isUsernameAvailable(username)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return Resource.Error(e.toAppError())
+        }
+        if (!available) {
+            return Resource.Error(AppError.ValidationError("That username is taken."))
+        }
+        return call { dataSource.signUp(email, pass, username).toDomain() }
     }
 
-    override fun getCurrentUser(): Flow<User?> {
-        return flowOf(User(id = "1", username = "demo", email = "demo@aven.com"))
+    override suspend fun verifyEmailOtp(email: String, code: String): Resource<User> = call {
+        dataSource.verifyEmailOtp(email, code).toDomain()
+    }
+
+    override suspend fun resendVerificationEmail(email: String): Resource<Unit> = call {
+        dataSource.resendVerificationEmail(email)
+    }
+
+    override suspend fun requestPasswordReset(email: String): Resource<Unit> = call {
+        dataSource.requestPasswordReset(email)
+    }
+
+    override suspend fun resetPassword(
+        email: String,
+        code: String,
+        newPassword: String
+    ): Resource<Unit> = call {
+        dataSource.resetPassword(email, code, newPassword)
+    }
+
+    override suspend fun logout(): Resource<Unit> = call {
+        dataSource.signOut()
+    }
+
+    override suspend fun retrySessionRestore(): Resource<Unit> = call {
+        dataSource.restoreSession()
+    }
+
+    override fun getCurrentUser(): Flow<User?> = authState.map { state ->
+        (state as? AuthState.Authenticated)?.user
+    }
+
+    private suspend fun <T> call(block: suspend () -> T): Resource<T> = try {
+        Resource.Success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Resource.Error(e.toAppError())
     }
 }

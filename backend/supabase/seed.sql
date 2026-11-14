@@ -1,0 +1,2 @@
+-- Local seed data is intentionally empty for now.
+-- Auth users should be created through the app or the local Supabase Studio.

@@ -4,9 +4,9 @@
 
 ## Current snapshot
 - **Working name:** AVEN (legal clearance pending)
-- **Current phase:** Phase 0 — Foundation
+- **Current phase:** Phase 2 — Core experience (Auth V1 in progress)
 - **Overall status:** In progress
-- **Last updated:** 2026-11-07
+- **Last updated:** 2026-11-14
 
 ## Phase tracker
 
@@ -14,23 +14,28 @@
 | --- | --- | --- |
 | 0 | Product foundation, repository, docs, architecture direction and design system | In progress |
 | 1 | Research comparable products; adopt/adapt/build decisions | Not started |
-| 2 | Core experience: identity, communities, rooms and text conversations | Not started |
+| 2 | Core experience: identity, communities, rooms and text conversations | In progress |
 | 3 | Realtime, audio and trust/safety hardening | Not started |
 | 4 | Closed beta, feedback and reliability | Not started |
 | 5 | Scale readiness and responsible expansion | Not started |
 
-## Phase 0 checklist
-- [x] Create private GitHub repository.
-- [x] Establish README and repository conventions.
-- [x] Write product vision and initial requirements.
-- [x] Document proposed architecture and conceptual data model.
-- [x] Establish security/privacy baseline.
-- [x] Create phased roadmap and decision log.
-- [ ] Confirm MVP scope through user research.
-- [ ] Finalise design system and screen specifications.
-- [x] Add Android/backend/web/infrastructure workspace guidance; build tooling remains pending.
-- [x] Add documentation CI, issue templates and PR template.
-- [x] Create an explicit open-questions and Phase 0 exit-gates tracker.
+## Auth V1
+Implemented:
+- [x] Username-aware email/password signup with server-side username availability and uniqueness handling.
+- [x] Six-digit email confirmation OTP and resend flow using the local Supabase inbox.
+- [x] Login, logout and persisted session state.
+- [x] Unconfirmed sessions are gated to verification; a failed session restore offers retry and local logout clears the session offline.
+- [x] Auth-gated app navigation with splash, login, signup, verification, reset and placeholder home.
+- [x] Password reset by recovery OTP followed by password update.
+- [x] Friendly validation and server-error mapping.
+- [x] Domain and data unit tests.
+- [x] Local Supabase migration, email templates and client setup docs.
+
+Remaining before Auth V1 is considered complete:
+- [ ] Run the full flow against a local Supabase stack and an emulator.
+- [ ] Validate template loading with the installed Supabase CLI version.
+- [ ] Add instrumented/UI tests for the auth screens.
+- [ ] Add account lockout, audit logging and production email/SMTP configuration.
 
 ## Current technical direction
 - Android: Kotlin + Jetpack Compose.
@@ -48,8 +53,15 @@ These are proposals, not irreversible commitments.
 4. Validate the proposed 72-hour community-message expiry with users and legal review.
 5. Establish age safeguards, moderation operations and India compliance requirements.
 6. Complete AVEN trademark, domain and app-store name checks before public branding.
+7. Verify Supabase email rate limits and SMTP behavior before any shared environment.
 
 ## Change log
+### 2026-11-14
+- Added Auth V1 across local Supabase, network, domain, data and auth UI.
+- Added username uniqueness trigger, availability RPC, six-digit confirmation/recovery templates and auth unit tests.
+- Added auth-gated navigation and debug-only cleartext support for the local stack.
+- Hardened session handling: unverified-user gating, recoverable restore errors, offline logout and recovery-session cleanup.
+
 ### 2026-11-07
 - Repository initialised as private `mohdnoman01/aven`.
 - Added product, requirements, architecture, data-model, privacy, roadmap, competitive research and contribution documentation.
