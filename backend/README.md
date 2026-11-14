@@ -25,6 +25,7 @@ supabase status
 - OTP length is 6 and password minimum length is 8.
 
 Relevant files:
+
 - `supabase/config.toml`
 - `supabase/migrations/20261114120000_auth_v1_profiles.sql`
 - `supabase/templates/confirmation.html`

@@ -14,6 +14,7 @@ Track unresolved decisions here. Add an owner and evidence before closing an ite
 | Which India privacy and intermediary obligations apply at launch? | Launch readiness and operational requirements. | Legal / Trust | Open |
 
 ## Phase 0 exit gates
+
 - [ ] MVP user problem supported by research.
 - [ ] Core user journey and design system documented.
 - [ ] Data access matrix and RLS policy plan reviewed.

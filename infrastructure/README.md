@@ -3,6 +3,7 @@
 Infrastructure-as-code and deployment configuration will be added after the environment and hosting decisions are approved.
 
 Expected concerns:
+
 - isolated development, staging and production environments;
 - least-privilege access and managed secrets;
 - backups, restore drills and retention;
