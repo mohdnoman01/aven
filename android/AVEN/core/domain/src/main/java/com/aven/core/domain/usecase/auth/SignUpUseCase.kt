@@ -9,7 +9,7 @@ import javax.inject.Inject
 
 class SignUpUseCase @Inject constructor(private val repository: AuthRepository) {
     suspend operator fun invoke(email: String, pass: String, username: String): Resource<User> {
-        val normalizedUsername = username.trim()
+        val normalizedUsername = username.trim().lowercase()
         AuthValidator.emailError(email)?.let {
             return Resource.Error(AppError.ValidationError(it))
         }

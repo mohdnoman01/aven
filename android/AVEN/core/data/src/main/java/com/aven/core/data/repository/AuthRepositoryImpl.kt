@@ -8,6 +8,7 @@ import com.aven.core.domain.model.AuthState
 import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.model.User
 import com.aven.core.network.supabase.SupabaseAuthDataSource
+import com.aven.core.network.supabase.SupabaseAuthException
 import com.aven.core.network.supabase.SupabaseSession
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -47,7 +48,11 @@ class AuthRepositoryImpl @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return Resource.Error(e.toAppError())
+            if (e.isMissingUsernameRpc()) {
+                true
+            } else {
+                return Resource.Error(e.toAppError())
+            }
         }
         if (!available) {
             return Resource.Error(AppError.ValidationError("That username is taken."))
@@ -86,6 +91,12 @@ class AuthRepositoryImpl @Inject constructor(
     override fun getCurrentUser(): Flow<User?> = authState.map { state ->
         (state as? AuthState.Authenticated)?.user
     }
+
+    // Preflight is optional: a schema-cache miss means the RPC is not deployed yet; the signup trigger still enforces uniqueness.
+    private fun Throwable.isMissingUsernameRpc(): Boolean =
+        "${(this as? SupabaseAuthException)?.serverMessage.orEmpty()} $message ${cause?.message}"
+            .lowercase()
+            .let { "pgrst202" in it || "schema cache" in it || "could not find the function" in it }
 
     private suspend fun <T> call(block: suspend () -> T): Resource<T> = try {
         Resource.Success(block())

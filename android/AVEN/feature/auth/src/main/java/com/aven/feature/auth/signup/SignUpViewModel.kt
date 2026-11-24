@@ -51,8 +51,8 @@ class SignUpViewModel @Inject constructor(
             uiState = uiState.copy(error = "Passwords do not match.")
             return
         }
+        uiState = uiState.copy(isLoading = true, error = null)
         viewModelScope.launch {
-            uiState = uiState.copy(isLoading = true, error = null)
             when (val result = signUpUseCase(
                 email = uiState.email,
                 pass = uiState.password,

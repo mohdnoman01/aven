@@ -33,7 +33,8 @@ fun VerifyEmailScreen(
 
     AuthScaffold(
         title = "Check your email",
-        subtitle = "We sent a 6-digit code to ${state.email.ifBlank { email }}.",
+        subtitle = "If this email is available for a new account, a 6-digit code will arrive at " +
+            "${state.email.ifBlank { email }}. Already have an account? Go back and sign in.",
         onBack = onBack
     ) {
         AvenTextField(
@@ -56,12 +57,12 @@ fun VerifyEmailScreen(
         AvenButton(
             text = if (state.isLoading) "Verifying..." else "Verify email",
             onClick = viewModel::verify,
-            enabled = !state.isLoading && state.code.length == 6
+            enabled = !state.isLoading && !state.isResending && state.code.length == 6
         )
         Spacer(modifier = Modifier.height(8.dp))
         TextButton(
             onClick = viewModel::resend,
-            enabled = !state.isResending
+            enabled = !state.isResending && !state.isLoading
         ) {
             Text(
                 text = if (state.isResending) "Sending..." else "Resend code",

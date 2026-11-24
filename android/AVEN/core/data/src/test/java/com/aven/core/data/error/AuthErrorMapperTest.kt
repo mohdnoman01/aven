@@ -50,6 +50,26 @@ class AuthErrorMapperTest {
     }
 
     @Test
+    fun `missing rpc maps to a temporary signup error`() {
+        val error = SupabaseAuthException(
+            serverMessage = "PGRST202",
+            message = "Could not find the function in the schema cache"
+        ).toAppError()
+
+        assertEquals("Signup is temporarily unavailable. Please try again later.", error.message)
+    }
+
+    @Test
+    fun `email send rate limit maps to too many attempts`() {
+        val error = SupabaseAuthException(
+            serverMessage = "over_email_send_rate_limit",
+            message = "Email rate limit exceeded"
+        ).toAppError()
+
+        assertEquals("Too many attempts. Please wait and try again.", error.message)
+    }
+
+    @Test
     fun `expired otp maps to invalid code`() {
         val error = SupabaseAuthException(
             serverMessage = "Token has expired or is invalid",
@@ -57,5 +77,105 @@ class AuthErrorMapperTest {
         ).toAppError()
 
         assertEquals("That code is invalid or expired. Request a new one.", error.message)
+    }
+
+    @Test
+    fun `unconfirmed email maps to a verification prompt`() {
+        val error = SupabaseAuthException(
+            serverMessage = "Email not confirmed",
+            message = "Email not confirmed"
+        ).toAppError()
+
+        assertEquals("Please verify your email before signing in.", error.message)
+    }
+
+    @Test
+    fun `already registered email maps to an account exists message`() {
+        val error = SupabaseAuthException(
+            serverMessage = "User already registered",
+            message = "User already registered"
+        ).toAppError()
+
+        assertEquals("An account with this email already exists.", error.message)
+    }
+
+    @Test
+    fun `identifiable username unique violation maps to username taken`() {
+        val error = SupabaseAuthException(
+            serverMessage = "duplicate key value violates unique constraint \"profiles_username_unique\"",
+            message = "Database error saving new user"
+        ).toAppError()
+
+        assertEquals("That username is taken. Try another one.", error.message)
+    }
+
+    @Test
+    fun `generic database errors are not mislabeled as username conflicts`() {
+        val error = SupabaseAuthException(
+            serverMessage = "Database error saving new user",
+            message = "Database error saving new user"
+        ).toAppError()
+
+        assertEquals("Something went wrong on our side. Please try again.", error.message)
+    }
+
+    @Test
+    fun `non username unique violations map to a generic database error`() {
+        val error = SupabaseAuthException(
+            serverMessage = "duplicate key value violates unique constraint \"profiles_pkey\"",
+            message = "Database error saving new user"
+        ).toAppError()
+
+        assertEquals("Something went wrong on our side. Please try again.", error.message)
+    }
+
+    @Test
+    fun `confirmation email failures map to a generic database error`() {
+        val error = SupabaseAuthException(
+            serverMessage = "Error sending confirmation email",
+            message = "Error sending confirmation email"
+        ).toAppError()
+
+        assertEquals("Something went wrong on our side. Please try again.", error.message)
+    }
+
+    @Test
+    fun `weak password maps to the password rule`() {
+        val error = SupabaseAuthException(
+            serverMessage = "Password should be at least 8 characters",
+            message = "Password should be at least 8 characters"
+        ).toAppError()
+
+        assertEquals("Use a password with at least 8 characters.", error.message)
+    }
+
+    @Test
+    fun `disabled signups map to the signup disabled message`() {
+        val error = SupabaseAuthException(
+            serverMessage = "Signups not allowed for this instance",
+            message = "Signups not allowed for this instance"
+        ).toAppError()
+
+        assertEquals("New signups are currently disabled.", error.message)
+    }
+
+    @Test
+    fun `invalid email maps to the email prompt`() {
+        val error = SupabaseAuthException(
+            serverMessage = "Email address is invalid",
+            message = "Email address is invalid"
+        ).toAppError()
+
+        assertEquals("Enter a valid email address.", error.message)
+    }
+
+    @Test
+    fun `unknown errors map to the generic fallback`() {
+        val error = SupabaseAuthException(
+            serverMessage = "Something unexpected",
+            message = "Something unexpected"
+        ).toAppError()
+
+        assertEquals("Something went wrong. Please try again.", error.message)
     }
 }

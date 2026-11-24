@@ -57,8 +57,8 @@ class ResetPasswordViewModel @Inject constructor(
 
     fun sendCode() {
         if (uiState.isLoading) return
+        uiState = uiState.copy(isLoading = true, error = null, message = null)
         viewModelScope.launch {
-            uiState = uiState.copy(isLoading = true, error = null, message = null)
             when (val result = requestPasswordResetUseCase(uiState.email)) {
                 is Resource.Success -> uiState = uiState.copy(
                     isLoading = false,
@@ -80,8 +80,8 @@ class ResetPasswordViewModel @Inject constructor(
             uiState = uiState.copy(error = "Passwords do not match.")
             return
         }
+        uiState = uiState.copy(isLoading = true, error = null)
         viewModelScope.launch {
-            uiState = uiState.copy(isLoading = true, error = null)
             when (val result = resetPasswordUseCase(
                 email = uiState.email,
                 code = uiState.code,

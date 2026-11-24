@@ -45,9 +45,9 @@ class VerifyEmailViewModel @Inject constructor(
     }
 
     fun verify() {
-        if (uiState.isLoading) return
+        if (uiState.isLoading || uiState.isResending) return
+        uiState = uiState.copy(isLoading = true, error = null, message = null)
         viewModelScope.launch {
-            uiState = uiState.copy(isLoading = true, error = null, message = null)
             when (val result = verifyEmailUseCase(uiState.email, uiState.code)) {
                 is Resource.Success -> uiState = uiState.copy(isLoading = false)
                 is Resource.Error -> uiState = uiState.copy(
@@ -60,9 +60,9 @@ class VerifyEmailViewModel @Inject constructor(
     }
 
     fun resend() {
-        if (uiState.isResending || uiState.email.isBlank()) return
+        if (uiState.isResending || uiState.isLoading || uiState.email.isBlank()) return
+        uiState = uiState.copy(isResending = true, error = null, message = null)
         viewModelScope.launch {
-            uiState = uiState.copy(isResending = true, error = null, message = null)
             when (val result = resendVerificationEmailUseCase(uiState.email)) {
                 is Resource.Success -> uiState = uiState.copy(
                     isResending = false,

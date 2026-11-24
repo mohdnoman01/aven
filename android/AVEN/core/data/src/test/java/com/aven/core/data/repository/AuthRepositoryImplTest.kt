@@ -121,6 +121,21 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun `sign up continues when the username RPC is missing from the schema cache`() = runTest {
+        coEvery { dataSource.isUsernameAvailable("aven_user") } throws SupabaseAuthException(
+            serverMessage = "PGRST202",
+            message = "Could not find the function public.is_username_available(requested_username) in the schema cache"
+        )
+        coEvery {
+            dataSource.signUp("person@example.com", "password123", "aven_user")
+        } returns user
+
+        val result = repository.signUp("person@example.com", "password123", "aven_user")
+
+        assertTrue(result is Resource.Success)
+    }
+
+    @Test
     fun `sign up creates the user when the username is available`() = runTest {
         coEvery { dataSource.isUsernameAvailable("aven_user") } returns true
         coEvery {
@@ -131,5 +146,18 @@ class AuthRepositoryImplTest {
 
         assertTrue(result is Resource.Success)
         assertEquals("aven_user", (result as Resource.Success).data.username)
+    }
+
+    @Test
+    fun `sign up stops when the username check fails for another reason`() = runTest {
+        coEvery { dataSource.isUsernameAvailable("aven_user") } throws SupabaseAuthException(
+            serverMessage = "Network unreachable",
+            message = "Network unreachable"
+        )
+
+        val result = repository.signUp("person@example.com", "password123", "aven_user")
+
+        assertTrue(result is Resource.Error)
+        coVerify(exactly = 0) { dataSource.signUp(any(), any(), any()) }
     }
 }

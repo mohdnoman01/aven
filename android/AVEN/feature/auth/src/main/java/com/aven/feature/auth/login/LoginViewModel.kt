@@ -36,8 +36,8 @@ class LoginViewModel @Inject constructor(
 
     fun login() {
         if (uiState.isLoading) return
+        uiState = uiState.copy(isLoading = true, error = null)
         viewModelScope.launch {
-            uiState = uiState.copy(isLoading = true, error = null)
             when (val result = loginUseCase(uiState.email, uiState.password)) {
                 is Resource.Success -> uiState = uiState.copy(isLoading = false)
                 is Resource.Error -> uiState = uiState.copy(
