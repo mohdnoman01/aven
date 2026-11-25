@@ -7,7 +7,7 @@
 - **Working name:** AVEN (legal clearance pending)
 - **Current phase:** Phase 2 — Core experience (Auth V1 in progress)
 - **Overall status:** In progress
-- **Last updated:** 2026-11-14
+- **Last updated:** 2026-11-20
 
 ## Phase tracker
 
@@ -28,7 +28,7 @@ Implemented:
 - [x] Six-digit email confirmation OTP and resend flow using the local Supabase inbox.
 - [x] Login, logout and persisted session state.
 - [x] Unconfirmed sessions are gated to verification; a failed session restore offers retry and local logout clears the session offline.
-- [x] Auth-gated app navigation with splash, login, signup, verification, reset and placeholder home.
+- [x] Auth-gated app navigation with splash, login, signup, verification, reset, Home and main tab screens.
 - [x] Password reset by recovery OTP followed by password update.
 - [x] Friendly validation and server-error mapping.
 - [x] Domain and data unit tests.
@@ -40,6 +40,26 @@ Remaining before Auth V1 is considered complete:
 - [ ] Validate template loading with the installed Supabase CLI version.
 - [ ] Add instrumented/UI tests for the auth screens.
 - [ ] Add account lockout, audit logging and production email/SMTP configuration.
+
+## Main UI shell
+
+Implemented:
+
+- [x] Real Home, Welcome, Discovery, Community, Chat, Profile and Settings screens in their feature modules.
+- [x] Icons-only bottom navigation for Home, Discovery, Community, Chat and Profile.
+- [x] UI-only redesign: finite Home, Moments audience sheet, Notifications route, Settings inside Profile, Rooms-first Community, and designed Discovery/Chat content.
+- [x] User-facing engineering-status copy (“Not connected”, “offline”, etc.) removed from feature screens.
+- [x] Onboarding completion persisted on device.
+- [x] Settings local preference for email updates.
+- [x] Sign out redirect from Settings to Login.
+- [x] Device UI hierarchy validation for all implemented screens.
+
+Remaining before this UI shell is considered production-ready:
+
+- [ ] Validate with real Supabase login/signup credentials.
+- [ ] Connect the redesigned Moments, rooms, notifications, discovery, community, chat and profile surfaces to real services.
+- [ ] Run TalkBack, font-scale, keyboard/IME and release-build checks.
+- [ ] Decide the final product name for the Moments surface and validate the Rooms information architecture with users.
 
 ## Current technical direction
 
@@ -60,8 +80,32 @@ These are proposals, not irreversible commitments.
 5. Establish age safeguards, moderation operations and India compliance requirements.
 6. Complete AVEN trademark, domain and app-store name checks before public branding.
 7. Verify Supabase email rate limits and SMTP behavior before any shared environment.
+8. Validate the implemented main UI shell with real auth credentials and live service data — login verified on 2026-11-20; live service data remains limited to Supabase auth/profile tables.
+9. Existing profiles still have auto-generated usernames; the applied migration is not retroactive, so backfill is only needed if real usernames are required for old accounts.
+10. The redesigned Moments, rooms, notifications and preview conversations are UI-only; no real data is created, stored or delivered yet.
+11. Manual git staging remains blocked by tool permission; the index was unchanged and no commit was made.
 
 ## Change log
+
+### 2026-11-20
+
+- Changed bottom navigation to icons only with compact 64 dp height; removed the two-line label problem.
+- Kept accessibility content descriptions for all five destinations.
+- Verified the bottom bar on local emulator `Medium_Phone`; full build, unit tests and lint passed.
+- No screen content/design outside the bottom bar was changed.
+- Diagnosed Supabase production: CLI linked correctly, but migration `20261114120000` was missing; signup returned an existing-user response and login worked with the old auto-generated username profile.
+- Pushed the missing migration after approval; RPC now works and app session restore reaches Home without a new crash.
+- Replaced the Community bottom-nav icon with the supplied three-person gradient SVG; other tabs and screen designs unchanged.
+- Reworked the main UI shell to be anti-doomscrolling: finite Home, Moments sheet with three audience controls, Notifications icon/route, Settings inside Profile, Rooms-first Community, and cleaner Discovery/Chat/Profile/Settings copy.
+- Verified the redesigned screens on emulator `Medium_Phone` with UI hierarchy dumps; full build, unit tests and lint passed.
+- Created local `android/AVEN/README.md` for future session context.
+
+### 2026-11-17
+
+- Implemented all remaining main UI screens and wired them into auth-gated navigation with a bottom bar.
+- Added persisted onboarding and Settings email-update preference.
+- Verified every screen on the connected device using temporary preview auth; removed the preview code before final build.
+- Final `assembleDebug`, `testDebugUnitTest` and `lintDebug` passed; final APK launched to Login without crash.
 
 ### 2026-11-14
 

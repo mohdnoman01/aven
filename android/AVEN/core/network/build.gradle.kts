@@ -20,9 +20,8 @@ fun configValue(name: String): String =
 fun buildConfigString(value: String): String =
     "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
-val defaultSupabaseUrl = "https://your-project-id.supabase.co"
-val defaultSupabaseAnonKey = "your-anon-key"
-
+val defaultSupabaseUrl = ""
+val defaultSupabaseAnonKey = ""
 val supabaseUrl = configValue("SUPABASE_URL").ifBlank { defaultSupabaseUrl }
 val supabaseAnonKey = configValue("SUPABASE_ANON_KEY").ifBlank { defaultSupabaseAnonKey }
 
