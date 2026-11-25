@@ -8,12 +8,15 @@ private val AvenColorScheme = darkColorScheme(
     primary = MintAccent,
     onPrimary = DarkIndigoBackground,
     primaryContainer = MintAccentDark,
-    secondary = DarkIndigoSurfaceVariant,
-    onSecondary = TextPrimary,
-    background = DarkIndigoBackground,
+    secondary = AvenVioletSoft,
+    onSecondary = AvenLavender,
+    background = AvenVoid,
     onBackground = TextPrimary,
-    surface = DarkIndigoSurface,
+    surface = AvenSurface,
     onSurface = TextPrimary,
+    surfaceVariant = AvenSurfaceElevated,
+    onSurfaceVariant = AvenLavenderMuted,
+    outline = AvenBorder,
     error = ErrorRed
 )
 

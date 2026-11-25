@@ -9,10 +9,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import com.aven.core.designsystem.theme.AvenLavender
+import com.aven.core.designsystem.theme.AvenViolet
+import com.aven.core.designsystem.theme.AvenVioletSoft
 import com.aven.core.designsystem.theme.Dimens
-import com.aven.core.designsystem.theme.MintAccent
-import com.aven.core.designsystem.theme.DarkIndigoBackground
 
 @Composable
 fun AvenAvatar(
@@ -25,12 +29,14 @@ fun AvenAvatar(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(MintAccent),
+            .background(Brush.linearGradient(listOf(AvenVioletSoft, AvenViolet))),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = initial,
-            color = DarkIndigoBackground
+            color = AvenLavender,
+            fontWeight = FontWeight.Bold,
+            fontSize = (size.value * 0.38f).sp
         )
     }
 }

@@ -26,7 +26,9 @@ fun AvenButton(
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(
             containerColor = MintAccent,
-            contentColor = DarkIndigoBackground
+            contentColor = DarkIndigoBackground,
+            disabledContainerColor = MintAccent.copy(alpha = 0.24f),
+            disabledContentColor = DarkIndigoBackground.copy(alpha = 0.55f)
         )
     ) {
         Text(text = text)

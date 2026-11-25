@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
@@ -128,6 +129,88 @@ fun AvenLogoIcon(
             close()
         }
         drawPath(path = sparkPath, color = tint)
+    }
+}
+
+@Composable
+fun AvenCommunityIcon(
+    modifier: Modifier = Modifier
+) {
+    Canvas(
+        modifier = modifier.aspectRatio(1f)
+    ) {
+        val scale = minOf(size.width / 163f, size.height / 121f)
+        val offsetX = (size.width - 163f * scale) / 2f - 178f * scale
+        val offsetY = (size.height - 121f * scale) / 2f - 231f * scale
+
+        fun px(value: Float) = offsetX + value * scale
+        fun py(value: Float) = offsetY + value * scale
+
+        fun headBrush(x1: Float, y1: Float, x2: Float, y2: Float) = Brush.linearGradient(
+            colorStops = arrayOf(
+                0f to Color.White,
+                0.4f to Color(0xFFF1DFFF),
+                1f to Color(0xFFAC69F4)
+            ),
+            start = Offset(px(x1), py(y1)),
+            end = Offset(px(x2), py(y2))
+        )
+
+        fun bodyBrush(x1: Float, y1: Float, x2: Float, y2: Float) = Brush.linearGradient(
+            colorStops = arrayOf(
+                0f to Color(0xFFE5C8FF),
+                0.28f to Color(0xFFB778FB),
+                0.62f to Color(0xFF7431E1),
+                1f to Color(0xFF390AA6)
+            ),
+            start = Offset(px(x1), py(y1)),
+            end = Offset(px(x2), py(y2))
+        )
+
+        drawCircle(
+            brush = headBrush(206.5f, 263f, 218.2f, 289f),
+            radius = 13f * scale,
+            center = Offset(px(213f), py(276f))
+        )
+
+        val leftBody = Path().apply {
+            moveTo(px(178f), py(352f))
+            cubicTo(px(183f), py(327f), px(184f), py(307f), px(200f), py(297f))
+            cubicTo(px(209f), py(291f), px(220f), py(292f), px(229f), py(301f))
+            lineTo(px(221f), py(342f))
+            close()
+        }
+        drawPath(path = leftBody, brush = bodyBrush(193.3f, 293.218f, 216.192f, 349.966f))
+
+        drawCircle(
+            brush = headBrush(311.75f, 254f, 323f, 279f),
+            radius = 12.5f * scale,
+            center = Offset(px(318f), py(266.5f))
+        )
+
+        val rightBody = Path().apply {
+            moveTo(px(297f), py(293f))
+            cubicTo(px(308f), py(277f), px(329f), py(278f), px(341f), py(297f))
+            lineTo(px(306f), py(322f))
+            close()
+        }
+        drawPath(path = rightBody, brush = bodyBrush(310.2f, 281.808f, 323.286f, 322.74f))
+
+        drawCircle(
+            brush = headBrush(255.25f, 231f, 271f, 266f),
+            radius = 17.5f * scale,
+            center = Offset(px(264f), py(248.5f))
+        )
+
+        val centerBody = Path().apply {
+            moveTo(px(218f), py(345f))
+            cubicTo(px(222f), py(322f), px(224f), py(297f), px(238f), py(281f))
+            cubicTo(px(250f), py(268f), px(269f), py(266f), px(283f), py(274f))
+            cubicTo(px(296f), py(282f), px(300f), py(300f), px(306f), py(321f))
+            cubicTo(px(280f), py(332f), px(250f), py(340f), px(218f), py(345f))
+            close()
+        }
+        drawPath(path = centerBody, brush = bodyBrush(244.4f, 269.262f, 267.879f, 347.205f))
     }
 }
 
