@@ -1,6 +1,5 @@
 package com.aven.feature.auth.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -21,8 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenWordmarkHorizontal
-import com.aven.core.designsystem.theme.DarkIndigoBackground
+import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.MintAccent
 
 @Composable
@@ -32,45 +32,51 @@ fun AuthScaffold(
     onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DarkIndigoBackground)
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (onBack != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Start
-            ) {
-                TextButton(onClick = onBack) {
-                    Text(text = "Back", color = MintAccent)
+    AvenGradientBackground {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (onBack != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    TextButton(onClick = onBack) {
+                        Text(text = "Back", color = MintAccent)
+                    }
                 }
+            } else {
+                Spacer(modifier = Modifier.height(48.dp))
             }
-        } else {
-            Spacer(modifier = Modifier.height(48.dp))
+
+            AvenWordmarkHorizontal(
+                iconSize = 52.dp,
+                tint = AvenLavender,
+                showTagline = false
+            )
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = AvenLavender,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+
+            content()
         }
-
-        AvenWordmarkHorizontal(iconSize = 52.dp, showTagline = false)
-        Spacer(modifier = Modifier.height(32.dp))
-
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-
-        content()
     }
 }
 

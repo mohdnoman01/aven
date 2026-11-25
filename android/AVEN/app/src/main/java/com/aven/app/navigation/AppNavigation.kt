@@ -1,6 +1,5 @@
-package com.aven.app.navigation
+﻿package com.aven.app.navigation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,81 +30,81 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.aven.app.AppViewModel
+import com.aven.core.designsystem.components.AvenBottomBar
 import com.aven.core.designsystem.components.AvenButton
+import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenWordmarkHorizontal
-import com.aven.core.designsystem.theme.DarkIndigoBackground
 import com.aven.core.designsystem.theme.MintAccent
 import com.aven.core.designsystem.theme.TextSecondary
 import com.aven.core.domain.model.AuthState
-import com.aven.core.model.User
 import com.aven.core.navigation.NavigationDestination
 import com.aven.core.ui.splash.SplashScreen
 import com.aven.feature.auth.login.LoginScreen
 import com.aven.feature.auth.reset.ResetPasswordScreen
 import com.aven.feature.auth.signup.SignUpScreen
 import com.aven.feature.auth.verify.VerifyEmailScreen
+import com.aven.feature.chat.ChatScreen
+import com.aven.feature.community.CommunityScreen
+import com.aven.feature.discovery.DiscoveryScreen
+import com.aven.feature.home.HomeScreen
+import com.aven.feature.onboarding.WelcomeScreen
+import com.aven.feature.profile.ProfileScreen
+import com.aven.feature.settings.NotificationsScreen
+import com.aven.feature.settings.SettingsScreen
 
 @Composable
 fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
     val navController = rememberNavController()
     val authState by viewModel.authState.collectAsState()
+    val hasSeenWelcome by viewModel.hasSeenWelcome.collectAsState()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     var splashFinished by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(splashFinished, authState, currentRoute) {
+    LaunchedEffect(splashFinished, authState, currentRoute, hasSeenWelcome) {
         if (!splashFinished) return@LaunchedEffect
+        val route = currentRoute ?: return@LaunchedEffect
 
         when (val state = authState) {
             AuthState.Loading -> Unit
-            is AuthState.Authenticated -> when (currentRoute) {
-                NavigationDestination.Splash.route -> navController.navigate(
-                    NavigationDestination.Home.route
+            is AuthState.Authenticated -> {
+                if (
+                    route == NavigationDestination.Splash.route ||
+                    route == NavigationDestination.Welcome.route ||
+                    route in authRoutes
                 ) {
-                    popUpTo(NavigationDestination.Splash.route) { inclusive = true }
+                    navController.navigateClearingStack(NavigationDestination.Home.route)
                 }
-                NavigationDestination.Login.route,
-                NavigationDestination.SignUp.route,
-                NavigationDestination.VerifyEmail.route -> {
-                    navController.popAuthScreens()
-                    navController.navigate(NavigationDestination.Home.route) {
-                        launchSingleTop = true
-                    }
-                }
-                else -> Unit
             }
             is AuthState.Unverified -> {
                 if (
-                    currentRoute != NavigationDestination.VerifyEmail.route &&
-                    currentRoute != NavigationDestination.ResetPassword.route
+                    route != NavigationDestination.VerifyEmail.route &&
+                    route != NavigationDestination.ResetPassword.route &&
+                    route != NavigationDestination.Login.route
                 ) {
-                    navController.navigate(
+                    navController.navigateClearingStack(
                         NavigationDestination.VerifyEmail.createRoute(state.user.email)
-                    ) {
-                        when (currentRoute) {
-                            NavigationDestination.Splash.route -> popUpTo(
-                                NavigationDestination.Splash.route
-                            ) { inclusive = true }
-                            NavigationDestination.Home.route -> popUpTo(
-                                NavigationDestination.Home.route
-                            ) { inclusive = true }
-                            else -> Unit
-                        }
-                        launchSingleTop = true
-                    }
+                    )
                 }
             }
-            AuthState.Unauthenticated -> when (currentRoute) {
-                NavigationDestination.Splash.route -> navController.navigate(
-                    NavigationDestination.Login.route
-                ) {
-                    popUpTo(NavigationDestination.Splash.route) { inclusive = true }
+            AuthState.Unauthenticated -> {
+                when (route) {
+                    NavigationDestination.Splash.route -> navController.navigateClearingStack(
+                        if (hasSeenWelcome) {
+                            NavigationDestination.Login.route
+                        } else {
+                            NavigationDestination.Welcome.route
+                        }
+                    )
+                    NavigationDestination.Settings.route,
+                    in mainRoutes -> navController.navigateClearingStack(
+                        if (hasSeenWelcome) {
+                            NavigationDestination.Login.route
+                        } else {
+                            NavigationDestination.Welcome.route
+                        }
+                    )
+                    else -> Unit
                 }
-                NavigationDestination.Home.route -> navController.navigate(
-                    NavigationDestination.Login.route
-                ) {
-                    popUpTo(NavigationDestination.Home.route) { inclusive = true }
-                }
-                else -> Unit
             }
             AuthState.NetworkError -> Unit
         }
@@ -116,81 +116,177 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
             onLogout = viewModel::logout
         )
     } else {
-        NavHost(
-            navController = navController,
-            startDestination = NavigationDestination.Splash.route
-        ) {
-        composable(NavigationDestination.Splash.route) {
-            SplashScreen(onSplashFinished = { splashFinished = true })
-        }
-        composable(NavigationDestination.Login.route) {
-            LoginScreen(
-                onSignUpClick = {
-                    navController.navigate(NavigationDestination.SignUp.route)
-                },
-                onForgotPasswordClick = { email ->
-                    navController.navigate(NavigationDestination.ResetPassword.createRoute(email))
-                },
-                onVerifyEmailClick = { email ->
-                    navController.navigate(NavigationDestination.VerifyEmail.createRoute(email))
+        Scaffold(
+            bottomBar = {
+                if (currentRoute in mainRoutes) {
+                    AvenBottomBar(
+                        currentRoute = currentRoute,
+                        onNavigateToRoute = { route ->
+                            navController.navigateToTab(route)
+                        }
+                    )
                 }
-            )
-        }
-        composable(NavigationDestination.SignUp.route) {
-            SignUpScreen(
-                onBack = { navController.popBackStack() },
-                onRegistered = { email ->
-                    navController.navigate(NavigationDestination.VerifyEmail.createRoute(email)) {
-                        popUpTo(NavigationDestination.SignUp.route) { inclusive = true }
-                    }
+            }
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = NavigationDestination.Splash.route,
+                modifier = Modifier.padding(innerPadding)
+            ) {
+                composable(NavigationDestination.Splash.route) {
+                    SplashScreen(onSplashFinished = { splashFinished = true })
                 }
-            )
-        }
-        composable(
-            route = NavigationDestination.VerifyEmail.route,
-            arguments = listOf(
-                navArgument(NavigationDestination.VerifyEmail.ARG_EMAIL) {
-                    type = NavType.StringType
+                composable(NavigationDestination.Welcome.route) {
+                    WelcomeScreen(
+                        onGetStarted = {
+                            viewModel.completeWelcome()
+                            navController.navigateClearingStack(
+                                NavigationDestination.Login.route
+                            )
+                        },
+                        onSignIn = {
+                            viewModel.completeWelcome()
+                            navController.navigateClearingStack(
+                                NavigationDestination.Login.route
+                            )
+                        }
+                    )
                 }
-            )
-        ) { entry ->
-            VerifyEmailScreen(
-                email = entry.arguments
-                    ?.getString(NavigationDestination.VerifyEmail.ARG_EMAIL)
-                    .orEmpty(),
-                onBack = { navController.popBackStack() }
-            )
-        }
-        composable(
-            route = NavigationDestination.ResetPassword.route,
-            arguments = listOf(
-                navArgument(NavigationDestination.ResetPassword.ARG_EMAIL) {
-                    type = NavType.StringType
-                    defaultValue = ""
+                composable(NavigationDestination.Login.route) {
+                    LoginScreen(
+                        onSignUpClick = {
+                            navController.navigate(NavigationDestination.SignUp.route)
+                        },
+                        onForgotPasswordClick = { email ->
+                            navController.navigate(
+                                NavigationDestination.ResetPassword.createRoute(email)
+                            )
+                        },
+                        onVerifyEmailClick = { email ->
+                            navController.navigate(
+                                NavigationDestination.VerifyEmail.createRoute(email)
+                            )
+                        }
+                    )
                 }
-            )
-        ) { entry ->
-            ResetPasswordScreen(
-                email = entry.arguments
-                    ?.getString(NavigationDestination.ResetPassword.ARG_EMAIL)
-                    .orEmpty(),
-                onBack = { navController.popBackStack() },
-                onResetComplete = {
-                    navController.navigate(NavigationDestination.Login.route) {
-                        popUpTo(NavigationDestination.Login.route) { inclusive = true }
-                    }
+                composable(NavigationDestination.SignUp.route) {
+                    SignUpScreen(
+                        onBack = { navController.popBackStack() },
+                        onRegistered = { email ->
+                            navController.navigate(
+                                NavigationDestination.VerifyEmail.createRoute(email)
+                            ) {
+                                popUpTo(NavigationDestination.SignUp.route) { inclusive = true }
+                            }
+                        }
+                    )
                 }
-            )
-        }
-        composable(NavigationDestination.Home.route) {
-            HomeScreen(
-                user = (authState as? AuthState.Authenticated)?.user,
-                onLogout = viewModel::logout
-            )
-        }
+                composable(
+                    route = NavigationDestination.VerifyEmail.route,
+                    arguments = listOf(
+                        navArgument(NavigationDestination.VerifyEmail.ARG_EMAIL) {
+                            type = NavType.StringType
+                        }
+                    )
+                ) { entry ->
+                    VerifyEmailScreen(
+                        email = entry.arguments
+                            ?.getString(NavigationDestination.VerifyEmail.ARG_EMAIL)
+                            .orEmpty(),
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable(
+                    route = NavigationDestination.ResetPassword.route,
+                    arguments = listOf(
+                        navArgument(NavigationDestination.ResetPassword.ARG_EMAIL) {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        }
+                    )
+                ) { entry ->
+                    ResetPasswordScreen(
+                        email = entry.arguments
+                            ?.getString(NavigationDestination.ResetPassword.ARG_EMAIL)
+                            .orEmpty(),
+                        onBack = { navController.popBackStack() },
+                        onResetComplete = {
+                            navController.navigate(NavigationDestination.Login.route) {
+                                popUpTo(NavigationDestination.Login.route) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+                composable(NavigationDestination.Home.route) {
+                    HomeScreen(
+                        user = (authState as? AuthState.Authenticated)?.user,
+                        onOpenDiscovery = {
+                            navController.navigateToTab(NavigationDestination.Discovery.route)
+                        },
+                        onOpenCommunity = {
+                            navController.navigateToTab(NavigationDestination.Community.route)
+                        },
+                        onOpenChat = {
+                            navController.navigateToTab(NavigationDestination.Chat.route)
+                        },
+                        onOpenNotifications = {
+                            navController.navigate(NavigationDestination.Notifications.route)
+                        }
+                    )
+                }
+                composable(NavigationDestination.Discovery.route) {
+                    DiscoveryScreen(
+                        onOpenCommunity = {
+                            navController.navigateToTab(NavigationDestination.Community.route)
+                        }
+                    )
+                }
+                composable(NavigationDestination.Community.route) {
+                    CommunityScreen(
+                        onOpenDiscovery = {
+                            navController.navigateToTab(NavigationDestination.Discovery.route)
+                        }
+                    )
+                }
+                composable(NavigationDestination.Chat.route) {
+                    ChatScreen(
+                        onOpenDiscovery = {
+                            navController.navigateToTab(NavigationDestination.Discovery.route)
+                        }
+                    )
+                }
+                composable(NavigationDestination.Profile.route) {
+                    ProfileScreen(
+                        user = (authState as? AuthState.Authenticated)?.user,
+                        onOpenSettings = {
+                            navController.navigate(NavigationDestination.Settings.route)
+                        }
+                    )
+                }
+                composable(NavigationDestination.Settings.route) {
+                    SettingsScreen(
+                        user = (authState as? AuthState.Authenticated)?.user,
+                        onBack = { navController.popBackStack() },
+                        onLogout = viewModel::logout
+                    )
+                }
+                composable(NavigationDestination.Notifications.route) {
+                    NotificationsScreen(
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+            }
         }
     }
 }
+
+private val mainRoutes = setOf(
+    NavigationDestination.Home.route,
+    NavigationDestination.Discovery.route,
+    NavigationDestination.Community.route,
+    NavigationDestination.Chat.route,
+    NavigationDestination.Profile.route
+)
 
 private val authRoutes = setOf(
     NavigationDestination.Login.route,
@@ -199,68 +295,53 @@ private val authRoutes = setOf(
     NavigationDestination.ResetPassword.route
 )
 
-private fun NavHostController.popAuthScreens() {
-    while (currentBackStackEntry?.destination?.route in authRoutes) {
-        if (!popBackStack()) break
+private fun NavHostController.navigateClearingStack(route: String) {
+    navigate(route) {
+        popUpTo(graph.id) { inclusive = true }
+        launchSingleTop = true
+    }
+}
+
+private fun NavHostController.navigateToTab(route: String) {
+    navigate(route) {
+        popUpTo(NavigationDestination.Home.route) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 
 @Composable
 private fun SessionErrorScreen(onRetry: () -> Unit, onLogout: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DarkIndigoBackground)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        AvenWordmarkHorizontal(iconSize = 48.dp, showTagline = false)
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = "We couldn't restore your session.",
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Your session is still saved on this device. Check your connection and try again.",
-            color = TextSecondary,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        AvenButton(text = "Try again", onClick = onRetry)
-        Spacer(modifier = Modifier.height(8.dp))
-        TextButton(onClick = onLogout) {
-            Text(text = "Sign out", color = MintAccent)
+    AvenGradientBackground {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            AvenWordmarkHorizontal(iconSize = 48.dp, showTagline = false)
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = "We couldn't restore your session.",
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Your session is still saved on this device. Check your connection and try again.",
+                color = TextSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            AvenButton(text = "Try again", onClick = onRetry)
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(onClick = onLogout) {
+                Text(text = "Sign out", color = MintAccent)
+            }
         }
     }
 }
 
-@Composable
-private fun HomeScreen(user: User?, onLogout: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DarkIndigoBackground)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        AvenWordmarkHorizontal(iconSize = 48.dp, showTagline = false)
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = "You're in, ${user?.username ?: "friend"}.",
-            style = MaterialTheme.typography.headlineSmall
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Home arrives in the next milestone.",
-            color = TextSecondary,
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Spacer(modifier = Modifier.height(32.dp))
-        AvenButton(text = "Sign out", onClick = onLogout)
-    }
-}
+

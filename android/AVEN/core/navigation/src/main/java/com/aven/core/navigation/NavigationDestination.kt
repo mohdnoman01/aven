@@ -22,4 +22,5 @@ sealed class NavigationDestination(val route: String) {
     data object Chat : NavigationDestination("chat")
     data object Profile : NavigationDestination("profile")
     data object Settings : NavigationDestination("settings")
+    data object Notifications : NavigationDestination("notifications")
 }
