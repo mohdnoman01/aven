@@ -4,11 +4,13 @@ import com.aven.core.data.repository.AuthRepositoryImpl
 import com.aven.core.data.repository.CommunityRepositoryImpl
 import com.aven.core.data.repository.InterestRepositoryImpl
 import com.aven.core.data.repository.MessageRepositoryImpl
+import com.aven.core.data.repository.RoomRepositoryImpl
 import com.aven.core.data.repository.UserRepositoryImpl
 import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.repository.CommunityRepository
 import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.MessageRepository
+import com.aven.core.domain.repository.RoomRepository
 import com.aven.core.domain.repository.UserRepository
 import dagger.Binds
 import dagger.Module
@@ -49,4 +51,10 @@ abstract class RepositoryModule {
     abstract fun bindInterestRepository(
         impl: InterestRepositoryImpl
     ): InterestRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindRoomRepository(
+        impl: RoomRepositoryImpl
+    ): RoomRepository
 }
