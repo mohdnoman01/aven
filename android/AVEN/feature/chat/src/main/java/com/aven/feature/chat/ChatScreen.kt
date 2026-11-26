@@ -18,12 +18,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.aven.core.designsystem.components.AvenAvatar
 import com.aven.core.designsystem.components.AvenButton
 import com.aven.core.designsystem.components.AvenGlassSurface
 import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenScreenHeader
 import com.aven.core.designsystem.components.AvenSectionHeader
+import com.aven.core.designsystem.components.AvenStatePanel
+import com.aven.core.designsystem.components.AvenTextField
 import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenLavenderMuted
 import com.aven.core.designsystem.theme.MintAccent
@@ -43,8 +46,105 @@ private val conversations = listOf(
 
 @Composable
 fun ChatScreen(
-    onOpenDiscovery: () -> Unit
+    onOpenDiscovery: () -> Unit,
+    onBack: () -> Unit = {},
+    roomId: String? = null
 ) {
+    if (roomId != null) {
+        RoomChatScreen(onBack = onBack)
+    } else {
+        ChatListScreen(onOpenDiscovery = onOpenDiscovery)
+    }
+}
+
+@Composable
+private fun RoomChatScreen(
+    onBack: () -> Unit,
+    viewModel: ChatViewModel = hiltViewModel()
+) {
+    val state = viewModel.uiState
+
+    AvenGradientBackground {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 24.dp)
+        ) {
+            AvenScreenHeader(
+                title = viewModel.roomName,
+                subtitle = "Small room. Real replies.",
+                onBack = onBack
+            )
+
+            Spacer(Modifier.height(26.dp))
+            when {
+                state.isLoading -> AvenStatePanel(
+                    title = "Loading room",
+                    message = "Bringing in the conversation."
+                )
+                state.error != null -> AvenStatePanel(
+                    title = "Could not load messages",
+                    message = state.error.orEmpty(),
+                    primaryLabel = "Try again",
+                    onPrimary = viewModel::loadMessages
+                )
+                state.messages.isEmpty() -> AvenStatePanel(
+                    title = "Start the conversation",
+                    message = "Say one real thing. Someone will answer."
+                )
+                else -> state.messages.forEach { message ->
+                    AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            AvenAvatar(
+                                name = message.senderName.ifBlank { "Someone" }.first().uppercase(),
+                                size = 40.dp
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = message.senderName.ifBlank { "Someone" },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MintAccent
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = message.content,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = AvenLavender
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            AvenTextField(
+                value = state.draft,
+                onValueChange = viewModel::onDraftChange,
+                label = "Message",
+                placeholder = "Say one real thing."
+            )
+            Spacer(Modifier.height(12.dp))
+            AvenButton(
+                text = if (state.isSending) "Sending..." else "Send",
+                onClick = viewModel::sendMessage,
+                enabled = state.draft.isNotBlank() && !state.isSending
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun ChatListScreen(onOpenDiscovery: () -> Unit) {
     AvenGradientBackground {
         Column(
             modifier = Modifier

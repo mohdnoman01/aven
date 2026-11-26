@@ -20,6 +20,12 @@ sealed class NavigationDestination(val route: String) {
     data object Discovery : NavigationDestination("discovery")
     data object Community : NavigationDestination("community")
     data object Chat : NavigationDestination("chat")
+    data object ChatRoom : NavigationDestination("chat-room/{roomId}?name={name}") {
+        const val ARG_ROOM_ID = "roomId"
+        const val ARG_NAME = "name"
+        fun createRoute(roomId: String, name: String): String =
+            "chat-room/$roomId?name=${Uri.encode(name)}"
+    }
     data object Profile : NavigationDestination("profile")
     data object Settings : NavigationDestination("settings")
     data object Notifications : NavigationDestination("notifications")

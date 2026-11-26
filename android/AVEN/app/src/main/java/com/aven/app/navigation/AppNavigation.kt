@@ -96,6 +96,7 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                         }
                     )
                     NavigationDestination.Settings.route,
+                    NavigationDestination.ChatRoom.route,
                     in mainRoutes -> navController.navigateClearingStack(
                         if (hasSeenWelcome) {
                             NavigationDestination.Login.route
@@ -245,11 +246,37 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                     CommunityScreen(
                         onOpenDiscovery = {
                             navController.navigateToTab(NavigationDestination.Discovery.route)
+                        },
+                        onOpenRoom = { roomId, roomName ->
+                            navController.navigate(
+                                NavigationDestination.ChatRoom.createRoute(roomId, roomName)
+                            )
                         }
                     )
                 }
                 composable(NavigationDestination.Chat.route) {
                     ChatScreen(
+                        onOpenDiscovery = {
+                            navController.navigateToTab(NavigationDestination.Discovery.route)
+                        }
+                    )
+                }
+                composable(
+                    route = NavigationDestination.ChatRoom.route,
+                    arguments = listOf(
+                        navArgument(NavigationDestination.ChatRoom.ARG_ROOM_ID) {
+                            type = NavType.StringType
+                        },
+                        navArgument(NavigationDestination.ChatRoom.ARG_NAME) {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        }
+                    )
+                ) { entry ->
+                    ChatScreen(
+                        roomId = entry.arguments
+                            ?.getString(NavigationDestination.ChatRoom.ARG_ROOM_ID),
+                        onBack = { navController.popBackStack() },
                         onOpenDiscovery = {
                             navController.navigateToTab(NavigationDestination.Discovery.route)
                         }

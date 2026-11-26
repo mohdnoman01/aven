@@ -2,13 +2,9 @@
 
 __Assignee: You. Reason: main session permission rules still deny `git add`, `git commit`, `git switch`, `git push`, and I cannot run the Supabase/device stack from here.__
 
-## 1. Commit this new slice on `aven/android-foundation`
+## 1. Data slice commit
 
-Do not stage the six scratch/audit files listed at the bottom.
-
-```bash
-git add backend/supabase/migrations/20261126120000_rooms_and_messages.sql android/AVEN/core/network/src/main/java/com/aven/core/network/supabase/SupabaseRoomModels.kt android/AVEN/core/network/src/main/java/com/aven/core/network/supabase/SupabaseRoomDataSource.kt android/AVEN/core/domain/src/main/java/com/aven/core/domain/repository/RoomRepository.kt android/AVEN/core/domain/src/main/java/com/aven/core/domain/usecase/room android/AVEN/core/data/src/main/java/com/aven/core/data/mapper/RoomMapper.kt android/AVEN/core/data/src/main/java/com/aven/core/data/mapper/MessageMapper.kt android/AVEN/core/data/src/main/java/com/aven/core/data/repository/RoomRepositoryImpl.kt android/AVEN/core/data/src/main/java/com/aven/core/data/repository/MessageRepositoryImpl.kt android/AVEN/core/data/src/main/java/com/aven/core/data/di/RepositoryModule.kt android/AVEN/core/data/src/test/java/com/aven/core/data/repository/RoomRepositoryImplTest.kt android/AVEN/core/data/src/test/java/com/aven/core/data/repository/MessageRepositoryImplTest.kt yourtask.md && git commit -m "feat(data): add Supabase rooms and messages slice"
-```
+DONE: committed as `953ae59 feat(data): add Supabase rooms and messages slice`.
 
 ## 2. Apply and verify the migration
 
@@ -24,15 +20,9 @@ I wrote SQL but did not run it against Supabase.
   - Neither user can insert a `room_members` row for another `user_id`.
 - Add at least one seed room; there is deliberately no client-side room creation yet.
 
-## 3. Wire the UI on `aven/ui-foundation`
+## 3. UI wiring on `aven/ui-foundation`
 
-I could not switch branches in this session, and the screens do not exist on `aven/android-foundation`.
-
-- Switch to `aven/ui-foundation`.
-- Merge `aven/android-foundation` into it.
-- Inject `GetRoomsUseCase`, `JoinRoomUseCase`, `GetMessagesUseCase`, `SendMessageUseCase` into the Community/Chat ViewModels.
-- Replace the hard-coded room/message lists in `CommunityScreen.kt` and `ChatScreen.kt` with `Resource.Loading/Success/Error` states.
-- Keep accessibility: labels, focus order, error messages, and keyboard/IME behavior.
+DONE in working tree, pending commit: `a64a94b` merged `aven/android-foundation` into `aven/ui-foundation`, and Community/Chat now use the real room/message use cases with `Resource.Loading/Success/Error` states.
 
 ## 4. Push and branch hygiene
 

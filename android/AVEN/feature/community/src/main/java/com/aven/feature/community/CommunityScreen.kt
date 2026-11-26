@@ -33,11 +33,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.aven.core.designsystem.components.AvenAvatar
 import com.aven.core.designsystem.components.AvenButton
 import com.aven.core.designsystem.components.AvenGlassSurface
 import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenScreenHeader
+import com.aven.core.designsystem.components.AvenStatePanel
 import com.aven.core.designsystem.icons.AvenIcons
 import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenLavenderMuted
@@ -46,51 +48,21 @@ import com.aven.core.designsystem.theme.AvenViolet
 import com.aven.core.designsystem.theme.AvenVioletSoft
 import com.aven.core.designsystem.theme.MintAccent
 import com.aven.core.designsystem.theme.TextSecondary
-
-private data class Room(
-    val mark: String,
-    val name: String,
-    val prompt: String,
-    val members: Int,
-    val state: String,
-    val color: Color
-)
-
-private val rooms = listOf(
-    Room(
-        mark = "D",
-        name = "Design after hours",
-        prompt = "Post one screen you are proud of. Say what you changed.",
-        members = 12,
-        state = "3 replying",
-        color = AvenVioletSoft
-    ),
-    Room(
-        mark = "B",
-        name = "Build log",
-        prompt = "What did you ship this week, even if it was small?",
-        members = 8,
-        state = "Quiet",
-        color = MintAccent
-    ),
-    Room(
-        mark = "S",
-        name = "Sound check",
-        prompt = "One track, one line about why it hits.",
-        members = 21,
-        state = "New prompt",
-        color = Color(0xFFF0ABFC)
-    )
-)
+import com.aven.core.model.Room
+import com.aven.core.model.RoomType
 
 private val filters = listOf("For you", "Design", "Build", "Music")
+private val roomColors = listOf(AvenVioletSoft, MintAccent, Color(0xFFF0ABFC))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommunityScreen(
-    onOpenDiscovery: () -> Unit
+    onOpenDiscovery: () -> Unit,
+    onOpenRoom: (String, String) -> Unit,
+    viewModel: CommunityViewModel = hiltViewModel()
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(filters.first()) }
+    val state = viewModel.uiState
 
     AvenGradientBackground {
         Column(
@@ -129,9 +101,34 @@ fun CommunityScreen(
             }
 
             Spacer(Modifier.height(24.dp))
-            rooms.forEach { room ->
-                RoomCard(room = room)
-                Spacer(Modifier.height(10.dp))
+            when {
+                state.isLoading -> AvenStatePanel(
+                    title = "Opening rooms",
+                    message = "Finding rooms with conversations worth joining."
+                )
+                state.error != null -> AvenStatePanel(
+                    title = "Rooms are quiet right now",
+                    message = state.error.orEmpty(),
+                    primaryLabel = "Try again",
+                    onPrimary = viewModel::loadRooms
+                )
+                state.rooms.isEmpty() -> AvenStatePanel(
+                    title = "No rooms yet",
+                    message = "Rooms appear here when the community opens one.",
+                    primaryLabel = "Find another interest",
+                    onPrimary = onOpenDiscovery
+                )
+                else -> state.rooms.forEachIndexed { index, room ->
+                    RoomCard(
+                        room = room,
+                        color = roomColors[index % roomColors.size],
+                        enabled = state.joiningRoomId == null,
+                        onClick = {
+                            viewModel.joinRoom(room.id) { onOpenRoom(room.id, room.name) }
+                        }
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
             }
 
             Spacer(Modifier.height(10.dp))
@@ -178,18 +175,27 @@ fun CommunityScreen(
 }
 
 @Composable
-private fun RoomCard(room: Room) {
-    AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+private fun RoomCard(
+    room: Room,
+    color: Color,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    AvenGlassSurface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+    ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .background(room.color.copy(alpha = 0.22f), RoundedCornerShape(14.dp)),
+                        .background(color.copy(alpha = 0.22f), RoundedCornerShape(14.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = room.mark,
+                        text = room.name.firstOrNull()?.uppercase().orEmpty(),
                         style = MaterialTheme.typography.titleLarge,
                         color = AvenLavender
                     )
@@ -197,7 +203,7 @@ private fun RoomCard(room: Room) {
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = room.state.uppercase(),
+                        text = if (room.type == RoomType.VOICE) "VOICE" else "TEXT",
                         style = MaterialTheme.typography.labelSmall,
                         color = MintAccent,
                         letterSpacing = 1.sp
@@ -212,7 +218,7 @@ private fun RoomCard(room: Room) {
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                text = room.prompt,
+                text = "A small room for a real conversation.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 maxLines = 2,
@@ -229,7 +235,7 @@ private fun RoomCard(room: Room) {
                 }
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "${room.members} members",
+                    text = if (room.activeUserCount > 0) "${room.activeUserCount} members" else "Open room",
                     style = MaterialTheme.typography.bodySmall,
                     color = AvenLavenderMuted
                 )
