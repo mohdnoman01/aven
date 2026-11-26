@@ -34,11 +34,13 @@ class SupabaseRoomDataSource @Inject constructor(
     }
 
     suspend fun joinRoom(roomId: String) = dbCall {
-        supabaseClient.postgrest["room_members"].insert(
+        supabaseClient.postgrest["room_members"].upsert(
             buildJsonObject {
                 put("room_id", roomId)
                 put("user_id", currentUserId())
-            }
+            },
+            onConflict = "room_id,user_id",
+            ignoreDuplicates = true
         )
         Unit
     }
