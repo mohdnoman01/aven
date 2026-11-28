@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,7 +70,7 @@ private fun RoomChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 24.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             AvenScreenHeader(
                 title = viewModel.roomName,
@@ -77,7 +78,7 @@ private fun RoomChatScreen(
                 onBack = onBack
             )
 
-            Spacer(Modifier.height(26.dp))
+            Spacer(Modifier.height(18.dp))
             when {
                 state.isLoading -> AvenStatePanel(
                     title = "Loading room",
@@ -94,38 +95,39 @@ private fun RoomChatScreen(
                     message = "Say one real thing. Someone will answer."
                 )
                 else -> state.messages.forEach { message ->
-                    AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            AvenAvatar(
-                                name = message.senderName.ifBlank { "Someone" }.first().uppercase(),
-                                size = 40.dp
+                    val senderName = message.senderName.ifBlank { "Someone" }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        AvenAvatar(name = senderName, size = 36.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = senderName,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = AvenLavender
                             )
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = message.senderName.ifBlank { "Someone" },
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MintAccent
-                                )
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    text = message.content,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = AvenLavender
-                                )
-                            }
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = message.content,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp
+                                ),
+                                color = AvenLavenderMuted
+                            )
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
             AvenTextField(
                 value = state.draft,
                 onValueChange = viewModel::onDraftChange,
