@@ -49,6 +49,7 @@ import com.aven.feature.discovery.DiscoveryScreen
 import com.aven.feature.home.HomeScreen
 import com.aven.feature.onboarding.WelcomeScreen
 import com.aven.feature.profile.ProfileScreen
+import com.aven.feature.profile.ProfileViewModel
 import com.aven.feature.settings.NotificationsScreen
 import com.aven.feature.settings.SettingsScreen
 
@@ -57,6 +58,7 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
     val navController = rememberNavController()
     val authState by viewModel.authState.collectAsState()
     val hasSeenWelcome by viewModel.hasSeenWelcome.collectAsState()
+    val profileViewModel: ProfileViewModel = hiltViewModel()
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     var splashFinished by rememberSaveable { mutableStateOf(false) }
 
@@ -220,10 +222,6 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                 }
                 composable(NavigationDestination.Home.route) {
                     HomeScreen(
-                        user = (authState as? AuthState.Authenticated)?.user,
-                        onOpenDiscovery = {
-                            navController.navigateToTab(NavigationDestination.Discovery.route)
-                        },
                         onOpenCommunity = {
                             navController.navigateToTab(NavigationDestination.Community.route)
                         },
@@ -256,8 +254,8 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                 }
                 composable(NavigationDestination.Chat.route) {
                     ChatScreen(
-                        onOpenDiscovery = {
-                            navController.navigateToTab(NavigationDestination.Discovery.route)
+                        onOpenCommunity = {
+                            navController.navigateToTab(NavigationDestination.Community.route)
                         }
                     )
                 }
@@ -277,8 +275,8 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                         roomId = entry.arguments
                             ?.getString(NavigationDestination.ChatRoom.ARG_ROOM_ID),
                         onBack = { navController.popBackStack() },
-                        onOpenDiscovery = {
-                            navController.navigateToTab(NavigationDestination.Discovery.route)
+                        onOpenCommunity = {
+                            navController.navigateToTab(NavigationDestination.Community.route)
                         }
                     )
                 }
@@ -287,14 +285,16 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                         user = (authState as? AuthState.Authenticated)?.user,
                         onOpenSettings = {
                             navController.navigate(NavigationDestination.Settings.route)
-                        }
+                        },
+                        viewModel = profileViewModel
                     )
                 }
                 composable(NavigationDestination.Settings.route) {
                     SettingsScreen(
                         user = (authState as? AuthState.Authenticated)?.user,
                         onBack = { navController.popBackStack() },
-                        onLogout = viewModel::logout
+                        onLogout = viewModel::logout,
+                        viewModel = profileViewModel
                     )
                 }
                 composable(NavigationDestination.Notifications.route) {

@@ -8,9 +8,11 @@ import com.aven.core.network.supabase.SupabaseNetworkException
 import com.aven.core.network.supabase.SupabaseRoomDataSource
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -23,15 +25,17 @@ class MessageRepositoryImplTest {
 
     @Test
     fun `get messages maps remote rows to domain messages`() = runTest {
-        coEvery { dataSource.getMessages("room-1") } returns listOf(
-            SupabaseMessage(
-                id = "m1",
-                roomId = "room-1",
-                senderId = "u1",
-                senderName = "Alice",
-                senderAvatarUrl = null,
-                body = "Hello",
-                createdAt = 1000L
+        every { dataSource.observeMessages("room-1") } returns flowOf(
+            listOf(
+                SupabaseMessage(
+                    id = "m1",
+                    roomId = "room-1",
+                    senderId = "u1",
+                    senderName = "Alice",
+                    senderAvatarUrl = null,
+                    body = "Hello",
+                    createdAt = 1000L
+                )
             )
         )
 

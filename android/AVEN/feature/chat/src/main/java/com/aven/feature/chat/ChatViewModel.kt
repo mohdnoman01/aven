@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aven.core.common.result.Resource
+import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.usecase.message.GetMessagesUseCase
 import com.aven.core.domain.usecase.message.SendMessageUseCase
 import com.aven.core.model.Message
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 
 data class ChatUiState(
     val messages: List<Message> = emptyList(),
+    val currentUserId: String? = null,
     val draft: String = "",
     val isLoading: Boolean = true,
     val isSending: Boolean = false,
@@ -27,6 +29,7 @@ data class ChatUiState(
 class ChatViewModel @Inject constructor(
     private val getMessagesUseCase: GetMessagesUseCase,
     private val sendMessageUseCase: SendMessageUseCase,
+    private val authRepository: AuthRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -43,6 +46,11 @@ class ChatViewModel @Inject constructor(
 
     init {
         loadMessages()
+        viewModelScope.launch {
+            authRepository.getCurrentUser().collect { user ->
+                uiState = uiState.copy(currentUserId = user?.id)
+            }
+        }
     }
 
     fun loadMessages() {
@@ -68,15 +76,15 @@ class ChatViewModel @Inject constructor(
     fun sendMessage() {
         val content = uiState.draft.trim()
         if (content.isBlank() || uiState.isSending || roomId.isBlank()) return
-        uiState = uiState.copy(isSending = true, error = null)
+        uiState = uiState.copy(isSending = true, error = null, draft = "")
         viewModelScope.launch {
             when (val result = sendMessageUseCase(roomId, content)) {
                 is Resource.Success -> uiState = uiState.copy(
-                    messages = uiState.messages + result.data,
-                    draft = "",
+                    messages = (uiState.messages + result.data).distinctBy { it.id },
                     isSending = false
                 )
                 is Resource.Error -> uiState = uiState.copy(
+                    draft = uiState.draft.ifBlank { content },
                     isSending = false,
                     error = result.error.message
                 )

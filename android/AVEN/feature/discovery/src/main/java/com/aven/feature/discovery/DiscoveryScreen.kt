@@ -23,30 +23,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aven.core.designsystem.components.AvenButton
-import com.aven.core.designsystem.components.AvenGlassSurface
 import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenScreenHeader
 import com.aven.core.designsystem.components.AvenSectionHeader
 import com.aven.core.designsystem.components.AvenTag
 import com.aven.core.designsystem.components.AvenTextField
-import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenLavenderMuted
-import com.aven.core.designsystem.theme.MintAccent
 import com.aven.core.designsystem.theme.TextSecondary
 
 private val interests = listOf("Music", "Gaming", "Books", "Fitness", "Art", "Tech")
-
-private data class SuggestedRoom(
-    val mark: String,
-    val name: String,
-    val prompt: String
-)
-
-private val suggestedRooms = listOf(
-    SuggestedRoom("D", "Design after hours", "Post one screen you are proud of."),
-    SuggestedRoom("S", "Sound check", "One track, one line about why it hits."),
-    SuggestedRoom("B", "Build log", "What did you ship this week?")
-)
 
 @Composable
 fun DiscoveryScreen(
@@ -103,39 +88,6 @@ fun DiscoveryScreen(
                         }
                     }
                 }
-            }
-
-            Spacer(Modifier.height(28.dp))
-            Text(
-                text = "SUGGESTED ROOMS",
-                style = MaterialTheme.typography.labelLarge,
-                color = MintAccent,
-                letterSpacing = 1.2.sp
-            )
-            Spacer(Modifier.height(12.dp))
-            suggestedRooms.forEach { room ->
-                AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Text(
-                            text = room.mark,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MintAccent
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = room.name,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = AvenLavender
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = room.prompt,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
             }
 
             Spacer(Modifier.height(18.dp))

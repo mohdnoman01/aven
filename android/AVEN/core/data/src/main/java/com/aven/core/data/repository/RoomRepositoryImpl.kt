@@ -19,6 +19,11 @@ class RoomRepositoryImpl @Inject constructor(
         emit(call { dataSource.getRooms().map { it.toDomain() } })
     }
 
+    override fun getJoinedRooms(): Flow<Resource<List<Room>>> = flow {
+        emit(Resource.Loading)
+        emit(call { dataSource.getJoinedRooms().map { it.toDomain() } })
+    }
+
     override suspend fun joinRoom(roomId: String): Resource<Unit> = call {
         dataSource.joinRoom(roomId)
     }

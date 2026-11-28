@@ -9,15 +9,21 @@ import com.aven.core.network.supabase.SupabaseRoomDataSource
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 class MessageRepositoryImpl @Inject constructor(
     private val dataSource: SupabaseRoomDataSource
 ) : MessageRepository {
-    override fun getMessages(roomId: String): Flow<Resource<List<Message>>> = flow {
-        emit(Resource.Loading)
-        emit(call { dataSource.getMessages(roomId).map { it.toDomain() } })
-    }
+    override fun getMessages(roomId: String): Flow<Resource<List<Message>>> =
+        dataSource.observeMessages(roomId)
+            .map { messages ->
+                val success: Resource<List<Message>> = Resource.Success(messages.map { it.toDomain() })
+                success
+            }
+            .onStart { emit(Resource.Loading) }
+            .catch { emit(Resource.Error(it.toAppError())) }
 
     override suspend fun sendMessage(roomId: String, content: String): Resource<Message> = call {
         dataSource.sendMessage(roomId, content).toDomain()

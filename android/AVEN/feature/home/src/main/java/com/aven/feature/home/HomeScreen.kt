@@ -4,6 +4,7 @@ package com.aven.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,13 +21,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,7 @@ import com.aven.core.designsystem.components.AvenButton
 import com.aven.core.designsystem.components.AvenGlassSurface
 import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenIconButton
+import com.aven.core.designsystem.components.AvenStatePanel
 import com.aven.core.designsystem.icons.AvenIcons
 import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenLavenderMuted
@@ -51,18 +53,10 @@ import com.aven.core.designsystem.theme.AvenViolet
 import com.aven.core.designsystem.theme.AvenVioletSoft
 import com.aven.core.designsystem.theme.MintAccent
 import com.aven.core.designsystem.theme.TextSecondary
-import com.aven.core.model.User
+import com.aven.core.model.Room
+import com.aven.core.model.RoomType
 
 private data class MomentPreview(val name: String)
-
-private data class RoomPreview(
-    val mark: String,
-    val status: String,
-    val name: String,
-    val prompt: String,
-    val members: Int,
-    val color: Color
-)
 
 private val moments = listOf(
     MomentPreview("You"),
@@ -72,37 +66,19 @@ private val moments = listOf(
     MomentPreview("Kabir")
 )
 
-private val rooms = listOf(
-    RoomPreview(
-        mark = "D",
-        status = "LIVE NOW",
-        name = "Late-night design critiques",
-        prompt = "Aisha asked: what would you remove from your portfolio?",
-        members = 12,
-        color = AvenVioletSoft
-    ),
-    RoomPreview(
-        mark = "M",
-        status = "NEW REPLY",
-        name = "Made this week",
-        prompt = "Sam shared a 30-second demo. Two people already replied.",
-        members = 8,
-        color = MintAccent
-    )
-)
+private val roomColors = listOf(AvenVioletSoft, MintAccent)
 
 private val audienceOptions = listOf("Public", "Friends", "Close friends")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    user: User?,
-    onOpenDiscovery: () -> Unit,
     onOpenCommunity: () -> Unit,
     onOpenChat: () -> Unit,
-    onOpenNotifications: () -> Unit
+    onOpenNotifications: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
-    val displayName = user?.username?.takeIf { it.isNotBlank() } ?: "friend"
+    val state = viewModel.uiState
     var showMomentSheet by rememberSaveable { mutableStateOf(false) }
     var audience by rememberSaveable { mutableStateOf("Friends") }
     val sheetState = rememberModalBottomSheetState()
@@ -133,19 +109,6 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(Modifier.height(30.dp))
-            Text(
-                text = "Hey, $displayName",
-                style = MaterialTheme.typography.headlineLarge,
-                color = AvenLavender
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "Two rooms are active. Choose one and say something.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = TextSecondary
-            )
-
             Spacer(Modifier.height(26.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -171,15 +134,19 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(12.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 moments.forEach { moment ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable {
-                            if (moment.name == "You") showMomentSheet = true
-                        }
+                        modifier = Modifier
+                            .width(62.dp)
+                            .clickable {
+                                if (moment.name == "You") showMomentSheet = true
+                            }
                     ) {
                         Box(
                             modifier = Modifier
@@ -216,9 +183,31 @@ fun HomeScreen(
                 letterSpacing = 1.2.sp
             )
             Spacer(Modifier.height(12.dp))
-            rooms.forEach { room ->
-                RoomCard(room = room, onOpen = onOpenCommunity)
-                Spacer(Modifier.height(10.dp))
+            when {
+                state.isLoading -> AvenStatePanel(
+                    title = "Opening rooms",
+                    message = "Finding the rooms you joined."
+                )
+                state.error != null -> AvenStatePanel(
+                    title = "Could not load rooms",
+                    message = state.error.orEmpty(),
+                    primaryLabel = "Try again",
+                    onPrimary = viewModel::loadRooms
+                )
+                state.rooms.isEmpty() -> AvenStatePanel(
+                    title = "No joined rooms yet",
+                    message = "Join a room from Community and it will show up here.",
+                    primaryLabel = "Find rooms",
+                    onPrimary = onOpenCommunity
+                )
+                else -> state.rooms.forEachIndexed { index, room ->
+                    RoomCard(
+                        room = room,
+                        color = roomColors[index % roomColors.size],
+                        onOpen = onOpenCommunity
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
             }
 
             Spacer(Modifier.height(18.dp))
@@ -241,8 +230,8 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(24.dp))
-            TextButton(onClick = onOpenDiscovery, modifier = Modifier.fillMaxWidth()) {
-                Text(text = "Find another room", color = AvenLavenderMuted)
+            TextButton(onClick = onOpenCommunity, modifier = Modifier.fillMaxWidth()) {
+                Text(text = "Find rooms", color = AvenLavenderMuted)
             }
             Text(
                 text = "You are all caught up. Go make something.",
@@ -313,7 +302,8 @@ fun HomeScreen(
 
 @Composable
 private fun RoomCard(
-    room: RoomPreview,
+    room: Room,
+    color: Color,
     onOpen: () -> Unit
 ) {
     AvenGlassSurface(modifier = Modifier.fillMaxWidth(), onClick = onOpen) {
@@ -321,16 +311,16 @@ private fun RoomCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(46.dp)
-                    .background(room.color.copy(alpha = 0.22f), RoundedCornerShape(14.dp)),
+                    .background(color.copy(alpha = 0.22f), RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = room.mark,
+                    text = room.name.firstOrNull()?.uppercase().orEmpty(),
                     style = MaterialTheme.typography.titleLarge,
                     color = AvenLavender
                 )
@@ -338,7 +328,7 @@ private fun RoomCard(
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = room.status,
+                    text = "JOINED · ${if (room.type == RoomType.VOICE) "VOICE" else "TEXT"}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MintAccent,
                     letterSpacing = 1.sp
@@ -351,36 +341,13 @@ private fun RoomCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = room.prompt,
+                    text = "Open the room you already joined.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    repeat(3) { index ->
-                        AvenAvatar(
-                            name = listOf("A", "S", "N")[index],
-                            size = 20.dp,
-                            modifier = Modifier.padding(end = 4.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = "${room.members} here",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AvenLavenderMuted
-                    )
-                }
             }
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = AvenIcons.Profile,
-                contentDescription = null,
-                tint = AvenLavenderMuted,
-                modifier = Modifier.size(18.dp)
-            )
         }
     }
 }

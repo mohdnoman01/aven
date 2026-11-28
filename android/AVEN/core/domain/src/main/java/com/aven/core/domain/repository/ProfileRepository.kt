@@ -1,0 +1,10 @@
+package com.aven.core.domain.repository
+
+import com.aven.core.common.result.Resource
+import com.aven.core.model.User
+
+interface ProfileRepository {
+    suspend fun getProfile(): Resource<User>
+    suspend fun updateUsername(username: String): Resource<Unit>
+    suspend fun updateBio(bio: String): Resource<Unit>
+}

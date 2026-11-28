@@ -1,10 +1,13 @@
 package com.aven.feature.chat
 
 import androidx.lifecycle.SavedStateHandle
+import com.aven.core.common.result.AppError
 import com.aven.core.common.result.Resource
+import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.usecase.message.GetMessagesUseCase
 import com.aven.core.domain.usecase.message.SendMessageUseCase
 import com.aven.core.model.Message
+import com.aven.core.model.User
 import com.aven.core.navigation.NavigationDestination
 import io.mockk.coEvery
 import io.mockk.every
@@ -27,10 +30,12 @@ class ChatViewModelTest {
 
     private val getMessagesUseCase = mockk<GetMessagesUseCase>()
     private val sendMessageUseCase = mockk<SendMessageUseCase>()
+    private val authRepository = mockk<AuthRepository>()
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        every { authRepository.getCurrentUser() } returns flowOf(null)
     }
 
     @After
@@ -50,10 +55,22 @@ class ChatViewModelTest {
         val message = Message("m1", "room-1", "u1", "Alice", null, "Hello", 1000L)
         every { getMessagesUseCase("room-1") } returns flowOf(Resource.Success(listOf(message)))
 
-        val viewModel = ChatViewModel(getMessagesUseCase, sendMessageUseCase, savedStateHandle())
+        val viewModel = ChatViewModel(getMessagesUseCase, sendMessageUseCase, authRepository, savedStateHandle())
 
         assertEquals("General", viewModel.roomName)
         assertEquals(listOf(message), viewModel.uiState.messages)
+    }
+
+    @Test
+    fun `current user id is exposed for message alignment`() = runTest {
+        every { authRepository.getCurrentUser() } returns flowOf(
+            User("me", "noman", "noman@example.com")
+        )
+        every { getMessagesUseCase("room-1") } returns flowOf(Resource.Success(emptyList()))
+
+        val viewModel = ChatViewModel(getMessagesUseCase, sendMessageUseCase, authRepository, savedStateHandle())
+
+        assertEquals("me", viewModel.uiState.currentUserId)
     }
 
     @Test
@@ -61,7 +78,7 @@ class ChatViewModelTest {
         val sent = Message("m2", "room-1", "u2", "Bob", null, "Hi", 2000L)
         every { getMessagesUseCase("room-1") } returns flowOf(Resource.Success(emptyList()))
         coEvery { sendMessageUseCase("room-1", "Hi") } returns Resource.Success(sent)
-        val viewModel = ChatViewModel(getMessagesUseCase, sendMessageUseCase, savedStateHandle())
+        val viewModel = ChatViewModel(getMessagesUseCase, sendMessageUseCase, authRepository, savedStateHandle())
 
         viewModel.onDraftChange("Hi")
         viewModel.sendMessage()
@@ -69,6 +86,21 @@ class ChatViewModelTest {
 
         assertEquals("", viewModel.uiState.draft)
         assertEquals(listOf(sent), viewModel.uiState.messages)
+        assertEquals(false, viewModel.uiState.isSending)
+    }
+
+    @Test
+    fun `failed send restores the draft`() = runTest {
+        every { getMessagesUseCase("room-1") } returns flowOf(Resource.Success(emptyList()))
+        coEvery { sendMessageUseCase("room-1", "Hi") } returns Resource.Error(AppError.NetworkError())
+        val viewModel = ChatViewModel(getMessagesUseCase, sendMessageUseCase, authRepository, savedStateHandle())
+
+        viewModel.onDraftChange("Hi")
+        viewModel.sendMessage()
+        advanceUntilIdle()
+
+        assertEquals("Hi", viewModel.uiState.draft)
+        assertEquals(true, viewModel.uiState.error != null)
         assertEquals(false, viewModel.uiState.isSending)
     }
 }

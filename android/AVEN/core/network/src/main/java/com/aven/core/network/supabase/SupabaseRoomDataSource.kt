@@ -6,10 +6,21 @@ import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.postgresChangeFlow
 import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -33,6 +44,15 @@ class SupabaseRoomDataSource @Inject constructor(
             }
     }
 
+    suspend fun getJoinedRooms(): List<SupabaseRoom> = dbCall {
+        val joinedIds = supabaseClient.postgrest["room_members"]
+            .select { filter { eq("user_id", currentUserId()) } }
+            .decodeList<JsonObject>()
+            .map { it.string("room_id") }
+            .toSet()
+        getRooms().filter { it.id in joinedIds }
+    }
+
     suspend fun joinRoom(roomId: String) = dbCall {
         supabaseClient.postgrest["room_members"].upsert(
             buildJsonObject {
@@ -53,6 +73,32 @@ class SupabaseRoomDataSource @Inject constructor(
             }
             .decodeList<JsonObject>()
             .map(::toSupabaseMessage)
+    }
+
+    fun observeMessages(roomId: String): Flow<List<SupabaseMessage>> = callbackFlow {
+        val channel = supabaseClient.channel("room-messages-$roomId")
+        val changes = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+            table = "messages"
+            filter("room_id", FilterOperator.EQ, roomId)
+        }
+        var messages = emptyList<SupabaseMessage>()
+        var collector: Job? = null
+        fun publish(incoming: List<SupabaseMessage>) {
+            messages = mergeMessages(messages, incoming)
+            trySend(messages)
+        }
+        try {
+            collector = changes
+                .map { toSupabaseMessage(it.record) }
+                .onEach { publish(listOf(it)) }
+                .launchIn(this)
+            channel.subscribe()
+            publish(getMessages(roomId))
+            awaitClose { collector.cancel() }
+        } finally {
+            collector?.cancel()
+            channel.unsubscribe()
+        }
     }
 
     suspend fun sendMessage(roomId: String, content: String): SupabaseMessage = dbCall {
@@ -115,3 +161,10 @@ class SupabaseRoomDataSource @Inject constructor(
         throw SupabaseNetworkException("Could not reach the server.", e)
     }
 }
+
+internal fun mergeMessages(
+    current: List<SupabaseMessage>,
+    incoming: List<SupabaseMessage>
+): List<SupabaseMessage> = (current + incoming)
+    .distinctBy { it.id }
+    .sortedBy { it.createdAt }

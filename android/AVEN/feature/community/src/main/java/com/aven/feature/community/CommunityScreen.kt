@@ -51,7 +51,18 @@ import com.aven.core.designsystem.theme.TextSecondary
 import com.aven.core.model.Room
 import com.aven.core.model.RoomType
 
-private val filters = listOf("For you", "Design", "Build", "Music")
+private data class SuggestedRoom(
+    val mark: String,
+    val name: String,
+    val prompt: String
+)
+
+private val suggestedRooms = listOf(
+    SuggestedRoom("D", "Design after hours", "Post one screen you are proud of."),
+    SuggestedRoom("S", "Sound check", "One track, one line about why it hits."),
+    SuggestedRoom("B", "Build log", "What did you ship this week?")
+)
+
 private val roomColors = listOf(AvenVioletSoft, MintAccent, Color(0xFFF0ABFC))
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -61,8 +72,14 @@ fun CommunityScreen(
     onOpenRoom: (String, String) -> Unit,
     viewModel: CommunityViewModel = hiltViewModel()
 ) {
-    var selectedFilter by rememberSaveable { mutableStateOf(filters.first()) }
+    var selectedFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val state = viewModel.uiState
+    val filters = listOf(null) + state.rooms.map { it.communityId }.distinct().sorted()
+    val visibleRooms = if (selectedFilter == null) {
+        state.rooms
+    } else {
+        state.rooms.filter { it.communityId.equals(selectedFilter, ignoreCase = true) }
+    }
 
     AvenGradientBackground {
         Column(
@@ -89,7 +106,11 @@ fun CommunityScreen(
                     FilterChip(
                         selected = selectedFilter == filter,
                         onClick = { selectedFilter = filter },
-                        label = { Text(text = filter) },
+                        label = {
+                            Text(
+                                text = filter?.replaceFirstChar { it.uppercase() } ?: "For you"
+                            )
+                        },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = AvenViolet,
                             selectedLabelColor = AvenLavender,
@@ -118,7 +139,13 @@ fun CommunityScreen(
                     primaryLabel = "Find another interest",
                     onPrimary = onOpenDiscovery
                 )
-                else -> state.rooms.forEachIndexed { index, room ->
+                visibleRooms.isEmpty() -> AvenStatePanel(
+                    title = "Nothing here yet",
+                    message = "Try another interest.",
+                    primaryLabel = "For you",
+                    onPrimary = { selectedFilter = null }
+                )
+                else -> visibleRooms.forEachIndexed { index, room ->
                     RoomCard(
                         room = room,
                         color = roomColors[index % roomColors.size],
@@ -139,6 +166,39 @@ fun CommunityScreen(
             )
 
             Spacer(Modifier.height(24.dp))
+            Text(
+                text = "SUGGESTED ROOMS",
+                style = MaterialTheme.typography.labelLarge,
+                color = MintAccent,
+                letterSpacing = 1.2.sp
+            )
+            Spacer(Modifier.height(12.dp))
+            suggestedRooms.forEach { room ->
+                AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(18.dp)) {
+                        Text(
+                            text = room.mark,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MintAccent
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = room.name,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = AvenLavender
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = room.prompt,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+
+            Spacer(Modifier.height(14.dp))
             AvenButton(text = "Find another interest", onClick = onOpenDiscovery)
             Spacer(Modifier.height(10.dp))
             AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {

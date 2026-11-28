@@ -26,6 +26,8 @@ private fun authMessage(raw: String?): String {
             "Something went wrong on our side. Please try again."
         "invalid_username" in message ->
             "Use 3-24 lowercase letters, numbers or underscores."
+        "username_changed_recently" in message ->
+            "You can change your username once every 30 days."
         "password should be at least" in message || "weak password" in message ->
             "Use a password with at least 8 characters."
         "only request this after" in message || "rate limit" in message || "rate_limit" in message ->
