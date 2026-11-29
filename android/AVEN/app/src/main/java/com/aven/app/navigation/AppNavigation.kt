@@ -44,6 +44,7 @@ import com.aven.feature.auth.reset.ResetPasswordScreen
 import com.aven.feature.auth.signup.SignUpScreen
 import com.aven.feature.auth.verify.VerifyEmailScreen
 import com.aven.feature.chat.ChatScreen
+import com.aven.feature.chat.FriendsScreen
 import com.aven.feature.community.CommunityScreen
 import com.aven.feature.discovery.DiscoveryScreen
 import com.aven.feature.home.HomeScreen
@@ -98,6 +99,7 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                         }
                     )
                     NavigationDestination.Settings.route,
+                    NavigationDestination.FindFriends.route,
                     NavigationDestination.ChatRoom.route,
                     in mainRoutes -> navController.navigateClearingStack(
                         if (hasSeenWelcome) {
@@ -256,6 +258,24 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                     ChatScreen(
                         onOpenCommunity = {
                             navController.navigateToTab(NavigationDestination.Community.route)
+                        },
+                        onOpenFriends = {
+                            navController.navigate(NavigationDestination.FindFriends.route)
+                        },
+                        onOpenChat = { roomId, roomName ->
+                            navController.navigate(
+                                NavigationDestination.ChatRoom.createRoute(roomId, roomName)
+                            )
+                        }
+                    )
+                }
+                composable(NavigationDestination.FindFriends.route) {
+                    FriendsScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenChat = { roomId, roomName ->
+                            navController.navigate(
+                                NavigationDestination.ChatRoom.createRoute(roomId, roomName)
+                            )
                         }
                     )
                 }

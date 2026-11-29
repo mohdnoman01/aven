@@ -170,6 +170,36 @@ class AuthErrorMapperTest {
     }
 
     @Test
+    fun `friendship requirement maps to an add friend prompt`() {
+        val error = SupabaseAuthException(
+            serverMessage = "friendship_required",
+            message = "friendship_required"
+        ).toAppError()
+
+        assertEquals("Add them as a friend first.", error.message)
+    }
+
+    @Test
+    fun `duplicate friend request maps to a friendly message`() {
+        val error = SupabaseAuthException(
+            serverMessage = "duplicate key value violates unique constraint \"friendships_pair_unique\"",
+            message = "Database error"
+        ).toAppError()
+
+        assertEquals("Friend request already exists.", error.message)
+    }
+
+    @Test
+    fun `missing dm rpc maps to a temporary dm message`() {
+        val error = SupabaseAuthException(
+            serverMessage = "PGRST202",
+            message = "Could not find the function public.create_or_get_direct_room(other_user)"
+        ).toAppError()
+
+        assertEquals("Direct messages are temporarily unavailable. Please try again later.", error.message)
+    }
+
+    @Test
     fun `unknown errors map to the generic fallback`() {
         val error = SupabaseAuthException(
             serverMessage = "Something unexpected",

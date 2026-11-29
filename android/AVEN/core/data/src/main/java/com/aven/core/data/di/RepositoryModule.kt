@@ -2,6 +2,7 @@ package com.aven.core.data.di
 
 import com.aven.core.data.repository.AuthRepositoryImpl
 import com.aven.core.data.repository.CommunityRepositoryImpl
+import com.aven.core.data.repository.FriendRepositoryImpl
 import com.aven.core.data.repository.InterestRepositoryImpl
 import com.aven.core.data.repository.MessageRepositoryImpl
 import com.aven.core.data.repository.ProfileRepositoryImpl
@@ -9,6 +10,7 @@ import com.aven.core.data.repository.RoomRepositoryImpl
 import com.aven.core.data.repository.UserRepositoryImpl
 import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.repository.CommunityRepository
+import com.aven.core.domain.repository.FriendRepository
 import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.MessageRepository
 import com.aven.core.domain.repository.ProfileRepository
@@ -65,4 +67,10 @@ abstract class RepositoryModule {
     abstract fun bindProfileRepository(
         impl: ProfileRepositoryImpl
     ): ProfileRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFriendRepository(
+        impl: FriendRepositoryImpl
+    ): FriendRepository
 }

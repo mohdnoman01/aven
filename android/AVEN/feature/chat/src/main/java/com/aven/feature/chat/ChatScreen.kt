@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -42,19 +43,26 @@ import com.aven.core.designsystem.components.AvenTextField
 import com.aven.core.designsystem.icons.AvenIcons
 import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenLavenderMuted
+import com.aven.core.designsystem.theme.ErrorRed
 import com.aven.core.designsystem.theme.MintAccent
 import com.aven.core.designsystem.theme.TextSecondary
 
 @Composable
 fun ChatScreen(
     onOpenCommunity: () -> Unit,
+    onOpenFriends: () -> Unit = {},
+    onOpenChat: (String, String) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
     roomId: String? = null
 ) {
     if (roomId != null) {
         RoomChatScreen(onBack = onBack)
     } else {
-        ChatListScreen(onOpenCommunity = onOpenCommunity)
+        ChatListScreen(
+            onOpenCommunity = onOpenCommunity,
+            onOpenFriends = onOpenFriends,
+            onOpenChat = onOpenChat
+        )
     }
 }
 
@@ -189,7 +197,13 @@ private fun RoomChatScreen(
 }
 
 @Composable
-private fun ChatListScreen(onOpenCommunity: () -> Unit) {
+private fun ChatListScreen(
+    onOpenCommunity: () -> Unit,
+    onOpenFriends: () -> Unit,
+    onOpenChat: (String, String) -> Unit,
+    viewModel: FriendsViewModel = hiltViewModel()
+) {
+    val state = viewModel.uiState
     AvenGradientBackground {
         Column(
             modifier = Modifier
@@ -199,15 +213,104 @@ private fun ChatListScreen(onOpenCommunity: () -> Unit) {
         ) {
             AvenScreenHeader(
                 title = "Chat",
-                subtitle = "Keep the good conversations going."
+                subtitle = "Keep the good conversations going.",
+                action = {
+                    AvenIconButton(
+                        icon = AvenIcons.Add,
+                        contentDescription = "Find friends",
+                        onClick = onOpenFriends
+                    )
+                }
             )
 
-            Spacer(Modifier.height(26.dp))
-            AvenStatePanel(
-                eyebrow = "PRIVATE CHATS",
-                title = "No private chats yet",
-                message = "Conversations you start in a room will show up here."
-            )
+            state.error?.let {
+                Spacer(Modifier.height(12.dp))
+                Text(text = it, color = ErrorRed, style = MaterialTheme.typography.bodySmall)
+            }
+            state.actionError?.let {
+                Spacer(Modifier.height(12.dp))
+                Text(text = it, color = ErrorRed, style = MaterialTheme.typography.bodySmall)
+            }
+
+            if (state.requests.isNotEmpty()) {
+                Spacer(Modifier.height(22.dp))
+                AvenSectionHeader(title = "Friend requests", trailing = "${state.requests.size}")
+                Spacer(Modifier.height(10.dp))
+                state.requests.forEach { friend ->
+                    AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AvenAvatar(name = friend.user.username, size = 36.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "@${friend.user.username}",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = TextSecondary
+                                )
+                                Text(
+                                    text = "wants to be friends",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                            }
+                            TextButton(onClick = { viewModel.acceptRequest(friend) }) {
+                                Text(text = "Accept", color = MintAccent)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            AvenSectionHeader(title = "Private chats")
+            Spacer(Modifier.height(10.dp))
+            if (state.friends.isEmpty() && !state.isLoading) {
+                AvenStatePanel(
+                    eyebrow = "NO CHATS YET",
+                    title = "Find someone to talk to",
+                    message = "Add a friend by username, then start a private conversation.",
+                    primaryLabel = "Find friends",
+                    onPrimary = onOpenFriends
+                )
+            } else {
+                state.friends.forEach { friend ->
+                    AvenGlassSurface(modifier = Modifier.fillMaxWidth(), onClick = {
+                        viewModel.startChat(friend, onOpenChat)
+                    }) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AvenAvatar(name = friend.user.username, size = 36.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "@${friend.user.username}",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = TextSecondary
+                                )
+                                friend.user.bio?.takeIf { it.isNotBlank() }?.let {
+                                    Text(
+                                        text = it,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "Message",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MintAccent
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
 
             Spacer(Modifier.height(24.dp))
             AvenSectionHeader(title = "A good place to start")
