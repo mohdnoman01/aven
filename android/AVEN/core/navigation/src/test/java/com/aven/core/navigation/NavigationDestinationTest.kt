@@ -16,4 +16,9 @@ class NavigationDestinationTest {
             NavigationDestination.ResetPassword.route
         )
     }
+
+    @Test
+    fun findFriendsRouteIsStable() {
+        assertEquals("find-friends", NavigationDestination.FindFriends.route)
+    }
 }

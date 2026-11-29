@@ -8,7 +8,9 @@ fun Throwable.toAppError(): AppError = when (this) {
     is SupabaseNetworkException -> AppError.NetworkError(
         message = "Could not reach the server. Check your connection and try again."
     )
-    is SupabaseAuthException -> AppError.AuthError(authMessage(serverMessage ?: message))
+    is SupabaseAuthException -> AppError.AuthError(
+        authMessage(listOfNotNull(serverMessage, message).joinToString(" "))
+    )
     else -> AppError.UnknownError(message ?: "An unexpected error occurred.")
 }
 
@@ -22,16 +24,22 @@ private fun authMessage(raw: String?): String {
         "username_taken" in message ||
             ("duplicate key" in message && "username" in message) ->
             "That username is taken. Try another one."
+        "duplicate key" in message && "friendship" in message ->
+            "Friend request already exists."
         "duplicate key" in message ->
             "Something went wrong on our side. Please try again."
         "invalid_username" in message ->
             "Use 3-24 lowercase letters, numbers or underscores."
         "username_changed_recently" in message ->
             "You can change your username once every 30 days."
+        "friendship_required" in message -> "Add them as a friend first."
+        "invalid_friend" in message -> "That user is not available."
         "password should be at least" in message || "weak password" in message ->
             "Use a password with at least 8 characters."
         "only request this after" in message || "rate limit" in message || "rate_limit" in message ->
             "Too many attempts. Please wait and try again."
+        "create_or_get_direct_room" in message ->
+            "Direct messages are temporarily unavailable. Please try again later."
         "pgrst202" in message || "schema cache" in message || "could not find the function" in message ->
             "Signup is temporarily unavailable. Please try again later."
         "token has expired" in message || "invalid otp" in message ->
