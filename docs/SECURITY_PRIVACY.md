@@ -1,6 +1,7 @@
 # Trust, Safety & Privacy Baseline
 
 ## Principles
+
 - Privacy by default and data minimisation.
 - Clear user controls and understandable disclosures.
 - Moderation and reporting available wherever users interact.
@@ -8,6 +9,7 @@
 - No default audio-call recording.
 
 ## Minimum controls before beta
+
 - Authentication, session revocation and account recovery.
 - RLS and server-side authorization tests.
 - User blocking and content/user reporting.
@@ -20,6 +22,7 @@
 - Incident response owner and contact path.
 
 ## Privacy engineering
+
 - Inventory data collected and document purpose/legal basis.
 - Avoid collecting precise location unless a validated feature requires it and the user opts in.
 - Explain visibility of profiles, memberships, presence and messages.
@@ -28,7 +31,9 @@
 - Do not describe TLS as end-to-end encryption.
 
 ## India readiness
+
 Before launch, obtain qualified review of applicable Indian privacy and online-safety obligations, including the Digital Personal Data Protection framework and rules in force at launch. Review notice/consent, user rights, grievance handling, children's data, retention, breach response and intermediary obligations as applicable. This document is not legal advice.
 
 ## Launch gate
+
 No public launch until security review, abuse simulations, privacy review, deletion tests and incident-response rehearsal are complete.

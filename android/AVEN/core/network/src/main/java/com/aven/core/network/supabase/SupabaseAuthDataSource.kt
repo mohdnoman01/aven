@@ -1,0 +1,130 @@
+package com.aven.core.network.supabase
+
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.exceptions.HttpRequestException
+import io.github.jan.supabase.exceptions.RestException
+import io.github.jan.supabase.gotrue.OtpType
+import io.github.jan.supabase.gotrue.auth
+import io.github.jan.supabase.gotrue.providers.builtin.Email
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.rpc
+import java.io.IOException
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+class SupabaseAuthDataSource @Inject constructor(
+    private val supabaseClient: SupabaseClient
+) {
+    val session: Flow<SupabaseSession> = supabaseClient.authSessionFlow()
+
+    suspend fun signIn(email: String, password: String): SupabaseUser = authCall {
+        supabaseClient.auth.signInWith(Email) {
+            this.email = email
+            this.password = password
+        }
+        currentUser()
+    }
+
+    suspend fun signUp(email: String, password: String, username: String): SupabaseUser = authCall {
+        val result = supabaseClient.auth.signUpWith(Email) {
+            this.email = email
+            this.password = password
+            data = buildJsonObject {
+                put("username", username)
+                put("display_name", username)
+            }
+        }
+        if (result != null) {
+            SupabaseUser(
+                id = result.id,
+                email = result.email,
+                username = username,
+                isEmailVerified = false
+            )
+        } else {
+            currentUser()
+        }
+    }
+
+    suspend fun verifyEmailOtp(email: String, token: String): SupabaseUser = authCall {
+        // SDK suggests EMAIL, but that is passwordless OTP; email confirmation is SIGNUP.
+        supabaseClient.auth.verifyEmailOtp(OtpType.Email.SIGNUP, email, token)
+        currentUser()
+    }
+
+    suspend fun resendVerificationEmail(email: String): Unit = authCall {
+        supabaseClient.auth.resendEmail(OtpType.Email.SIGNUP, email)
+    }
+
+    suspend fun requestPasswordReset(email: String): Unit = authCall {
+        supabaseClient.auth.resetPasswordForEmail(email)
+    }
+
+    suspend fun resetPassword(email: String, token: String, newPassword: String): Unit = authCall {
+        var recoverySessionCreated = false
+        try {
+            supabaseClient.auth.verifyEmailOtp(OtpType.Email.RECOVERY, email, token)
+            recoverySessionCreated = true
+            supabaseClient.auth.modifyUser { password = newPassword }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (recoverySessionCreated) {
+                runCatching { supabaseClient.auth.clearSession() }
+            }
+            throw e
+        }
+        signOut()
+    }
+
+    suspend fun signOut(): Unit = authCall {
+        try {
+            supabaseClient.auth.signOut()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A failed network sign-out must not leave the local session usable.
+            supabaseClient.auth.clearSession()
+        }
+    }
+
+    suspend fun restoreSession(): Unit = authCall {
+        if (!supabaseClient.auth.loadFromStorage()) {
+            supabaseClient.auth.clearSession()
+        }
+    }
+
+    suspend fun isUsernameAvailable(username: String): Boolean = authCall {
+        supabaseClient.postgrest.rpc(
+            function = "is_username_available",
+            parameters = buildJsonObject {
+                put("requested_username", username)
+            }
+        ).decodeAs<Boolean>()
+    }
+
+    private suspend fun currentUser(): SupabaseUser {
+        val user = supabaseClient.auth.currentUserOrNull()
+            ?: supabaseClient.auth.retrieveUserForCurrentSession(updateSession = true)
+        return user.toSupabaseUser()
+    }
+
+    private suspend fun <T> authCall(block: suspend () -> T): T = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: RestException) {
+        throw SupabaseAuthException(
+            serverMessage = e.error,
+            message = e.description ?: e.message ?: "Authentication failed",
+            cause = e
+        )
+    } catch (e: HttpRequestException) {
+        throw SupabaseNetworkException("Could not reach the server.", e)
+    } catch (e: IOException) {
+        throw SupabaseNetworkException("Could not reach the server.", e)
+    }
+}
