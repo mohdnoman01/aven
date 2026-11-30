@@ -5,6 +5,7 @@ import com.aven.core.common.result.Resource
 import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.ProfileSuggestionRepository
+import com.aven.core.domain.usecase.room.CreateRoomUseCase
 import com.aven.core.domain.usecase.room.GetRoomsUseCase
 import com.aven.core.domain.usecase.room.JoinRoomUseCase
 import com.aven.core.model.Interest
@@ -37,6 +38,7 @@ class CommunityViewModelTest {
 
     private val getRoomsUseCase = mockk<GetRoomsUseCase>()
     private val joinRoomUseCase = mockk<JoinRoomUseCase>()
+    private val createRoomUseCase = mockk<CreateRoomUseCase>()
     private val interestRepository = mockk<InterestRepository>()
     private val profileSuggestionRepository = mockk<ProfileSuggestionRepository>()
     private val authRepository = mockk<AuthRepository>()
@@ -131,9 +133,51 @@ class CommunityViewModelTest {
         assertEquals(null, viewModel.uiState.joiningRoomId)
     }
 
+    @Test
+    fun `creating a room calls back with the new room`() = runTest {
+        coEvery { createRoomUseCase("After hours", "design") } returns Resource.Success("room-2")
+        val viewModel = createViewModel()
+        viewModel.showCreateRoom()
+        viewModel.onCreateRoomNameChange("After hours")
+        viewModel.onCreateRoomCommunityChange("design")
+        var createdId: String? = null
+        var createdName: String? = null
+
+        viewModel.createRoom { id, name ->
+            createdId = id
+            createdName = name
+        }
+        advanceUntilIdle()
+
+        assertEquals("room-2", createdId)
+        assertEquals("After hours", createdName)
+        assertFalse(viewModel.uiState.creatingRoom)
+        assertFalse(viewModel.uiState.createRoomExpanded)
+        coVerify(exactly = 1) { createRoomUseCase("After hours", "design") }
+    }
+
+    @Test
+    fun `failed room creation keeps the form open with an error`() = runTest {
+        coEvery { createRoomUseCase("After hours", "design") } returns Resource.Error(
+            AppError.UnknownError("Could not create room.")
+        )
+        val viewModel = createViewModel()
+        viewModel.showCreateRoom()
+        viewModel.onCreateRoomNameChange("After hours")
+        viewModel.onCreateRoomCommunityChange("design")
+
+        viewModel.createRoom { _, _ -> }
+        advanceUntilIdle()
+
+        assertEquals("Could not create room.", viewModel.uiState.createRoomError)
+        assertFalse(viewModel.uiState.creatingRoom)
+        assertTrue(viewModel.uiState.createRoomExpanded)
+    }
+
     private fun createViewModel() = CommunityViewModel(
         getRoomsUseCase,
         joinRoomUseCase,
+        createRoomUseCase,
         interestRepository,
         profileSuggestionRepository,
         authRepository

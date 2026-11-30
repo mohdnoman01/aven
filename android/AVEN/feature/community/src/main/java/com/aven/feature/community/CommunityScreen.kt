@@ -21,7 +21,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,7 @@ import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenScreenHeader
 import com.aven.core.designsystem.components.AvenSectionHeader
 import com.aven.core.designsystem.components.AvenStatePanel
+import com.aven.core.designsystem.components.AvenTextField
 import com.aven.core.designsystem.icons.AvenIcons
 import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenLavenderMuted
@@ -198,7 +201,7 @@ fun CommunityScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {}
+                        .clickable { viewModel.showCreateRoom() }
                         .padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -223,6 +226,62 @@ fun CommunityScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
+        }
+    }
+
+    if (state.createRoomExpanded) {
+        ModalBottomSheet(
+            onDismissRequest = viewModel::dismissCreateRoom,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp)
+            ) {
+                Text(
+                    text = "Start a room",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = AvenLavender
+                )
+                Spacer(Modifier.height(18.dp))
+                AvenTextField(
+                    value = state.createRoomName,
+                    onValueChange = viewModel::onCreateRoomNameChange,
+                    label = "Room name",
+                    placeholder = "What should people talk about?"
+                )
+                Spacer(Modifier.height(18.dp))
+                AvenSectionHeader(title = "INTEREST")
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    state.interests.forEach { interest ->
+                        FilterChip(
+                            selected = state.createRoomCommunityId == interest.id,
+                            enabled = !state.creatingRoom,
+                            onClick = { viewModel.onCreateRoomCommunityChange(interest.id) },
+                            label = { Text(text = interest.name) },
+                            colors = filterChipColors()
+                        )
+                    }
+                }
+                state.createRoomError?.let { error ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Spacer(Modifier.height(20.dp))
+                AvenButton(
+                    text = if (state.creatingRoom) "Creating..." else "Create room",
+                    enabled = !state.creatingRoom &&
+                        state.createRoomName.isNotBlank() &&
+                        state.createRoomCommunityId != null,
+                    onClick = { viewModel.createRoom(onOpenRoom) }
+                )
+            }
         }
     }
 }
@@ -316,28 +375,18 @@ private fun RoomCard(
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "A small room for a real conversation.",
+                text = "Interest: ${room.communityId}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                repeat(3) { index ->
-                    AvenAvatar(
-                        name = listOf("A", "S", "N")[index],
-                        size = 22.dp,
-                        modifier = Modifier.padding(end = 4.dp)
-                    )
-                }
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = if (room.activeUserCount > 0) "${room.activeUserCount} members" else "Open room",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AvenLavenderMuted
-                )
-            }
+            Text(
+                text = if (room.activeUserCount > 0) "${room.activeUserCount} members" else "Open room",
+                style = MaterialTheme.typography.bodySmall,
+                color = AvenLavenderMuted
+            )
         }
     }
 }

@@ -28,6 +28,10 @@ class RoomRepositoryImpl @Inject constructor(
         dataSource.joinRoom(roomId)
     }
 
+    override suspend fun createRoom(name: String, communityId: String): Resource<String> = call {
+        dataSource.createRoom(name, communityId)
+    }
+
     private suspend fun <T> call(block: suspend () -> T): Resource<T> = try {
         Resource.Success(block())
     } catch (e: CancellationException) {

@@ -7,6 +7,7 @@ import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.query.filter.FilterOperator
+import io.github.jan.supabase.postgrest.rpc
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
@@ -63,6 +64,17 @@ class SupabaseRoomDataSource @Inject constructor(
             ignoreDuplicates = true
         )
         Unit
+    }
+
+    suspend fun createRoom(name: String, communityId: String): String = dbCall {
+        supabaseClient.postgrest.rpc(
+            "create_room",
+            buildJsonObject {
+                put("p_name", name)
+                put("p_community_id", communityId)
+                put("p_room_type", "TEXT")
+            }
+        ).decodeAs<String>()
     }
 
     suspend fun getMessages(roomId: String): List<SupabaseMessage> = dbCall {

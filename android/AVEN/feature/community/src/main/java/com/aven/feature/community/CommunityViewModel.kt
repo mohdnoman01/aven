@@ -9,6 +9,7 @@ import com.aven.core.common.result.Resource
 import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.ProfileSuggestionRepository
+import com.aven.core.domain.usecase.room.CreateRoomUseCase
 import com.aven.core.domain.usecase.room.GetRoomsUseCase
 import com.aven.core.domain.usecase.room.JoinRoomUseCase
 import com.aven.core.model.Interest
@@ -28,13 +29,19 @@ data class CommunityUiState(
     val interestsError: String? = null,
     val suggestionsError: String? = null,
     val savingInterests: Boolean = false,
-    val joiningRoomId: String? = null
+    val joiningRoomId: String? = null,
+    val createRoomExpanded: Boolean = false,
+    val createRoomName: String = "",
+    val createRoomCommunityId: String? = null,
+    val creatingRoom: Boolean = false,
+    val createRoomError: String? = null
 )
 
 @HiltViewModel
 class CommunityViewModel @Inject constructor(
     private val getRoomsUseCase: GetRoomsUseCase,
     private val joinRoomUseCase: JoinRoomUseCase,
+    private val createRoomUseCase: CreateRoomUseCase,
     private val interestRepository: InterestRepository,
     private val profileSuggestionRepository: ProfileSuggestionRepository,
     authRepository: AuthRepository
@@ -128,6 +135,70 @@ class CommunityViewModel @Inject constructor(
                     roomsError = result.error.message
                 )
                 Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun showCreateRoom() {
+        uiState = uiState.copy(
+            createRoomExpanded = true,
+            createRoomError = null,
+            createRoomCommunityId = uiState.createRoomCommunityId ?: uiState.myInterestIds.firstOrNull()
+        )
+    }
+
+    fun dismissCreateRoom() {
+        if (uiState.creatingRoom) return
+        uiState = uiState.copy(createRoomExpanded = false)
+    }
+
+    fun onCreateRoomNameChange(name: String) {
+        uiState = uiState.copy(createRoomName = name, createRoomError = null)
+    }
+
+    fun onCreateRoomCommunityChange(communityId: String) {
+        uiState = uiState.copy(createRoomCommunityId = communityId, createRoomError = null)
+    }
+
+    fun createRoom(onCreated: (String, String) -> Unit) {
+        if (uiState.creatingRoom) return
+        val communityId = uiState.createRoomCommunityId
+        if (communityId == null) {
+            uiState = uiState.copy(createRoomError = "Choose an interest for this room.")
+            return
+        }
+        val name = uiState.createRoomName
+        uiState = uiState.copy(creatingRoom = true, createRoomError = null)
+        viewModelScope.launch {
+            when (val result = createRoomUseCase(name, communityId)) {
+                is Resource.Success -> {
+                    uiState = uiState.copy(
+                        creatingRoom = false,
+                        createRoomExpanded = false,
+                        createRoomName = "",
+                        createRoomCommunityId = null,
+                        roomsError = null
+                    )
+                    refreshRooms()
+                    onCreated(result.data, name.trim())
+                }
+                is Resource.Error -> uiState = uiState.copy(
+                    creatingRoom = false,
+                    createRoomError = result.error.message
+                )
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    private fun refreshRooms() {
+        viewModelScope.launch {
+            getRoomsUseCase().collect { result ->
+                uiState = when (result) {
+                    is Resource.Success -> uiState.copy(rooms = result.data, roomsError = null)
+                    is Resource.Error -> uiState.copy(roomsError = result.error.message)
+                    Resource.Loading -> uiState
+                }
             }
         }
     }

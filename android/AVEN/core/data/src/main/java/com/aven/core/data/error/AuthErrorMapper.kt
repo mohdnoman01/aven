@@ -40,6 +40,13 @@ private fun authMessage(raw: String?): String {
             "Too many attempts. Please wait and try again."
         "create_or_get_direct_room" in message ->
             "Direct messages are temporarily unavailable. Please try again later."
+        "invalid_room_name" in message -> "Use a room name between 1 and 80 characters."
+        "invalid_room_type" in message -> "This room type is not available."
+        "invalid_community_name" in message -> "Use 3-60 letters, numbers or underscores."
+        "community_name_taken" in message -> "A community with that name already exists."
+        "invalid_community" in message -> "Choose a valid interest for this room."
+        "create_room" in message ->
+            "Rooms are temporarily unavailable. Please try again later."
         "pgrst202" in message || "schema cache" in message || "could not find the function" in message ->
             "Signup is temporarily unavailable. Please try again later."
         "token has expired" in message || "invalid otp" in message ->
