@@ -23,10 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +35,7 @@ import com.aven.core.designsystem.components.AvenButton
 import com.aven.core.designsystem.components.AvenGlassSurface
 import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenScreenHeader
+import com.aven.core.designsystem.components.AvenSectionHeader
 import com.aven.core.designsystem.components.AvenStatePanel
 import com.aven.core.designsystem.icons.AvenIcons
 import com.aven.core.designsystem.theme.AvenLavender
@@ -48,20 +45,9 @@ import com.aven.core.designsystem.theme.AvenViolet
 import com.aven.core.designsystem.theme.AvenVioletSoft
 import com.aven.core.designsystem.theme.MintAccent
 import com.aven.core.designsystem.theme.TextSecondary
+import com.aven.core.model.ProfileSuggestion
 import com.aven.core.model.Room
 import com.aven.core.model.RoomType
-
-private data class SuggestedRoom(
-    val mark: String,
-    val name: String,
-    val prompt: String
-)
-
-private val suggestedRooms = listOf(
-    SuggestedRoom("D", "Design after hours", "Post one screen you are proud of."),
-    SuggestedRoom("S", "Sound check", "One track, one line about why it hits."),
-    SuggestedRoom("B", "Build log", "What did you ship this week?")
-)
 
 private val roomColors = listOf(AvenVioletSoft, MintAccent, Color(0xFFF0ABFC))
 
@@ -72,13 +58,11 @@ fun CommunityScreen(
     onOpenRoom: (String, String) -> Unit,
     viewModel: CommunityViewModel = hiltViewModel()
 ) {
-    var selectedFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val state = viewModel.uiState
-    val filters = listOf(null) + state.rooms.map { it.communityId }.distinct().sorted()
-    val visibleRooms = if (selectedFilter == null) {
+    val visibleRooms = if (state.myInterestIds.isEmpty()) {
         state.rooms
     } else {
-        state.rooms.filter { it.communityId.equals(selectedFilter, ignoreCase = true) }
+        state.rooms.filter { it.communityId in state.myInterestIds }
     }
 
     AvenGradientBackground {
@@ -95,43 +79,63 @@ fun CommunityScreen(
 
             Spacer(Modifier.height(22.dp))
             Text(
-                text = "No endless list here. These are the rooms worth opening now.",
+                text = "Pick what feels like you. Rooms and people follow from there.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = TextSecondary
             )
 
             Spacer(Modifier.height(18.dp))
+            AvenSectionHeader(title = "MY INTERESTS")
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                filters.forEach { filter ->
+                val forYouSelected = state.myInterestIds.isEmpty()
+                FilterChip(
+                    selected = forYouSelected,
+                    enabled = !state.savingInterests,
+                    onClick = viewModel::clearInterests,
+                    label = { Text(text = "For you") },
+                    colors = filterChipColors()
+                )
+                state.interests.forEach { interest ->
                     FilterChip(
-                        selected = selectedFilter == filter,
-                        onClick = { selectedFilter = filter },
-                        label = {
-                            Text(
-                                text = filter?.replaceFirstChar { it.uppercase() } ?: "For you"
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AvenViolet,
-                            selectedLabelColor = AvenLavender,
-                            containerColor = AvenSurfaceElevated,
-                            labelColor = AvenLavenderMuted
-                        )
+                        selected = interest.id in state.myInterestIds,
+                        enabled = !state.savingInterests,
+                        onClick = { viewModel.toggleInterest(interest.id) },
+                        label = { Text(text = interest.name) },
+                        colors = filterChipColors()
                     )
                 }
             }
+            if (state.savingInterests) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Saving your interests…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AvenLavenderMuted
+                )
+            }
+            if (state.interestsError != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = state.interestsError.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
 
             Spacer(Modifier.height(24.dp))
+            AvenSectionHeader(title = "ROOMS")
+            Spacer(Modifier.height(12.dp))
             when {
                 state.isLoading -> AvenStatePanel(
                     title = "Opening rooms",
                     message = "Finding rooms with conversations worth joining."
                 )
-                state.error != null -> AvenStatePanel(
+                state.roomsError != null -> AvenStatePanel(
                     title = "Rooms are quiet right now",
-                    message = state.error.orEmpty(),
+                    message = state.roomsError.orEmpty(),
                     primaryLabel = "Try again",
-                    onPrimary = viewModel::loadRooms
+                    onPrimary = viewModel::load
                 )
                 state.rooms.isEmpty() -> AvenStatePanel(
                     title = "No rooms yet",
@@ -141,9 +145,9 @@ fun CommunityScreen(
                 )
                 visibleRooms.isEmpty() -> AvenStatePanel(
                     title = "Nothing here yet",
-                    message = "Try another interest.",
+                    message = "No rooms for these interests yet. Try another one.",
                     primaryLabel = "For you",
-                    onPrimary = { selectedFilter = null }
+                    onPrimary = viewModel::clearInterests
                 )
                 else -> visibleRooms.forEachIndexed { index, room ->
                     RoomCard(
@@ -158,47 +162,36 @@ fun CommunityScreen(
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = "That is all for now. Rooms close when the conversation slows down.",
-                style = MaterialTheme.typography.bodySmall,
-                color = AvenLavenderMuted
-            )
-
             Spacer(Modifier.height(24.dp))
-            Text(
-                text = "SUGGESTED ROOMS",
-                style = MaterialTheme.typography.labelLarge,
-                color = MintAccent,
-                letterSpacing = 1.2.sp
-            )
+            AvenSectionHeader(title = "PEOPLE LIKE YOU")
             Spacer(Modifier.height(12.dp))
-            suggestedRooms.forEach { room ->
-                AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Text(
-                            text = room.mark,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MintAccent
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = room.name,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = AvenLavender
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = room.prompt,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = TextSecondary
-                        )
-                    }
+            when {
+                state.savingInterests -> Text(
+                    text = "Finding people who share your interests…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+                state.suggestionsError != null -> Text(
+                    text = state.suggestionsError.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+                state.suggestions.isEmpty() -> Text(
+                    text = if (state.myInterestIds.isEmpty()) {
+                        "Choose an interest to see people with something in common."
+                    } else {
+                        "No one here shares these interests yet."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary
+                )
+                else -> state.suggestions.forEach { suggestion ->
+                    PersonSuggestionCard(suggestion = suggestion)
+                    Spacer(Modifier.height(10.dp))
                 }
-                Spacer(Modifier.height(10.dp))
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(18.dp))
             AvenButton(text = "Find another interest", onClick = onOpenDiscovery)
             Spacer(Modifier.height(10.dp))
             AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
@@ -230,6 +223,51 @@ fun CommunityScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun filterChipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = AvenViolet,
+    selectedLabelColor = AvenLavender,
+    containerColor = AvenSurfaceElevated,
+    labelColor = AvenLavenderMuted
+)
+
+@Composable
+private fun PersonSuggestionCard(suggestion: ProfileSuggestion) {
+    AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AvenAvatar(
+                name = suggestion.username.firstOrNull()?.uppercase().orEmpty(),
+                size = 40.dp
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "@${suggestion.username}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = AvenLavender
+                )
+                Text(
+                    text = suggestion.bio ?: "No bio yet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "${suggestion.sharedInterestCount} shared",
+                style = MaterialTheme.typography.labelSmall,
+                color = MintAccent
+            )
         }
     }
 }
