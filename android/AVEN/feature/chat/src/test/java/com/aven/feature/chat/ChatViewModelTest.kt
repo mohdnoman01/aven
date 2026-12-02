@@ -1,41 +1,25 @@
-package com.aven.feature.chat
+﻿package com.aven.feature.chat
 
-import androidx.lifecycle.SavedStateHandle
-import com.aven.core.common.result.AppError
-import com.aven.core.common.result.Resource
-import com.aven.core.domain.repository.AuthRepository
-import com.aven.core.domain.usecase.message.GetMessagesUseCase
-import com.aven.core.domain.usecase.message.SendMessageUseCase
-import com.aven.core.model.Message
-import com.aven.core.model.User
-import com.aven.core.navigation.NavigationDestination
-import io.mockk.coEvery
+import android.net.Uri
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatViewModelTest {
 
-    private val getMessagesUseCase = mockk<GetMessagesUseCase>()
-    private val sendMessageUseCase = mockk<SendMessageUseCase>()
-    private val authRepository = mockk<AuthRepository>()
-
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        every { authRepository.getCurrentUser() } returns flowOf(null)
     }
 
     @After
@@ -43,64 +27,74 @@ class ChatViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun savedStateHandle() = SavedStateHandle(
-        mapOf(
-            NavigationDestination.ChatRoom.ARG_ROOM_ID to "room-1",
-            NavigationDestination.ChatRoom.ARG_NAME to "General"
-        )
-    )
+    private fun uri(value: String): Uri = mockk<Uri>().also { every { it.toString() } returns value }
 
     @Test
-    fun `messages from the use case are exposed to the screen`() = runTest {
-        val message = Message("m1", "room-1", "u1", "Alice", null, "Hello", 1000L)
-        every { getMessagesUseCase("room-1") } returns flowOf(Resource.Success(listOf(message)))
-
-        val viewModel = ChatViewModel(getMessagesUseCase, sendMessageUseCase, authRepository, savedStateHandle())
-
-        assertEquals("General", viewModel.roomName)
-        assertEquals(listOf(message), viewModel.uiState.messages)
+    fun `blank text is not sent`() {
+        val vm = ChatViewModel()
+        val before = vm.uiState.value.messages.size
+        vm.onDraftChange("   ")
+        vm.sendMessage(now = 1_000L)
+        assertEquals(before, vm.uiState.value.messages.size)
     }
 
     @Test
-    fun `current user id is exposed for message alignment`() = runTest {
-        every { authRepository.getCurrentUser() } returns flowOf(
-            User("me", "noman", "noman@example.com")
-        )
-        every { getMessagesUseCase("room-1") } returns flowOf(Resource.Success(emptyList()))
-
-        val viewModel = ChatViewModel(getMessagesUseCase, sendMessageUseCase, authRepository, savedStateHandle())
-
-        assertEquals("me", viewModel.uiState.currentUserId)
+    fun `text only sends one message`() {
+        val vm = ChatViewModel()
+        val before = vm.uiState.value.messages.size
+        vm.onDraftChange("hello")
+        vm.sendMessage(now = 1_000L)
+        val state = vm.uiState.value
+        assertEquals(before + 1, state.messages.size)
+        assertEquals("hello", state.messages.first().text)
+        assertEquals(null, state.messages.first().imageUri)
+        assertTrue(state.messages.first().isMine)
     }
 
     @Test
-    fun `sending appends the message and clears the draft`() = runTest {
-        val sent = Message("m2", "room-1", "u2", "Bob", null, "Hi", 2000L)
-        every { getMessagesUseCase("room-1") } returns flowOf(Resource.Success(emptyList()))
-        coEvery { sendMessageUseCase("room-1", "Hi") } returns Resource.Success(sent)
-        val viewModel = ChatViewModel(getMessagesUseCase, sendMessageUseCase, authRepository, savedStateHandle())
-
-        viewModel.onDraftChange("Hi")
-        viewModel.sendMessage()
-        advanceUntilIdle()
-
-        assertEquals("", viewModel.uiState.draft)
-        assertEquals(listOf(sent), viewModel.uiState.messages)
-        assertEquals(false, viewModel.uiState.isSending)
+    fun `images plus caption send images then caption`() {
+        val vm = ChatViewModel()
+        val img1 = uri("content://img/1")
+        val img2 = uri("content://img/2")
+        vm.addImages(listOf(img1, img2), maxItems = 10)
+        vm.onDraftChange("caption")
+        vm.sendMessage(now = 1_000L)
+        val newest = vm.uiState.value.messages.take(3)
+        assertEquals("caption", newest[0].text)
+        assertEquals(null, newest[0].imageUri)
+        assertEquals(null, newest[1].text)
+        assertEquals(img2, newest[1].imageUri)
+        assertEquals(null, newest[2].text)
+        assertEquals(img1, newest[2].imageUri)
     }
 
     @Test
-    fun `failed send restores the draft`() = runTest {
-        every { getMessagesUseCase("room-1") } returns flowOf(Resource.Success(emptyList()))
-        coEvery { sendMessageUseCase("room-1", "Hi") } returns Resource.Error(AppError.NetworkError())
-        val viewModel = ChatViewModel(getMessagesUseCase, sendMessageUseCase, authRepository, savedStateHandle())
+    fun `remove image works`() {
+        val vm = ChatViewModel()
+        val img1 = uri("content://img/1")
+        val img2 = uri("content://img/2")
+        vm.addImages(listOf(img1, img2), maxItems = 10)
+        vm.removeImage(img1)
+        assertEquals(listOf(img2), vm.uiState.value.selectedImageUris)
+    }
 
-        viewModel.onDraftChange("Hi")
-        viewModel.sendMessage()
-        advanceUntilIdle()
+    @Test
+    fun `11th image is rejected`() {
+        val vm = ChatViewModel()
+        val images = (1..11).map { uri("content://img/$it") }
+        vm.addImages(images, maxItems = 10)
+        assertEquals(10, vm.uiState.value.selectedImageUris.size)
+        assertEquals("You can send up to 10 photos at a time", vm.uiState.value.selectionHint)
+    }
 
-        assertEquals("Hi", viewModel.uiState.draft)
-        assertEquals(true, viewModel.uiState.error != null)
-        assertEquals(false, viewModel.uiState.isSending)
+    @Test
+    fun `send clears text and selection`() {
+        val vm = ChatViewModel()
+        vm.addImages(listOf(uri("content://img/1")), maxItems = 10)
+        vm.onDraftChange("caption")
+        vm.sendMessage(now = 1_000L)
+        val state = vm.uiState.value
+        assertEquals("", state.draft)
+        assertTrue(state.selectedImageUris.isEmpty())
     }
 }

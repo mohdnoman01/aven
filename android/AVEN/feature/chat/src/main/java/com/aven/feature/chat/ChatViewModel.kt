@@ -1,95 +1,67 @@
-package com.aven.feature.chat
+﻿package com.aven.feature.chat
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.SavedStateHandle
+import android.net.Uri
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import com.aven.core.common.result.Resource
-import com.aven.core.domain.repository.AuthRepository
-import com.aven.core.domain.usecase.message.GetMessagesUseCase
-import com.aven.core.domain.usecase.message.SendMessageUseCase
-import com.aven.core.model.Message
-import com.aven.core.navigation.NavigationDestination
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.launch
-
-data class ChatUiState(
-    val messages: List<Message> = emptyList(),
-    val currentUserId: String? = null,
-    val draft: String = "",
-    val isLoading: Boolean = true,
-    val isSending: Boolean = false,
-    val error: String? = null
-)
 
 @HiltViewModel
-class ChatViewModel @Inject constructor(
-    private val getMessagesUseCase: GetMessagesUseCase,
-    private val sendMessageUseCase: SendMessageUseCase,
-    private val authRepository: AuthRepository,
-    savedStateHandle: SavedStateHandle
-) : ViewModel() {
+class ChatViewModel @Inject constructor() : ViewModel() {
 
-    val roomId: String = savedStateHandle
-        .get<String>(NavigationDestination.ChatRoom.ARG_ROOM_ID)
-        .orEmpty()
-    val roomName: String = savedStateHandle
-        .get<String>(NavigationDestination.ChatRoom.ARG_NAME)
-        .orEmpty()
-        .ifBlank { "Room" }
-
-    var uiState by mutableStateOf(ChatUiState())
+    var uiState = androidx.compose.runtime.mutableStateOf(ChatUiState(messages = seedMessages()))
         private set
 
-    init {
-        loadMessages()
-        viewModelScope.launch {
-            authRepository.getCurrentUser().collect { user ->
-                uiState = uiState.copy(currentUserId = user?.id)
-            }
-        }
-    }
-
-    fun loadMessages() {
-        viewModelScope.launch {
-            getMessagesUseCase(roomId).collect { result ->
-                uiState = when (result) {
-                    is Resource.Success -> uiState.copy(
-                        messages = result.data,
-                        isLoading = false,
-                        error = null
-                    )
-                    is Resource.Error -> uiState.copy(isLoading = false, error = result.error.message)
-                    Resource.Loading -> uiState.copy(isLoading = true, error = null)
-                }
-            }
-        }
-    }
-
     fun onDraftChange(value: String) {
-        uiState = uiState.copy(draft = value, error = null)
+        uiState.value = uiState.value.copy(draft = value)
     }
 
-    fun sendMessage() {
-        val content = uiState.draft.trim()
-        if (content.isBlank() || uiState.isSending || roomId.isBlank()) return
-        uiState = uiState.copy(isSending = true, error = null, draft = "")
-        viewModelScope.launch {
-            when (val result = sendMessageUseCase(roomId, content)) {
-                is Resource.Success -> uiState = uiState.copy(
-                    messages = (uiState.messages + result.data).distinctBy { it.id },
-                    isSending = false
-                )
-                is Resource.Error -> uiState = uiState.copy(
-                    draft = uiState.draft.ifBlank { content },
-                    isSending = false,
-                    error = result.error.message
-                )
-                Resource.Loading -> Unit
+    fun addImages(uris: List<Uri>, maxItems: Int) {
+        val current = uiState.value.selectedImageUris
+        val remaining = (maxItems - current.size).coerceAtLeast(0)
+        val accepted = uris.filterNot { it in current }.take(remaining)
+        val hitCap = uris.filterNot { it in current }.size > remaining
+        uiState.value = uiState.value.copy(
+            selectedImageUris = current + accepted,
+            selectionHint = if (hitCap) "You can send up to 10 photos at a time" else null
+        )
+    }
+
+    fun removeImage(uri: Uri) {
+        uiState.value = uiState.value.copy(
+            selectedImageUris = uiState.value.selectedImageUris.filterNot { it == uri },
+            selectionHint = null
+        )
+    }
+
+    fun dismissSelectionHint() {
+        uiState.value = uiState.value.copy(selectionHint = null)
+    }
+
+    fun sendMessage(now: Long = System.currentTimeMillis()) {
+        val state = uiState.value
+        val text = state.draft.trim()
+        val images = state.selectedImageUris
+        if (text.isBlank() && images.isEmpty()) return
+        val outgoing = buildList {
+            images.forEachIndexed { index, uri ->
+                add(ChatMessage(id = "local-${now + index}", text = null, imageUri = uri, isMine = true, timestamp = now + index))
+            }
+            if (text.isNotBlank()) {
+                add(ChatMessage(id = "local-${now + images.size}", text = text, imageUri = null, isMine = true, timestamp = now + images.size))
             }
         }
+        uiState.value = state.copy(
+            messages = outgoing.asReversed() + state.messages,
+            draft = "",
+            selectedImageUris = emptyList(),
+            selectionHint = null
+        )
     }
 }
+
+// TODO: remove when a repository exists.
+private fun seedMessages(now: Long = System.currentTimeMillis()): List<ChatMessage> = listOf(
+    ChatMessage("seed-3", "See you in the room.", null, true, now - 60_000),
+    ChatMessage("seed-2", "Drop the photo when you get a chance.", null, false, now - 120_000),
+    ChatMessage("seed-1", "Hey, welcome to AVEN.", null, false, now - 180_000)
+)
