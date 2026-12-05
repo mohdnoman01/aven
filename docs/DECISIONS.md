@@ -4,13 +4,13 @@ Record material product and technical decisions here. Newest decisions go first.
 
 ## DEC-0006 — Finite, rooms-first UI with no engineering copy
 
-- **Status:** Accepted for the current UI-only pass
-- **Date:** 2026-11-20
+- **Status:** Accepted; partially superseded as services land
+- **Date:** 2026-11-20 (updated 2026-12-01)
 - **Context:** The previous UI read as generic AI-slop: advertisement-like Home copy, fake feed cues, and engineering-status text such as “Not connected” shown to users.
-- **Decision:** Use a finite Home, a provisional “Moments” surface with Public / Friends / Close friends controls, Community as “Rooms, not feeds”, and designed empty/preview states instead of backend status copy. Settings moves inside Profile; the old Settings icon becomes Notifications.
+- **Decision:** Keep the finite, rooms-first, no-engineering-copy direction. Moments remain provisional/preview until real audience/data wiring exists. Community/Rooms, interests, suggestions, friend requests, DMs and room creation are now real Supabase-backed services.
 - **Alternatives:** Keep the old honest-status screens, add a real feed, or expose backend limitations directly in the UI.
-- **Consequences:** The app feels intentional without live services, but preview content does not create or store real data. This supersedes the user-facing part of DEC-0004 for this pass; DEC-0004 remains historical context.
-- **Review trigger:** When real services are connected or user research rejects the Moments/Rooms language.
+- **Consequences:** The app keeps its calm direction, but docs and UI must clearly distinguish preview surfaces (Moments/Notifications) from real ones (Rooms/Chat/Profile/Auth).
+- **Review trigger:** When real Moments/notifications services land or user research rejects the Moments/Rooms language.
 
 ## DEC-0005 — Icons-only bottom navigation
 

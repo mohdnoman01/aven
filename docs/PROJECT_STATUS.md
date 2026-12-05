@@ -5,9 +5,9 @@
 ## Current snapshot
 
 - **Working name:** AVEN (legal clearance pending)
-- **Current phase:** Phase 2 — Core experience (Auth V1 in progress)
+- **Current phase:** Phase 2 — Core experience (Auth V1 + Community/Chat slices in progress)
 - **Overall status:** In progress
-- **Last updated:** 2026-11-20
+- **Last updated:** 2026-12-01
 
 ## Phase tracker
 
@@ -47,8 +47,9 @@ Implemented:
 
 - [x] Real Home, Welcome, Discovery, Community, Chat, Profile and Settings screens in their feature modules.
 - [x] Icons-only bottom navigation for Home, Discovery, Community, Chat and Profile.
-- [x] UI-only redesign: finite Home, Moments audience sheet, Notifications route, Settings inside Profile, Rooms-first Community, and designed Discovery/Chat content.
+- [x] Finite Home, Moments audience sheet, Notifications route, Settings inside Profile, Rooms-first Community, and designed Discovery/Chat content.
 - [x] User-facing engineering-status copy (“Not connected”, “offline”, etc.) removed from feature screens.
+- [x] Real interest filters, profile suggestions, room join/create, friend requests and 1:1 DM chat wired to Supabase-backed services.
 - [x] Onboarding completion persisted on device.
 - [x] Settings local preference for email updates.
 - [x] Sign out redirect from Settings to Login.
@@ -57,9 +58,10 @@ Implemented:
 Remaining before this UI shell is considered production-ready:
 
 - [ ] Validate with real Supabase login/signup credentials.
-- [ ] Connect the redesigned Moments, rooms, notifications, discovery, community, chat and profile surfaces to real services.
+- [ ] Connect Moments, notifications, discovery and remaining profile surfaces to real services.
 - [ ] Run TalkBack, font-scale, keyboard/IME and release-build checks.
 - [ ] Decide the final product name for the Moments surface and validate the Rooms information architecture with users.
+- [ ] Add production-safe chat/media and call flows (stickers, GIF, camera/gallery media, view limits, call rooms) with server-side enforcement.
 
 ## Current technical direction
 
@@ -80,12 +82,18 @@ These are proposals, not irreversible commitments.
 5. Establish age safeguards, moderation operations and India compliance requirements.
 6. Complete AVEN trademark, domain and app-store name checks before public branding.
 7. Verify Supabase email rate limits and SMTP behavior before any shared environment.
-8. Validate the implemented main UI shell with real auth credentials and live service data — login verified on 2026-11-20; live service data remains limited to Supabase auth/profile tables.
+8. Validate the implemented main UI shell with real auth credentials and live service data — login verified on 2026-11-20; live data now covers auth/profiles, interests/suggestions, rooms/memberships, friend requests, and messages. Moments/notifications remain preview-only.
 9. Existing profiles still have auto-generated usernames; the applied migration is not retroactive, so backfill is only needed if real usernames are required for old accounts.
-10. The redesigned Moments, rooms, notifications and preview conversations are UI-only; no real data is created, stored or delivered yet.
+10. Moments and notifications are still UI-only/preview; rooms, chat, friends, interests and room creation use real Supabase data.
 11. Manual git staging remains blocked by tool permission; the index was unchanged and no commit was made.
 
 ## Change log
+
+### 2026-12-01
+
+- Community: real interest filters, profile suggestions, and room create flow wired to Supabase; migration `20261130130000_communities_and_room_creation.sql` applied and device QA/RLS checks passed.
+- Chat/rooms: friend requests and 1:1 DMs shipped earlier; room chat remains real Supabase data. Chat media/call work is the next active slice.
+- Docs: synced project status with committed room-creation work; deeper call/media schema work still pending.
 
 ### 2026-11-20
 
