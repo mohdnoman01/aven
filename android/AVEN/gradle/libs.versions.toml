@@ -5,6 +5,7 @@ coreKotlin = "1.12.0"
 lifecycleRuntime = "2.7.0"
 activityCompose = "1.8.2"
 composeBom = "2024.03.00"
+coil = "2.6.0"
 hilt = "2.51"
 hiltNavigationCompose = "1.2.0"
 navigationCompose = "2.7.7"
@@ -51,6 +52,9 @@ androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = 
 
 # DataStore
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }
+
+# Image loading
+coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 
 # Supabase & Ktor
 supabase-gotrue = { group = "io.github.jan-tennert.supabase", name = "gotrue-kt", version.ref = "supabase" }
