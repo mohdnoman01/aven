@@ -5,6 +5,7 @@ import com.aven.core.data.error.toAppError
 import com.aven.core.data.mapper.toDomain
 import com.aven.core.domain.repository.RoomRepository
 import com.aven.core.model.Room
+import com.aven.core.model.RoomType
 import com.aven.core.network.supabase.SupabaseRoomDataSource
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -28,8 +29,8 @@ class RoomRepositoryImpl @Inject constructor(
         dataSource.joinRoom(roomId)
     }
 
-    override suspend fun createRoom(name: String, communityId: String): Resource<String> = call {
-        dataSource.createRoom(name, communityId)
+    override suspend fun createRoom(name: String, communityId: String, roomType: RoomType): Resource<String> = call {
+        dataSource.createRoom(name, communityId, roomType.name)
     }
 
     private suspend fun <T> call(block: suspend () -> T): Resource<T> = try {

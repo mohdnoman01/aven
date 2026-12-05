@@ -21,7 +21,8 @@ import org.junit.Test
 class MessageRepositoryImplTest {
 
     private val dataSource = mockk<SupabaseRoomDataSource>()
-    private val repository = MessageRepositoryImpl(dataSource)
+    private val storageDataSource = mockk<com.aven.core.network.supabase.SupabaseStorageDataSource>(relaxed = true)
+    private val repository = MessageRepositoryImpl(dataSource, storageDataSource)
 
     @Test
     fun `get messages maps remote rows to domain messages`() = runTest {

@@ -5,21 +5,33 @@ import com.aven.core.data.error.toAppError
 import com.aven.core.data.mapper.toDomain
 import com.aven.core.domain.repository.MessageRepository
 import com.aven.core.model.Message
+import com.aven.core.model.ViewLimit
 import com.aven.core.network.supabase.SupabaseRoomDataSource
+import com.aven.core.network.supabase.SupabaseStorageDataSource
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 
 class MessageRepositoryImpl @Inject constructor(
-    private val dataSource: SupabaseRoomDataSource
+    private val dataSource: SupabaseRoomDataSource,
+    private val storageDataSource: SupabaseStorageDataSource
 ) : MessageRepository {
     override fun getMessages(roomId: String): Flow<Resource<List<Message>>> =
         dataSource.observeMessages(roomId)
             .map { messages ->
-                val success: Resource<List<Message>> = Resource.Success(messages.map { it.toDomain() })
+                val resolved = messages.map { msg ->
+                    val domain = msg.toDomain()
+                    val path = domain.mediaUrl
+                    if (path.isNullOrBlank() || path.startsWith("http")) domain
+                    else domain.copy(mediaUrl = storageDataSource.signedUrl(path))
+                }
+                val success: Resource<List<Message>> = Resource.Success(resolved)
                 success
             }
             .onStart { emit(Resource.Loading) }
@@ -27,6 +39,39 @@ class MessageRepositoryImpl @Inject constructor(
 
     override suspend fun sendMessage(roomId: String, content: String): Resource<Message> = call {
         dataSource.sendMessage(roomId, content).toDomain()
+    }
+
+    override suspend fun sendMediaMessage(
+        roomId: String,
+        messageType: String,
+        body: String,
+        mediaPath: String?,
+        mediaMime: String?,
+        mediaSizeBytes: Long?,
+        mediaDurationMs: Int?,
+        viewLimit: ViewLimit,
+        payloadJson: String
+    ): Resource<Message> = call {
+        val payload = runCatching { Json.parseToJsonElement(payloadJson).jsonObject }.getOrDefault(buildJsonObject {})
+        dataSource.sendMediaMessage(
+            roomId = roomId,
+            messageType = messageType,
+            body = body,
+            mediaPath = mediaPath,
+            mediaMime = mediaMime,
+            mediaSizeBytes = mediaSizeBytes,
+            mediaDurationMs = mediaDurationMs,
+            viewLimit = viewLimit.value,
+            payload = payload
+        ).toDomain()
+    }
+
+    override suspend fun consumeMessageView(messageId: String): Resource<Boolean> = call {
+        dataSource.consumeMessageView(messageId)
+    }
+
+    override suspend fun uploadMessageMedia(path: String, bytes: ByteArray, contentType: String): Resource<String> = call {
+        storageDataSource.uploadMessageMedia(path, bytes, contentType)
     }
 
     private suspend fun <T> call(block: suspend () -> T): Resource<T> = try {

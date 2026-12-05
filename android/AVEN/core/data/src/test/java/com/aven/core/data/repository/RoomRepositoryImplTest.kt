@@ -61,19 +61,19 @@ class RoomRepositoryImplTest {
 
     @Test
     fun `create room delegates to the data source`() = runTest {
-        coEvery { dataSource.createRoom("After hours", "design") } returns "room-2"
+        coEvery { dataSource.createRoom("After hours", "design", "CALL") } returns "room-2"
 
-        val result = repository.createRoom("After hours", "design")
+        val result = repository.createRoom("After hours", "design", RoomType.CALL)
 
         assertEquals(Resource.Success("room-2"), result)
-        coVerify(exactly = 1) { dataSource.createRoom("After hours", "design") }
+        coVerify(exactly = 1) { dataSource.createRoom("After hours", "design", "CALL") }
     }
 
     @Test
     fun `create room maps data source failures`() = runTest {
-        coEvery { dataSource.createRoom("After hours", "design") } throws IllegalStateException("boom")
+        coEvery { dataSource.createRoom("After hours", "design", "TEXT") } throws IllegalStateException("boom")
 
-        val result = repository.createRoom("After hours", "design")
+        val result = repository.createRoom("After hours", "design", RoomType.TEXT)
 
         assertTrue(result is Resource.Error)
         assertTrue((result as Resource.Error).error is AppError.UnknownError)

@@ -27,6 +27,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.contentOrNull
 
 class SupabaseRoomDataSource @Inject constructor(
     private val supabaseClient: SupabaseClient
@@ -66,25 +67,25 @@ class SupabaseRoomDataSource @Inject constructor(
         Unit
     }
 
-    suspend fun createRoom(name: String, communityId: String): String = dbCall {
+    suspend fun createRoom(name: String, communityId: String, roomType: String = "TEXT"): String = dbCall {
         supabaseClient.postgrest.rpc(
             "create_room",
             buildJsonObject {
                 put("p_name", name)
                 put("p_community_id", communityId)
-                put("p_room_type", "TEXT")
+                put("p_room_type", roomType)
             }
         ).decodeAs<String>()
     }
 
     suspend fun getMessages(roomId: String): List<SupabaseMessage> = dbCall {
-        supabaseClient.postgrest["messages"]
-            .select {
-                filter { eq("room_id", roomId) }
-                order("created_at", Order.ASCENDING)
+        supabaseClient.postgrest.rpc(
+            "get_room_messages",
+            buildJsonObject {
+                put("p_room_id", roomId)
+                put("p_limit", 100)
             }
-            .decodeList<JsonObject>()
-            .map(::toSupabaseMessage)
+        ).decodeList<JsonObject>().map(::toSupabaseMessage)
     }
 
     fun observeMessages(roomId: String): Flow<List<SupabaseMessage>> = callbackFlow {
@@ -114,27 +115,48 @@ class SupabaseRoomDataSource @Inject constructor(
     }
 
     suspend fun sendMessage(roomId: String, content: String): SupabaseMessage = dbCall {
-        val userId = currentUserId()
-        val profile = supabaseClient.postgrest["profiles"]
-            .select {
-                filter { eq("id", userId) }
-                limit(1)
+        supabaseClient.postgrest.rpc(
+            "send_text_message",
+            buildJsonObject {
+                put("p_room_id", roomId)
+                put("p_body", content)
             }
-            .decodeList<JsonObject>()
-            .firstOrNull()
+        ).decodeSingle<JsonObject>().let(::toSupabaseMessage)
+    }
 
-        supabaseClient.postgrest["messages"]
-            .insert(
-                buildJsonObject {
-                    put("room_id", roomId)
-                    put("sender_id", userId)
-                    put("sender_name", profile?.stringOrNull("username").orEmpty())
-                    profile?.stringOrNull("avatar_url")?.let { put("sender_avatar_url", it) }
-                    put("body", content)
-                }
-            ) { select() }
-            .decodeSingle<JsonObject>()
-            .let(::toSupabaseMessage)
+    suspend fun sendMediaMessage(
+        roomId: String,
+        messageType: String,
+        body: String = "",
+        mediaPath: String? = null,
+        mediaMime: String? = null,
+        mediaSizeBytes: Long? = null,
+        mediaDurationMs: Int? = null,
+        viewLimit: Int = 0,
+        payload: JsonObject = buildJsonObject {}
+    ): SupabaseMessage = dbCall {
+        supabaseClient.postgrest.rpc(
+            "send_media_message",
+            buildJsonObject {
+                put("p_room_id", roomId)
+                put("p_message_type", messageType)
+                put("p_body", body)
+                if (mediaPath != null) put("p_media_path", mediaPath) else put("p_media_path", JsonNull)
+                if (mediaMime != null) put("p_media_mime", mediaMime) else put("p_media_mime", JsonNull)
+                if (mediaSizeBytes != null) put("p_media_size_bytes", mediaSizeBytes) else put("p_media_size_bytes", JsonNull)
+                if (mediaDurationMs != null) put("p_media_duration_ms", mediaDurationMs) else put("p_media_duration_ms", JsonNull)
+                put("p_view_limit", viewLimit)
+                put("p_payload", payload)
+            }
+        ).decodeSingle<JsonObject>().let(::toSupabaseMessage)
+    }
+
+    suspend fun consumeMessageView(messageId: String): Boolean = dbCall {
+        val row = supabaseClient.postgrest.rpc(
+            "consume_message_view",
+            buildJsonObject { put("p_message_id", messageId) }
+        ).decodeSingle<JsonObject>()
+        row["allowed"]?.jsonPrimitive?.content?.toBooleanStrictOrNull() ?: false
     }
 
     private suspend fun currentUserId(): String =
@@ -148,14 +170,24 @@ class SupabaseRoomDataSource @Inject constructor(
         senderName = row.stringOrNull("sender_name").orEmpty(),
         senderAvatarUrl = row.stringOrNull("sender_avatar_url"),
         body = row.string("body"),
-        createdAt = Instant.parse(row.string("created_at")).toEpochMilli()
+        createdAt = Instant.parse(row.string("created_at")).toEpochMilli(),
+        type = row.stringOrNull("message_type") ?: "TEXT",
+        mediaPath = row.stringOrNull("media_path"),
+        mediaMime = row.stringOrNull("media_mime"),
+        mediaDurationMs = row.intOrNull("media_duration_ms"),
+        viewLimit = row.intOrNull("view_limit") ?: 0,
+        myViewCount = row.intOrNull("my_view_count") ?: 0,
+        payloadJson = row["payload"]?.toString()?.takeIf { it != "null" } ?: "{}"
     )
 
     private fun JsonObject.string(key: String): String =
         this[key]?.jsonPrimitive?.content ?: error("Missing column: $key")
 
     private fun JsonObject.stringOrNull(key: String): String? =
-        this[key]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
+        this[key]?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull
+
+    private fun JsonObject.intOrNull(key: String): Int? =
+        this[key]?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull?.toIntOrNull()
 
     private suspend fun <T> dbCall(block: suspend () -> T): T = try {
         block()
