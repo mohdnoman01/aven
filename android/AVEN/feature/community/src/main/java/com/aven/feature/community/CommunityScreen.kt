@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,7 +56,7 @@ import com.aven.core.model.RoomType
 
 private val roomColors = listOf(AvenVioletSoft, MintAccent, Color(0xFFF0ABFC))
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun CommunityScreen(
     onOpenDiscovery: () -> Unit,
@@ -90,13 +92,16 @@ fun CommunityScreen(
             Spacer(Modifier.height(18.dp))
             AvenSectionHeader(title = "MY INTERESTS")
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 val forYouSelected = state.myInterestIds.isEmpty()
                 FilterChip(
                     selected = forYouSelected,
                     enabled = !state.savingInterests,
                     onClick = viewModel::clearInterests,
-                    label = { Text(text = "For you") },
+                    label = { Text(text = "For you", maxLines = 1) },
                     colors = filterChipColors()
                 )
                 state.interests.forEach { interest ->
@@ -104,7 +109,7 @@ fun CommunityScreen(
                         selected = interest.id in state.myInterestIds,
                         enabled = !state.savingInterests,
                         onClick = { viewModel.toggleInterest(interest.id) },
-                        label = { Text(text = interest.name) },
+                        label = { Text(text = interest.name, maxLines = 1) },
                         colors = filterChipColors()
                     )
                 }
@@ -252,15 +257,44 @@ fun CommunityScreen(
                     placeholder = "What should people talk about?"
                 )
                 Spacer(Modifier.height(18.dp))
+                AvenSectionHeader(title = "ROOM TYPE")
+                Spacer(Modifier.height(12.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    RoomType.entries.forEach { type ->
+                        FilterChip(
+                            selected = state.createRoomType == type,
+                            enabled = !state.creatingRoom,
+                            onClick = { viewModel.onCreateRoomTypeChange(type) },
+                            label = {
+                                Text(
+                                    text = when (type) {
+                                        RoomType.TEXT -> "Chat"
+                                        RoomType.VOICE -> "Voice"
+                                        RoomType.CALL -> "Call"
+                                    },
+                                    maxLines = 1
+                                )
+                            },
+                            colors = filterChipColors()
+                        )
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
                 AvenSectionHeader(title = "INTEREST")
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     state.interests.forEach { interest ->
                         FilterChip(
                             selected = state.createRoomCommunityId == interest.id,
                             enabled = !state.creatingRoom,
                             onClick = { viewModel.onCreateRoomCommunityChange(interest.id) },
-                            label = { Text(text = interest.name) },
+                            label = { Text(text = interest.name, maxLines = 1) },
                             colors = filterChipColors()
                         )
                     }
@@ -360,7 +394,11 @@ private fun RoomCard(
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (room.type == RoomType.VOICE) "VOICE" else "TEXT",
+                        text = when (room.type) {
+                            RoomType.VOICE -> "VOICE"
+                            RoomType.CALL -> "CALL"
+                            RoomType.TEXT -> "CHAT"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MintAccent,
                         letterSpacing = 1.sp
@@ -375,7 +413,7 @@ private fun RoomCard(
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "Interest: ${room.communityId}",
+                text = room.communityId.replace('_', ' ').replaceFirstChar { it.uppercase() },
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 maxLines = 2,
