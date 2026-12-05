@@ -1,5 +1,6 @@
 package com.aven.core.data.repository
 
+import com.aven.core.common.result.AppError
 import com.aven.core.common.result.Resource
 import com.aven.core.model.Room
 import com.aven.core.model.RoomType
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RoomRepositoryImplTest {
@@ -55,5 +57,25 @@ class RoomRepositoryImplTest {
 
         assertEquals(Resource.Success(Unit), result)
         coVerify(exactly = 1) { dataSource.joinRoom("room-1") }
+    }
+
+    @Test
+    fun `create room delegates to the data source`() = runTest {
+        coEvery { dataSource.createRoom("After hours", "design") } returns "room-2"
+
+        val result = repository.createRoom("After hours", "design")
+
+        assertEquals(Resource.Success("room-2"), result)
+        coVerify(exactly = 1) { dataSource.createRoom("After hours", "design") }
+    }
+
+    @Test
+    fun `create room maps data source failures`() = runTest {
+        coEvery { dataSource.createRoom("After hours", "design") } throws IllegalStateException("boom")
+
+        val result = repository.createRoom("After hours", "design")
+
+        assertTrue(result is Resource.Error)
+        assertTrue((result as Resource.Error).error is AppError.UnknownError)
     }
 }

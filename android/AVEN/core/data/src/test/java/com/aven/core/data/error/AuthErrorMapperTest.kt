@@ -200,6 +200,26 @@ class AuthErrorMapperTest {
     }
 
     @Test
+    fun `invalid community maps to an interest prompt`() {
+        val error = SupabaseAuthException(
+            serverMessage = "invalid_community",
+            message = "invalid_community"
+        ).toAppError()
+
+        assertEquals("Choose a valid interest for this room.", error.message)
+    }
+
+    @Test
+    fun `missing room rpc maps to a temporary rooms message`() {
+        val error = SupabaseAuthException(
+            serverMessage = "PGRST202",
+            message = "Could not find the function public.create_room(p_name, p_community_id, p_room_type)"
+        ).toAppError()
+
+        assertEquals("Rooms are temporarily unavailable. Please try again later.", error.message)
+    }
+
+    @Test
     fun `unknown errors map to the generic fallback`() {
         val error = SupabaseAuthException(
             serverMessage = "Something unexpected",

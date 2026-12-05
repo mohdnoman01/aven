@@ -1,6 +1,17 @@
-package com.aven.feature.chat
+﻿package com.aven.feature.chat
 
+import android.net.Uri
+import android.provider.MediaStore
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,44 +19,61 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.aven.core.designsystem.components.AvenAvatar
-import com.aven.core.designsystem.components.AvenButton
-import com.aven.core.designsystem.components.AvenGlassSurface
-import com.aven.core.designsystem.components.AvenIconButton
+import coil.compose.AsyncImagePainter
+import coil.compose.SubcomposeAsyncImage
+import coil.compose.SubcomposeAsyncImageContent
 import com.aven.core.designsystem.components.AvenGradientBackground
+import com.aven.core.designsystem.components.AvenIconButton
 import com.aven.core.designsystem.components.AvenScreenHeader
-import com.aven.core.designsystem.components.AvenSectionHeader
 import com.aven.core.designsystem.components.AvenStatePanel
-import com.aven.core.designsystem.components.AvenTextField
 import com.aven.core.designsystem.icons.AvenIcons
+import com.aven.core.designsystem.theme.AvenBorder
 import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenLavenderMuted
-import com.aven.core.designsystem.theme.ErrorRed
-import com.aven.core.designsystem.theme.MintAccent
-import com.aven.core.designsystem.theme.TextSecondary
+import com.aven.core.designsystem.theme.AvenSurface
+import com.aven.core.designsystem.theme.AvenViolet
+import com.aven.core.designsystem.theme.AvenVioletSoft
+import com.aven.core.designsystem.theme.TextMuted
 
 @Composable
 fun ChatScreen(
@@ -55,30 +83,27 @@ fun ChatScreen(
     onBack: () -> Unit = {},
     roomId: String? = null
 ) {
-    if (roomId != null) {
-        RoomChatScreen(onBack = onBack)
-    } else {
-        ChatListScreen(
-            onOpenCommunity = onOpenCommunity,
-            onOpenFriends = onOpenFriends,
-            onOpenChat = onOpenChat
-        )
-    }
+    ChatThreadScreen()
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RoomChatScreen(
-    onBack: () -> Unit,
-    viewModel: ChatViewModel = hiltViewModel()
-) {
-    val state = viewModel.uiState
+fun ChatThreadScreen(viewModel: ChatViewModel = hiltViewModel()) {
+    val state by viewModel.uiState
     val listState = rememberLazyListState()
-    val composerFocusRequester = remember { FocusRequester() }
+    var showStickers by remember { mutableStateOf(false) }
+    var previewImageUri by remember { mutableStateOf<Uri?>(null) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val maxPickerItems = remember {
+        val limit = runCatching { MediaStore.getPickImagesMaxLimit() }.getOrDefault(Int.MAX_VALUE)
+        minOf(10, limit).coerceAtLeast(2)
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxPickerItems)) { uris ->
+        if (uris.isNotEmpty()) viewModel.addImages(uris, 10)
+    }
 
-    LaunchedEffect(state.messages.size) {
-        if (state.messages.isNotEmpty()) {
-            listState.animateScrollToItem(state.messages.lastIndex)
-        }
+    LaunchedEffect(state.messages.firstOrNull()?.id) {
+        if (state.messages.isNotEmpty()) listState.animateScrollToItem(0)
     }
 
     AvenGradientBackground {
@@ -86,253 +111,207 @@ private fun RoomChatScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            AvenScreenHeader(
-                title = viewModel.roomName,
-                subtitle = "Small room. Real replies.",
-                onBack = onBack
-            )
-
+            AvenScreenHeader(title = "Messages", subtitle = "Keep it real.")
             LazyColumn(
                 state = listState,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                contentPadding = PaddingValues(vertical = 18.dp)
+                reverseLayout = true,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom)
             ) {
-                when {
-                    state.isLoading -> item {
-                        AvenStatePanel(
-                            title = "Loading room",
-                            message = "Bringing in the conversation."
-                        )
-                    }
-                    state.error != null -> item {
-                        AvenStatePanel(
-                            title = "Could not load messages",
-                            message = state.error.orEmpty(),
-                            primaryLabel = "Try again",
-                            onPrimary = viewModel::loadMessages
-                        )
-                    }
-                    state.messages.isEmpty() -> item {
-                        AvenStatePanel(
-                            title = "Start the conversation",
-                            message = "Say one real thing. Someone will answer."
-                        )
-                    }
-                    else -> itemsIndexed(state.messages, key = { _, message -> message.id }) { index, message ->
-                        val senderName = message.senderName.ifBlank { "Someone" }
-                        val isMine = message.senderId == state.currentUserId
-                        val showSender = !isMine && state.messages.getOrNull(index - 1)?.senderId != message.senderId
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = if (showSender) 4.dp else 0.dp),
-                            horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            if (!isMine) {
-                                if (showSender) {
-                                    AvenAvatar(name = senderName, size = 36.dp)
-                                } else {
-                                    Spacer(Modifier.width(36.dp))
-                                }
-                                Spacer(Modifier.width(10.dp))
-                            }
-                            Column(
-                                modifier = Modifier.widthIn(max = 300.dp),
-                                horizontalAlignment = if (isMine) Alignment.End else Alignment.Start
+                items(state.messages, key = { it.id }) { message ->
+                    MessageRow(message = message, onImageClick = { previewImageUri = it })
+                }
+            }
+
+            state.selectionHint?.let {
+                Text(it, color = AvenVioletSoft, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 6.dp))
+            }
+
+            if (state.selectedImageUris.isNotEmpty()) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                    items(state.selectedImageUris, key = { it.toString() }) { uri ->
+                        Box(modifier = Modifier.size(72.dp)) {
+                            SubcomposeAsyncImage(
+                                model = uri,
+                                contentDescription = "Selected photo",
+                                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
+                                contentScale = ContentScale.Crop
                             ) {
-                                if (showSender) {
-                                    Text(
-                                        text = senderName,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Medium,
-                                            fontSize = 12.sp
-                                        ),
-                                        color = TextSecondary
-                                    )
-                                    Spacer(Modifier.height(2.dp))
+                                when (painter.state) {
+                                    is AsyncImagePainter.State.Loading -> Box(Modifier.fillMaxSize().background(AvenSurface))
+                                    is AsyncImagePainter.State.Error -> Box(Modifier.fillMaxSize().background(AvenSurface), contentAlignment = Alignment.Center) { Text("!", color = TextMuted) }
+                                    else -> SubcomposeAsyncImageContent()
                                 }
-                                AvenGlassSurface {
-                                    Text(
-                                        text = message.content,
-                                        modifier = Modifier.padding(12.dp),
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontSize = 15.sp,
-                                            lineHeight = 20.sp
-                                        ),
-                                        color = AvenLavenderMuted
-                                    )
-                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(2.dp)
+                                    .size(24.dp)
+                                    .clip(CircleShape)
+                                    .background(AvenSurface.copy(alpha = 0.9f))
+                                    .clickable { viewModel.removeImage(uri) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Default.Close, contentDescription = "Remove photo", tint = AvenLavender, modifier = Modifier.size(14.dp))
                             }
                         }
                     }
                 }
             }
 
-            AvenTextField(
-                value = state.draft,
-                onValueChange = viewModel::onDraftChange,
-                label = "",
-                placeholder = "Message...",
-                modifier = Modifier.focusRequester(composerFocusRequester),
-                trailingIcon = {
-                    AvenIconButton(
-                        icon = AvenIcons.Send,
-                        contentDescription = "Send",
-                        onClick = {
-                            viewModel.sendMessage()
-                            composerFocusRequester.requestFocus()
-                        }
-                    )
-                }
+            ComposerBar(
+                draft = state.draft,
+                hasImages = state.selectedImageUris.isNotEmpty(),
+                onDraftChange = viewModel::onDraftChange,
+                onPickImages = {
+                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onStickerClick = { showStickers = true },
+                onSend = { viewModel.sendMessage() }
             )
-            Spacer(Modifier.height(12.dp))
+        }
+    }
+
+    previewImageUri?.let { uri ->
+        Dialog(onDismissRequest = { previewImageUri = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(
+                modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).clickable { previewImageUri = null },
+                contentAlignment = Alignment.Center
+            ) {
+                SubcomposeAsyncImage(
+                    model = uri,
+                    contentDescription = "Full screen image",
+                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                    contentScale = ContentScale.Fit
+                ) {
+                    when (painter.state) {
+                        is AsyncImagePainter.State.Loading -> Box(Modifier.size(120.dp).background(AvenSurface, RoundedCornerShape(16.dp)))
+                        is AsyncImagePainter.State.Error -> Text("Image unavailable", color = AvenLavenderMuted)
+                        else -> SubcomposeAsyncImageContent()
+                    }
+                }
+                AvenIconButton(
+                    icon = Icons.Default.Close,
+                    contentDescription = "Close image",
+                    onClick = { previewImageUri = null },
+                    tint = AvenLavender,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
+                )
+            }
+        }
+    }
+
+    if (showStickers) {
+        ModalBottomSheet(onDismissRequest = { showStickers = false }, sheetState = sheetState) {
+            AvenStatePanel(
+                title = "Stickers coming soon",
+                message = "Sticker packs are on the way.",
+                modifier = Modifier.padding(20.dp)
+            )
+            Spacer(Modifier.height(20.dp))
         }
     }
 }
 
 @Composable
-private fun ChatListScreen(
-    onOpenCommunity: () -> Unit,
-    onOpenFriends: () -> Unit,
-    onOpenChat: (String, String) -> Unit,
-    viewModel: FriendsViewModel = hiltViewModel()
+private fun MessageRow(message: ChatMessage, onImageClick: (Uri) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = if (message.isMine) Arrangement.End else Arrangement.Start) {
+        if (message.imageUri != null) {
+            SubcomposeAsyncImage(
+                model = message.imageUri,
+                contentDescription = "Image message",
+                modifier = Modifier.widthIn(max = 240.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(18.dp)).clickable { onImageClick(message.imageUri) },
+                contentScale = ContentScale.Fit
+            ) {
+                when (painter.state) {
+                    is AsyncImagePainter.State.Loading -> Box(Modifier.size(180.dp, 120.dp).background(AvenSurface, RoundedCornerShape(18.dp)))
+                    is AsyncImagePainter.State.Error -> Box(Modifier.size(180.dp, 120.dp).background(AvenSurface, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { Text("Image unavailable", color = TextMuted) }
+                    else -> SubcomposeAsyncImageContent()
+                }
+            }
+        } else {
+            val shape = RoundedCornerShape(20.dp)
+            val bg = if (message.isMine) AvenViolet else AvenSurface
+            val border = if (message.isMine) null else AvenBorder
+            Box(
+                modifier = Modifier
+                    .widthIn(max = 280.dp)
+                    .clip(shape)
+                    .background(bg)
+                    .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Text(message.text.orEmpty(), color = if (message.isMine) AvenLavender else AvenLavenderMuted, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ComposerBar(
+    draft: String,
+    hasImages: Boolean,
+    onDraftChange: (String) -> Unit,
+    onPickImages: () -> Unit,
+    onStickerClick: () -> Unit,
+    onSend: () -> Unit
 ) {
-    val state = viewModel.uiState
-    AvenGradientBackground {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-        ) {
-            AvenScreenHeader(
-                title = "Chat",
-                subtitle = "Keep the good conversations going.",
-                action = {
-                    AvenIconButton(
-                        icon = AvenIcons.Add,
-                        contentDescription = "Find friends",
-                        onClick = onOpenFriends
-                    )
-                }
-            )
-
-            state.error?.let {
-                Spacer(Modifier.height(12.dp))
-                Text(text = it, color = ErrorRed, style = MaterialTheme.typography.bodySmall)
-            }
-            state.actionError?.let {
-                Spacer(Modifier.height(12.dp))
-                Text(text = it, color = ErrorRed, style = MaterialTheme.typography.bodySmall)
-            }
-
-            if (state.requests.isNotEmpty()) {
-                Spacer(Modifier.height(22.dp))
-                AvenSectionHeader(title = "Friend requests", trailing = "${state.requests.size}")
-                Spacer(Modifier.height(10.dp))
-                state.requests.forEach { friend ->
-                    AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AvenAvatar(name = friend.user.username, size = 36.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "@${friend.user.username}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                    color = TextSecondary
-                                )
-                                Text(
-                                    text = "wants to be friends",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary
-                                )
-                            }
-                            TextButton(onClick = { viewModel.acceptRequest(friend) }) {
-                                Text(text = "Accept", color = MintAccent)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
+    val canSend = draft.isNotBlank() || hasImages
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(AvenSurface)
+            .border(1.dp, AvenBorder, RoundedCornerShape(28.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        BasicTextField(
+            value = draft,
+            onValueChange = onDraftChange,
+            modifier = Modifier.weight(1f).heightIn(min = 40.dp, max = 120.dp).padding(horizontal = 8.dp, vertical = 10.dp),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = AvenLavender),
+            cursorBrush = SolidColor(AvenVioletSoft),
+            maxLines = 5,
+            decorationBox = { inner ->
+                Box {
+                    if (draft.isEmpty()) Text("Message...", color = TextMuted, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    inner()
                 }
             }
-
-            Spacer(Modifier.height(24.dp))
-            AvenSectionHeader(title = "Private chats")
-            Spacer(Modifier.height(10.dp))
-            if (state.friends.isEmpty() && !state.isLoading) {
-                AvenStatePanel(
-                    eyebrow = "NO CHATS YET",
-                    title = "Find someone to talk to",
-                    message = "Add a friend by username, then start a private conversation.",
-                    primaryLabel = "Find friends",
-                    onPrimary = onOpenFriends
-                )
+        )
+        AnimatedContent(targetState = canSend, label = "composer-action") { sendReady ->
+            if (sendReady) {
+                TextButton(onClick = onSend, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Send", color = AvenVioletSoft)
+                }
             } else {
-                state.friends.forEach { friend ->
-                    AvenGlassSurface(modifier = Modifier.fillMaxWidth(), onClick = {
-                        viewModel.startChat(friend, onOpenChat)
-                    }) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            AvenAvatar(name = friend.user.username, size = 36.dp)
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "@${friend.user.username}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                    color = TextSecondary
-                                )
-                                friend.user.bio?.takeIf { it.isNotBlank() }?.let {
-                                    Text(
-                                        text = it,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "Message",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MintAccent
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    StickerButton(onClick = onStickerClick)
+                    AvenIconButton(icon = AvenIcons.Add, contentDescription = "Add photos", onClick = onPickImages, tint = AvenLavenderMuted)
                 }
             }
+        }
+    }
+}
 
-            Spacer(Modifier.height(24.dp))
-            AvenSectionHeader(title = "A good place to start")
-            Spacer(Modifier.height(10.dp))
-            AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "Say one real thing.",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = AvenLavender
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Reply to someone you met in a room. Keep it short and worth keeping.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    AvenButton(text = "Find a room", onClick = onOpenCommunity)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
+@Composable
+private fun StickerButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(24.dp)) {
+            drawRoundRect(color = AvenLavenderMuted, style = Stroke(width = 2.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6.dp.toPx()))
+            val fold = size.width * 0.28f
+            drawLine(AvenLavenderMuted, androidx.compose.ui.geometry.Offset(size.width - fold, 0f), androidx.compose.ui.geometry.Offset(size.width, fold), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(AvenLavenderMuted, androidx.compose.ui.geometry.Offset(size.width - fold, 0f), androidx.compose.ui.geometry.Offset(size.width - fold, fold), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(AvenLavenderMuted, androidx.compose.ui.geometry.Offset(size.width - fold, fold), androidx.compose.ui.geometry.Offset(size.width, fold), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
         }
     }
 }
