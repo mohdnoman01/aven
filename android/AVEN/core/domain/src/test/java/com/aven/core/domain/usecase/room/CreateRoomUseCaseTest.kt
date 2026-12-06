@@ -4,6 +4,7 @@ import com.aven.core.common.result.AppError
 import com.aven.core.common.result.Resource
 import com.aven.core.domain.repository.RoomRepository
 import com.aven.core.model.Room
+import com.aven.core.model.RoomType
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -17,10 +18,10 @@ class CreateRoomUseCaseTest {
 
     @Test
     fun `valid room delegates to repository`() = runBlocking {
-        val result = useCase("  After hours  ", "design")
+        val result = useCase("  After hours  ", "design", RoomType.CALL)
 
         assertEquals(Resource.Success("room-1"), result)
-        assertEquals("After hours" to "design", repository.created)
+        assertEquals(Triple("After hours", "design", RoomType.CALL), repository.created)
     }
 
     @Test
@@ -42,14 +43,14 @@ class CreateRoomUseCaseTest {
     }
 
     private class FakeRoomRepository : RoomRepository {
-        var created: Pair<String, String>? = null
+        var created: Triple<String, String, RoomType>? = null
 
         override fun getRooms() = flowOf(Resource.Success(emptyList<Room>()))
         override fun getJoinedRooms() = flowOf(Resource.Success(emptyList<Room>()))
         override suspend fun joinRoom(roomId: String): Resource<Unit> = Resource.Success(Unit)
 
-        override suspend fun createRoom(name: String, communityId: String): Resource<String> {
-            created = name to communityId
+        override suspend fun createRoom(name: String, communityId: String, roomType: RoomType): Resource<String> {
+            created = Triple(name, communityId, roomType)
             return Resource.Success("room-1")
         }
     }

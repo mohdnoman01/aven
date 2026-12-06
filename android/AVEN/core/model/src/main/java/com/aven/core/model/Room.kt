@@ -1,7 +1,7 @@
 package com.aven.core.model
 
 enum class RoomType {
-    TEXT, VOICE
+    TEXT, VOICE, CALL
 }
 
 data class Room(

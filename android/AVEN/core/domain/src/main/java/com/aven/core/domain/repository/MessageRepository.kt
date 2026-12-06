@@ -2,9 +2,23 @@ package com.aven.core.domain.repository
 
 import com.aven.core.common.result.Resource
 import com.aven.core.model.Message
+import com.aven.core.model.ViewLimit
 import kotlinx.coroutines.flow.Flow
 
 interface MessageRepository {
     fun getMessages(roomId: String): Flow<Resource<List<Message>>>
     suspend fun sendMessage(roomId: String, content: String): Resource<Message>
+    suspend fun sendMediaMessage(
+        roomId: String,
+        messageType: String,
+        body: String = "",
+        mediaPath: String? = null,
+        mediaMime: String? = null,
+        mediaSizeBytes: Long? = null,
+        mediaDurationMs: Int? = null,
+        viewLimit: ViewLimit = ViewLimit.UNLIMITED,
+        payloadJson: String = "{}"
+    ): Resource<Message>
+    suspend fun consumeMessageView(messageId: String): Resource<Boolean>
+    suspend fun uploadMessageMedia(path: String, bytes: ByteArray, contentType: String): Resource<String>
 }

@@ -1,0 +1,37 @@
+package com.aven.core.domain.usecase.message
+
+import com.aven.core.common.result.Resource
+import com.aven.core.domain.repository.MessageRepository
+import com.aven.core.model.Message
+import com.aven.core.model.ViewLimit
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ConsumeMessageViewUseCaseTest {
+
+    @Test
+    fun `delegates to repository`() = runBlocking {
+        val repo = FakeRepo(consumeResult = Resource.Success(true))
+        val useCase = ConsumeMessageViewUseCase(repo)
+
+        val result = useCase("m1")
+
+        assertEquals(Resource.Success(true), result)
+        assertEquals("m1", repo.consumedId)
+    }
+
+    private class FakeRepo(private val consumeResult: Resource<Boolean>) : MessageRepository {
+        var consumedId: String? = null
+        override fun getMessages(roomId: String): Flow<Resource<List<Message>>> = flowOf(Resource.Success(emptyList()))
+        override suspend fun sendMessage(roomId: String, content: String): Resource<Message> = error("unused")
+        override suspend fun sendMediaMessage(roomId: String, messageType: String, body: String, mediaPath: String?, mediaMime: String?, mediaSizeBytes: Long?, mediaDurationMs: Int?, viewLimit: ViewLimit, payloadJson: String): Resource<Message> = error("unused")
+        override suspend fun consumeMessageView(messageId: String): Resource<Boolean> {
+            consumedId = messageId
+            return consumeResult
+        }
+        override suspend fun uploadMessageMedia(path: String, bytes: ByteArray, contentType: String): Resource<String> = error("unused")
+    }
+}

@@ -12,7 +12,14 @@ data class SupabaseMessage(
     val roomId: String,
     val senderId: String,
     val senderName: String,
-    val senderAvatarUrl: String?,
+    val senderAvatarUrl: String? = null,
     val body: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val type: String = "TEXT",
+    val mediaPath: String? = null,
+    val mediaMime: String? = null,
+    val mediaDurationMs: Int? = null,
+    val viewLimit: Int = 0,
+    val myViewCount: Int = 0,
+    val payloadJson: String = "{}"
 )

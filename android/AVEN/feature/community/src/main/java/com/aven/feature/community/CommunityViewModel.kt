@@ -15,6 +15,7 @@ import com.aven.core.domain.usecase.room.JoinRoomUseCase
 import com.aven.core.model.Interest
 import com.aven.core.model.ProfileSuggestion
 import com.aven.core.model.Room
+import com.aven.core.model.RoomType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -33,6 +34,7 @@ data class CommunityUiState(
     val createRoomExpanded: Boolean = false,
     val createRoomName: String = "",
     val createRoomCommunityId: String? = null,
+    val createRoomType: RoomType = RoomType.TEXT,
     val creatingRoom: Boolean = false,
     val createRoomError: String? = null
 )
@@ -143,7 +145,8 @@ class CommunityViewModel @Inject constructor(
         uiState = uiState.copy(
             createRoomExpanded = true,
             createRoomError = null,
-            createRoomCommunityId = uiState.createRoomCommunityId ?: uiState.myInterestIds.firstOrNull()
+            createRoomCommunityId = uiState.createRoomCommunityId ?: uiState.myInterestIds.firstOrNull(),
+            createRoomType = uiState.createRoomType
         )
     }
 
@@ -160,6 +163,10 @@ class CommunityViewModel @Inject constructor(
         uiState = uiState.copy(createRoomCommunityId = communityId, createRoomError = null)
     }
 
+    fun onCreateRoomTypeChange(roomType: RoomType) {
+        uiState = uiState.copy(createRoomType = roomType, createRoomError = null)
+    }
+
     fun createRoom(onCreated: (String, String) -> Unit) {
         if (uiState.creatingRoom) return
         val communityId = uiState.createRoomCommunityId
@@ -170,7 +177,7 @@ class CommunityViewModel @Inject constructor(
         val name = uiState.createRoomName
         uiState = uiState.copy(creatingRoom = true, createRoomError = null)
         viewModelScope.launch {
-            when (val result = createRoomUseCase(name, communityId)) {
+            when (val result = createRoomUseCase(name, communityId, uiState.createRoomType)) {
                 is Resource.Success -> {
                     uiState = uiState.copy(
                         creatingRoom = false,

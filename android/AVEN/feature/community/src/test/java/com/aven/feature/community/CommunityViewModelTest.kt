@@ -135,11 +135,12 @@ class CommunityViewModelTest {
 
     @Test
     fun `creating a room calls back with the new room`() = runTest {
-        coEvery { createRoomUseCase("After hours", "design") } returns Resource.Success("room-2")
+        coEvery { createRoomUseCase("After hours", "design", RoomType.CALL) } returns Resource.Success("room-2")
         val viewModel = createViewModel()
         viewModel.showCreateRoom()
         viewModel.onCreateRoomNameChange("After hours")
         viewModel.onCreateRoomCommunityChange("design")
+        viewModel.onCreateRoomTypeChange(RoomType.CALL)
         var createdId: String? = null
         var createdName: String? = null
 
@@ -153,12 +154,12 @@ class CommunityViewModelTest {
         assertEquals("After hours", createdName)
         assertFalse(viewModel.uiState.creatingRoom)
         assertFalse(viewModel.uiState.createRoomExpanded)
-        coVerify(exactly = 1) { createRoomUseCase("After hours", "design") }
+        coVerify(exactly = 1) { createRoomUseCase("After hours", "design", RoomType.CALL) }
     }
 
     @Test
     fun `failed room creation keeps the form open with an error`() = runTest {
-        coEvery { createRoomUseCase("After hours", "design") } returns Resource.Error(
+        coEvery { createRoomUseCase("After hours", "design", RoomType.TEXT) } returns Resource.Error(
             AppError.UnknownError("Could not create room.")
         )
         val viewModel = createViewModel()
