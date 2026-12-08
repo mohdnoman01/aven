@@ -3,6 +3,7 @@
 Limited beta build for trusted testers. This is not production-ready.
 
 ## What's included
+
 - Email/password auth + OTP verification/reset
 - Profile basics (username/bio)
 - Community/discovery/rooms (real Supabase data)
@@ -11,6 +12,7 @@ Limited beta build for trusted testers. This is not production-ready.
 - In-app feedback form (Settings -> Beta feedback)
 
 ## Known limits
+
 - No push notifications; notifications screen is placeholder
 - Chat media is partial: no camera capture UI, no GIF/sticker, no video, no view-limit picker
 - No real 2-device E2E proof for view-once media enforcement in this build
@@ -18,12 +20,14 @@ Limited beta build for trusted testers. This is not production-ready.
 - No Play Store signing/release pipeline yet (release APK is debug-signed for internal beta only)
 
 ## Install
+
 1. Download `AVEN-beta1.apk` from the GitHub Release.
 2. Enable install from unknown sources for your browser/files app.
 3. Install/update the APK.
 4. Sign up/login with a real test account.
 
 ## Send feedback (direct to team)
+
 In app: `Profile -> Settings -> Beta feedback -> Send feedback`.
 Feedback is stored in Supabase `public.app_feedback` (authenticated insert only). Check it in Supabase Dashboard/Table Editor or SQL:
 
@@ -34,6 +38,7 @@ order by created_at desc;
 ```
 
 ## Build (maintainer)
+
 From `android/AVEN`:
 
 ```powershell
