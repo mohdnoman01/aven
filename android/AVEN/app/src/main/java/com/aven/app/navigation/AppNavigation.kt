@@ -1,4 +1,4 @@
-﻿package com.aven.app.navigation
+package com.aven.app.navigation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -294,6 +294,9 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                     ChatScreen(
                         roomId = entry.arguments
                             ?.getString(NavigationDestination.ChatRoom.ARG_ROOM_ID),
+                        roomName = entry.arguments
+                            ?.getString(NavigationDestination.ChatRoom.ARG_NAME),
+                        currentUserId = (authState as? AuthState.Authenticated)?.user?.id,
                         onBack = { navController.popBackStack() },
                         onOpenCommunity = {
                             navController.navigateToTab(NavigationDestination.Community.route)
@@ -390,5 +393,7 @@ private fun SessionErrorScreen(onRetry: () -> Unit, onLogout: () -> Unit) {
         }
     }
 }
+
+
 
 

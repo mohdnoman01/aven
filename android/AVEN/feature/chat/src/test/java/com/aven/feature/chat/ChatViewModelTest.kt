@@ -1,10 +1,16 @@
-﻿package com.aven.feature.chat
+package com.aven.feature.chat
 
 import android.net.Uri
+import com.aven.core.common.result.Resource
+import com.aven.core.domain.repository.MessageRepository
+import com.aven.core.model.Message
+import com.aven.core.model.ViewLimit
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -29,9 +35,19 @@ class ChatViewModelTest {
 
     private fun uri(value: String): Uri = mockk<Uri>().also { every { it.toString() } returns value }
 
+    private class FakeRepo : MessageRepository {
+        override fun getMessages(roomId: String): Flow<Resource<List<Message>>> = flowOf(Resource.Success(emptyList()))
+        override suspend fun sendMessage(roomId: String, content: String): Resource<Message> = Resource.Success(Message(id = "m", roomId = roomId, senderId = "u", senderName = "u", content = content))
+        override suspend fun sendMediaMessage(roomId: String, messageType: String, body: String, mediaPath: String?, mediaMime: String?, mediaSizeBytes: Long?, mediaDurationMs: Int?, viewLimit: ViewLimit, payloadJson: String): Resource<Message> = Resource.Success(Message(id = "m2", roomId = roomId, senderId = "u", senderName = "u", content = body))
+        override suspend fun consumeMessageView(messageId: String): Resource<Boolean> = Resource.Success(true)
+        override suspend fun uploadMessageMedia(path: String, bytes: ByteArray, contentType: String): Resource<String> = Resource.Success("https://signed")
+    }
+
+    private fun vm() = ChatViewModel(FakeRepo())
+
     @Test
     fun `blank text is not sent`() {
-        val vm = ChatViewModel()
+        val vm = vm()
         val before = vm.uiState.value.messages.size
         vm.onDraftChange("   ")
         vm.sendMessage(now = 1_000L)
@@ -40,7 +56,7 @@ class ChatViewModelTest {
 
     @Test
     fun `text only sends one message`() {
-        val vm = ChatViewModel()
+        val vm = vm()
         val before = vm.uiState.value.messages.size
         vm.onDraftChange("hello")
         vm.sendMessage(now = 1_000L)
@@ -53,7 +69,7 @@ class ChatViewModelTest {
 
     @Test
     fun `images plus caption send images then caption`() {
-        val vm = ChatViewModel()
+        val vm = vm()
         val img1 = uri("content://img/1")
         val img2 = uri("content://img/2")
         vm.addImages(listOf(img1, img2), maxItems = 10)
@@ -70,7 +86,7 @@ class ChatViewModelTest {
 
     @Test
     fun `remove image works`() {
-        val vm = ChatViewModel()
+        val vm = vm()
         val img1 = uri("content://img/1")
         val img2 = uri("content://img/2")
         vm.addImages(listOf(img1, img2), maxItems = 10)
@@ -80,7 +96,7 @@ class ChatViewModelTest {
 
     @Test
     fun `11th image is rejected`() {
-        val vm = ChatViewModel()
+        val vm = vm()
         val images = (1..11).map { uri("content://img/$it") }
         vm.addImages(images, maxItems = 10)
         assertEquals(10, vm.uiState.value.selectedImageUris.size)
@@ -89,7 +105,7 @@ class ChatViewModelTest {
 
     @Test
     fun `send clears text and selection`() {
-        val vm = ChatViewModel()
+        val vm = vm()
         vm.addImages(listOf(uri("content://img/1")), maxItems = 10)
         vm.onDraftChange("caption")
         vm.sendMessage(now = 1_000L)

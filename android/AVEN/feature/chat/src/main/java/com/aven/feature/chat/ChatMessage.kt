@@ -1,11 +1,17 @@
 ﻿package com.aven.feature.chat
 
 import android.net.Uri
+import com.aven.core.model.MessageType
+import com.aven.core.model.ViewLimit
 
 data class ChatMessage(
     val id: String,
     val text: String?,
     val imageUri: Uri?,
     val isMine: Boolean,
-    val timestamp: Long
+    val timestamp: Long,
+    val mediaUrl: String? = null,
+    val type: MessageType = MessageType.TEXT,
+    val viewLimit: ViewLimit = ViewLimit.UNLIMITED,
+    val myViewCount: Int = 0
 )
