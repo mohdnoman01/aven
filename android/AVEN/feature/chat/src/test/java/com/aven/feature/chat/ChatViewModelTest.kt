@@ -36,14 +36,22 @@ class ChatViewModelTest {
     private fun uri(value: String): Uri = mockk<Uri>().also { every { it.toString() } returns value }
 
     private class FakeRepo : MessageRepository {
+        val sentTexts = mutableListOf<String>()
+        val uploads = mutableListOf<String>()
         override fun getMessages(roomId: String): Flow<Resource<List<Message>>> = flowOf(Resource.Success(emptyList()))
-        override suspend fun sendMessage(roomId: String, content: String): Resource<Message> = Resource.Success(Message(id = "m", roomId = roomId, senderId = "u", senderName = "u", content = content))
+        override suspend fun sendMessage(roomId: String, content: String): Resource<Message> {
+            sentTexts += content
+            return Resource.Success(Message(id = "m", roomId = roomId, senderId = "u", senderName = "u", content = content))
+        }
         override suspend fun sendMediaMessage(roomId: String, messageType: String, body: String, mediaPath: String?, mediaMime: String?, mediaSizeBytes: Long?, mediaDurationMs: Int?, viewLimit: ViewLimit, payloadJson: String): Resource<Message> = Resource.Success(Message(id = "m2", roomId = roomId, senderId = "u", senderName = "u", content = body))
         override suspend fun consumeMessageView(messageId: String): Resource<Boolean> = Resource.Success(true)
-        override suspend fun uploadMessageMedia(path: String, bytes: ByteArray, contentType: String): Resource<String> = Resource.Success("https://signed")
+        override suspend fun uploadMessageMedia(path: String, bytes: ByteArray, contentType: String): Resource<String> {
+            uploads += path
+            return Resource.Success("https://signed")
+        }
     }
 
-    private fun vm() = ChatViewModel(FakeRepo())
+    private fun vm(repo: MessageRepository = FakeRepo()) = ChatViewModel(repo)
 
     @Test
     fun `blank text is not sent`() {
@@ -55,33 +63,32 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `text only sends one message`() {
+    fun `no room blocks text send with message`() {
         val vm = vm()
-        val before = vm.uiState.value.messages.size
         vm.onDraftChange("hello")
         vm.sendMessage(now = 1_000L)
-        val state = vm.uiState.value
-        assertEquals(before + 1, state.messages.size)
-        assertEquals("hello", state.messages.first().text)
-        assertEquals(null, state.messages.first().imageUri)
-        assertTrue(state.messages.first().isMine)
+        assertEquals("Open a room to start chatting.", vm.uiState.value.error)
+        assertTrue(vm.uiState.value.messages.isEmpty())
     }
 
     @Test
-    fun `images plus caption send images then caption`() {
+    fun `no room blocks image send with message`() {
         val vm = vm()
-        val img1 = uri("content://img/1")
-        val img2 = uri("content://img/2")
-        vm.addImages(listOf(img1, img2), maxItems = 10)
-        vm.onDraftChange("caption")
+        vm.addImages(listOf(uri("content://img/1")), maxItems = 10)
         vm.sendMessage(now = 1_000L)
-        val newest = vm.uiState.value.messages.take(3)
-        assertEquals("caption", newest[0].text)
-        assertEquals(null, newest[0].imageUri)
-        assertEquals(null, newest[1].text)
-        assertEquals(img2, newest[1].imageUri)
-        assertEquals(null, newest[2].text)
-        assertEquals(img1, newest[2].imageUri)
+        assertEquals("Open a room to start chatting.", vm.uiState.value.error)
+    }
+
+    @Test
+    fun `room text send delegates and clears draft`() {
+        val repo = FakeRepo()
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+        vm.onDraftChange("hello")
+        vm.sendMessage(now = 1_000L)
+        assertEquals(listOf("hello"), repo.sentTexts)
+        assertEquals("", vm.uiState.value.draft)
+        assertEquals(null, vm.uiState.value.error)
     }
 
     @Test
@@ -104,13 +111,16 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun `send clears text and selection`() {
-        val vm = vm()
+    fun `room image send uploads and clears selection`() {
+        val repo = FakeRepo()
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
         vm.addImages(listOf(uri("content://img/1")), maxItems = 10)
-        vm.onDraftChange("caption")
-        vm.sendMessage(now = 1_000L)
-        val state = vm.uiState.value
-        assertEquals("", state.draft)
-        assertTrue(state.selectedImageUris.isEmpty())
+        vm.onDraftChange("cap")
+        vm.sendMessage(now = 1_000L, readBytes = { byteArrayOf(1, 2, 3) }, mimeType = { "image/jpeg" })
+        assertEquals(1, repo.uploads.size)
+        assertEquals(listOf("cap"), repo.sentTexts)
+        assertEquals("", vm.uiState.value.draft)
+        assertTrue(vm.uiState.value.selectedImageUris.isEmpty())
     }
 }

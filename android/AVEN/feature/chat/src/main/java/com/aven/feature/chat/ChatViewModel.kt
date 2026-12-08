@@ -29,15 +29,9 @@ class ChatViewModel @Inject constructor(
     fun bindRoom(roomId: String?, roomName: String?, currentUserId: String?) {
         val resolvedName = roomName?.takeIf { it.isNotBlank() } ?: "Messages"
         if (roomId.isNullOrBlank()) {
-            if (boundRoomId == null) {
-                uiState.value = uiState.value.copy(
-                    roomId = null,
-                    roomName = resolvedName,
-                    messages = seedMessages(),
-                    error = null,
-                    loading = false
-                )
-            }
+            boundRoomId = null
+            observeJob?.cancel()
+            uiState.value = ChatUiState(roomId = null, roomName = "Messages", messages = emptyList())
             return
         }
         if (boundRoomId == roomId) {
@@ -99,7 +93,7 @@ class ChatViewModel @Inject constructor(
         if ((text.isBlank() && images.isEmpty()) || state.sending) return
         val roomId = state.roomId
         if (roomId.isNullOrBlank()) {
-            sendLocal(text, images, now)
+            uiState.value = state.copy(error = "Open a room to start chatting.", draft = "", selectedImageUris = emptyList())
             return
         }
         uiState.value = state.copy(sending = true, error = null)
@@ -166,24 +160,6 @@ class ChatViewModel @Inject constructor(
             }
         }
     }
-
-    private fun sendLocal(text: String, images: List<Uri>, now: Long) {
-        val outgoing = buildList {
-            images.forEachIndexed { index, uri ->
-                add(ChatMessage(id = "local-${now + index}", text = null, imageUri = uri, isMine = true, timestamp = now + index))
-            }
-            if (text.isNotBlank()) {
-                add(ChatMessage(id = "local-${now + images.size}", text = text, imageUri = null, isMine = true, timestamp = now + images.size))
-            }
-        }
-        uiState.value = uiState.value.copy(
-            messages = outgoing.asReversed() + uiState.value.messages,
-            draft = "",
-            selectedImageUris = emptyList(),
-            selectionHint = null,
-            sending = false
-        )
-    }
 }
 
 private fun Message.toUi(currentUserId: String?): ChatMessage = ChatMessage(
@@ -196,10 +172,4 @@ private fun Message.toUi(currentUserId: String?): ChatMessage = ChatMessage(
     type = type,
     viewLimit = viewLimit,
     myViewCount = myViewCount
-)
-
-private fun seedMessages(now: Long = System.currentTimeMillis()): List<ChatMessage> = listOf(
-    ChatMessage("seed-3", "See you in the room.", null, true, now - 60_000),
-    ChatMessage("seed-2", "Drop the photo when you get a chance.", null, false, now - 120_000),
-    ChatMessage("seed-1", "Hey, welcome to AVEN.", null, false, now - 180_000)
 )
