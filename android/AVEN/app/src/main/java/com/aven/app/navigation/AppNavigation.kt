@@ -30,6 +30,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.aven.app.AppViewModel
+import com.aven.app.BuildConfig
 import com.aven.core.designsystem.components.AvenBottomBar
 import com.aven.core.designsystem.components.AvenButton
 import com.aven.core.designsystem.components.AvenGradientBackground
@@ -317,6 +318,7 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                         user = (authState as? AuthState.Authenticated)?.user,
                         onBack = { navController.popBackStack() },
                         onLogout = viewModel::logout,
+                        appVersion = BuildConfig.VERSION_NAME,
                         viewModel = profileViewModel
                     )
                 }
