@@ -3,6 +3,11 @@
 import android.net.Uri
 
 data class ChatUiState(
+    val roomId: String? = null,
+    val roomName: String = "Messages",
+    val loading: Boolean = false,
+    val sending: Boolean = false,
+    val error: String? = null,
     val messages: List<ChatMessage> = emptyList(),
     val draft: String = "",
     val selectedImageUris: List<Uri> = emptyList(),

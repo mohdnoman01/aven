@@ -1,4 +1,4 @@
-﻿package com.aven.app.navigation
+package com.aven.app.navigation
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +30,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.aven.app.AppViewModel
+import com.aven.app.BuildConfig
 import com.aven.core.designsystem.components.AvenBottomBar
 import com.aven.core.designsystem.components.AvenButton
 import com.aven.core.designsystem.components.AvenGradientBackground
@@ -294,6 +295,9 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                     ChatScreen(
                         roomId = entry.arguments
                             ?.getString(NavigationDestination.ChatRoom.ARG_ROOM_ID),
+                        roomName = entry.arguments
+                            ?.getString(NavigationDestination.ChatRoom.ARG_NAME),
+                        currentUserId = (authState as? AuthState.Authenticated)?.user?.id,
                         onBack = { navController.popBackStack() },
                         onOpenCommunity = {
                             navController.navigateToTab(NavigationDestination.Community.route)
@@ -314,6 +318,7 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                         user = (authState as? AuthState.Authenticated)?.user,
                         onBack = { navController.popBackStack() },
                         onLogout = viewModel::logout,
+                        appVersion = BuildConfig.VERSION_NAME,
                         viewModel = profileViewModel
                     )
                 }
@@ -390,5 +395,7 @@ private fun SessionErrorScreen(onRetry: () -> Unit, onLogout: () -> Unit) {
         }
     }
 }
+
+
 
 

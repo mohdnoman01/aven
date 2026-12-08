@@ -1,4 +1,4 @@
-﻿package com.aven.feature.chat
+package com.aven.feature.chat
 
 import android.net.Uri
 import android.provider.MediaStore
@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -74,6 +75,7 @@ import com.aven.core.designsystem.theme.AvenSurface
 import com.aven.core.designsystem.theme.AvenViolet
 import com.aven.core.designsystem.theme.AvenVioletSoft
 import com.aven.core.designsystem.theme.TextMuted
+import com.aven.core.model.MessageType
 
 @Composable
 fun ChatScreen(
@@ -81,18 +83,21 @@ fun ChatScreen(
     onOpenFriends: () -> Unit = {},
     onOpenChat: (String, String) -> Unit = { _, _ -> },
     onBack: () -> Unit = {},
-    roomId: String? = null
+    roomId: String? = null,
+    roomName: String? = null,
+    currentUserId: String? = null
 ) {
-    ChatThreadScreen()
+    ChatThreadScreen(roomId = roomId, roomName = roomName, currentUserId = currentUserId)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatThreadScreen(viewModel: ChatViewModel = hiltViewModel()) {
+fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUserId: String? = null, viewModel: ChatViewModel = hiltViewModel()) {
     val state by viewModel.uiState
+    val context = LocalContext.current
     val listState = rememberLazyListState()
     var showStickers by remember { mutableStateOf(false) }
-    var previewImageUri by remember { mutableStateOf<Uri?>(null) }
+    var previewMessage by remember { mutableStateOf<ChatMessage?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val maxPickerItems = remember {
         val limit = runCatching { MediaStore.getPickImagesMaxLimit() }.getOrDefault(Int.MAX_VALUE)
@@ -102,6 +107,7 @@ fun ChatThreadScreen(viewModel: ChatViewModel = hiltViewModel()) {
         if (uris.isNotEmpty()) viewModel.addImages(uris, 10)
     }
 
+    LaunchedEffect(roomId, roomName, currentUserId) { viewModel.bindRoom(roomId, roomName, currentUserId) }
     LaunchedEffect(state.messages.firstOrNull()?.id) {
         if (state.messages.isNotEmpty()) listState.animateScrollToItem(0)
     }
@@ -114,7 +120,10 @@ fun ChatThreadScreen(viewModel: ChatViewModel = hiltViewModel()) {
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            AvenScreenHeader(title = "Messages", subtitle = "Keep it real.")
+            AvenScreenHeader(title = state.roomName, subtitle = "Keep it real.")
+            if (state.error != null) {
+                Text(state.error.orEmpty(), color = AvenVioletSoft, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
+            }
             LazyColumn(
                 state = listState,
                 reverseLayout = true,
@@ -123,7 +132,13 @@ fun ChatThreadScreen(viewModel: ChatViewModel = hiltViewModel()) {
                 verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom)
             ) {
                 items(state.messages, key = { it.id }) { message ->
-                    MessageRow(message = message, onImageClick = { previewImageUri = it })
+                    MessageRow(
+                        message = message,
+                        onImageClick = {
+                            previewMessage = it
+                            viewModel.consumeImageView(it)
+                        }
+                    )
                 }
             }
 
@@ -167,38 +182,49 @@ fun ChatThreadScreen(viewModel: ChatViewModel = hiltViewModel()) {
             ComposerBar(
                 draft = state.draft,
                 hasImages = state.selectedImageUris.isNotEmpty(),
+                sending = state.sending,
                 onDraftChange = viewModel::onDraftChange,
                 onPickImages = {
                     picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
                 onStickerClick = { showStickers = true },
-                onSend = { viewModel.sendMessage() }
+                onSend = {
+                    viewModel.sendMessage(
+                        readBytes = { uri -> context.contentResolver.openInputStream(uri)?.use { it.readBytes() } },
+                        mimeType = { uri -> context.contentResolver.getType(uri) }
+                    )
+                }
             )
         }
     }
 
-    previewImageUri?.let { uri ->
-        Dialog(onDismissRequest = { previewImageUri = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    previewMessage?.let { message ->
+        Dialog(onDismissRequest = { previewMessage = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(
-                modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).clickable { previewImageUri = null },
+                modifier = Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black).clickable { previewMessage = null },
                 contentAlignment = Alignment.Center
             ) {
-                SubcomposeAsyncImage(
-                    model = uri,
-                    contentDescription = "Full screen image",
-                    modifier = Modifier.fillMaxSize().padding(12.dp),
-                    contentScale = ContentScale.Fit
-                ) {
-                    when (painter.state) {
-                        is AsyncImagePainter.State.Loading -> Box(Modifier.size(120.dp).background(AvenSurface, RoundedCornerShape(16.dp)))
-                        is AsyncImagePainter.State.Error -> Text("Image unavailable", color = AvenLavenderMuted)
-                        else -> SubcomposeAsyncImageContent()
+                val model = message.imageUri ?: message.mediaUrl
+                if (model != null) {
+                    SubcomposeAsyncImage(
+                        model = model,
+                        contentDescription = "Full screen image",
+                        modifier = Modifier.fillMaxSize().padding(12.dp),
+                        contentScale = ContentScale.Fit
+                    ) {
+                        when (painter.state) {
+                            is AsyncImagePainter.State.Loading -> Box(Modifier.size(120.dp).background(AvenSurface, RoundedCornerShape(16.dp)))
+                            is AsyncImagePainter.State.Error -> Text("Image unavailable", color = AvenLavenderMuted)
+                            else -> SubcomposeAsyncImageContent()
+                        }
                     }
+                } else {
+                    Text("Image unavailable", color = AvenLavenderMuted)
                 }
                 AvenIconButton(
                     icon = Icons.Default.Close,
                     contentDescription = "Close image",
-                    onClick = { previewImageUri = null },
+                    onClick = { previewMessage = null },
                     tint = AvenLavender,
                     modifier = Modifier.align(Alignment.TopEnd).padding(16.dp)
                 )
@@ -219,22 +245,30 @@ fun ChatThreadScreen(viewModel: ChatViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun MessageRow(message: ChatMessage, onImageClick: (Uri) -> Unit) {
+private fun MessageRow(message: ChatMessage, onImageClick: (ChatMessage) -> Unit) {
+    val limited = message.type == MessageType.PHOTO && message.viewLimit != com.aven.core.model.ViewLimit.UNLIMITED
+    val consumed = limited && message.myViewCount >= message.viewLimit.value
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = if (message.isMine) Arrangement.End else Arrangement.Start) {
-        if (message.imageUri != null) {
-            SubcomposeAsyncImage(
-                model = message.imageUri,
-                contentDescription = "Image message",
-                modifier = Modifier.widthIn(max = 240.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(18.dp)).clickable { onImageClick(message.imageUri) },
-                contentScale = ContentScale.Fit
-            ) {
-                when (painter.state) {
-                    is AsyncImagePainter.State.Loading -> Box(Modifier.size(180.dp, 120.dp).background(AvenSurface, RoundedCornerShape(18.dp)))
-                    is AsyncImagePainter.State.Error -> Box(Modifier.size(180.dp, 120.dp).background(AvenSurface, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { Text("Image unavailable", color = TextMuted) }
-                    else -> SubcomposeAsyncImageContent()
+        if (message.type == MessageType.PHOTO && (message.imageUri != null || message.mediaUrl != null)) {
+            if (consumed && !message.isMine) {
+                Box(
+                    modifier = Modifier.widthIn(max = 240.dp).clip(RoundedCornerShape(18.dp)).background(AvenSurface).border(1.dp, AvenBorder, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 12.dp)
+                ) { Text("Opened", color = TextMuted, style = MaterialTheme.typography.bodyMedium) }
+            } else {
+                SubcomposeAsyncImage(
+                    model = message.imageUri ?: message.mediaUrl,
+                    contentDescription = "Image message",
+                    modifier = Modifier.widthIn(max = 240.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(18.dp)).clickable { onImageClick(message) },
+                    contentScale = ContentScale.Fit
+                ) {
+                    when (painter.state) {
+                        is AsyncImagePainter.State.Loading -> Box(Modifier.size(180.dp, 120.dp).background(AvenSurface, RoundedCornerShape(18.dp)))
+                        is AsyncImagePainter.State.Error -> Box(Modifier.size(180.dp, 120.dp).background(AvenSurface, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { Text("Image unavailable", color = TextMuted) }
+                        else -> SubcomposeAsyncImageContent()
+                    }
                 }
             }
-        } else {
+        } else if (!message.text.isNullOrBlank()) {
             val shape = RoundedCornerShape(20.dp)
             val bg = if (message.isMine) AvenViolet else AvenSurface
             val border = if (message.isMine) null else AvenBorder
@@ -256,12 +290,13 @@ private fun MessageRow(message: ChatMessage, onImageClick: (Uri) -> Unit) {
 private fun ComposerBar(
     draft: String,
     hasImages: Boolean,
+    sending: Boolean,
     onDraftChange: (String) -> Unit,
     onPickImages: () -> Unit,
     onStickerClick: () -> Unit,
     onSend: () -> Unit
 ) {
-    val canSend = draft.isNotBlank() || hasImages
+    val canSend = (draft.isNotBlank() || hasImages) && !sending
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -285,10 +320,10 @@ private fun ComposerBar(
                 }
             }
         )
-        AnimatedContent(targetState = canSend, label = "composer-action") { sendReady ->
-            if (sendReady) {
-                TextButton(onClick = onSend, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Send", color = AvenVioletSoft)
+        AnimatedContent(targetState = canSend || sending, label = "composer-action") { showSend ->
+            if (showSend) {
+                TextButton(onClick = onSend, enabled = canSend, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(if (sending) "..." else "Send", color = AvenVioletSoft)
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
