@@ -20,7 +20,7 @@ class ChatViewModel @Inject constructor(
     private val messageRepository: MessageRepository
 ) : ViewModel() {
 
-    var uiState = androidx.compose.runtime.mutableStateOf(ChatUiState(messages = seedMessages()))
+    var uiState = androidx.compose.runtime.mutableStateOf(ChatUiState())
         private set
 
     private var boundRoomId: String? = null
@@ -30,7 +30,13 @@ class ChatViewModel @Inject constructor(
         val resolvedName = roomName?.takeIf { it.isNotBlank() } ?: "Messages"
         if (roomId.isNullOrBlank()) {
             if (boundRoomId == null) {
-                uiState.value = uiState.value.copy(roomId = null, roomName = resolvedName, error = null, loading = false)
+                uiState.value = uiState.value.copy(
+                    roomId = null,
+                    roomName = resolvedName,
+                    messages = seedMessages(),
+                    error = null,
+                    loading = false
+                )
             }
             return
         }
@@ -143,7 +149,7 @@ class ChatViewModel @Inject constructor(
     }
 
     fun consumeImageView(message: ChatMessage) {
-        val roomId = uiState.value.roomId ?: return
+        if (uiState.value.roomId.isNullOrBlank()) return
         if (message.isMine || message.type != MessageType.PHOTO || message.viewLimit == ViewLimit.UNLIMITED) return
         if (message.myViewCount >= message.viewLimit.value) return
         viewModelScope.launch {
