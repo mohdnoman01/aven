@@ -1,4 +1,4 @@
-package com.aven.core.model
+﻿package com.aven.core.model
 
 enum class MessageType { TEXT, PHOTO, VIDEO, STICKER, GIF }
 
@@ -24,5 +24,8 @@ data class Message(
     val mediaDurationMs: Int? = null,
     val viewLimit: ViewLimit = ViewLimit.UNLIMITED,
     val myViewCount: Int = 0,
-    val payloadJson: String = "{}"
+    val payloadJson: String = "{}",
+    val replyToMessageId: String? = null,
+    val editedAt: Long? = null,
+    val isDeleted: Boolean = false
 )

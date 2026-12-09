@@ -1,4 +1,4 @@
-package com.aven.core.network.supabase
+﻿package com.aven.core.network.supabase
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.exceptions.HttpRequestException
@@ -90,37 +90,57 @@ class SupabaseRoomDataSource @Inject constructor(
 
     fun observeMessages(roomId: String): Flow<List<SupabaseMessage>> = callbackFlow {
         val channel = supabaseClient.channel("room-messages-$roomId")
-        val changes = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+        val inserts = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+            table = "messages"
+            filter("room_id", FilterOperator.EQ, roomId)
+        }
+        val updates = channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
             table = "messages"
             filter("room_id", FilterOperator.EQ, roomId)
         }
         var messages = emptyList<SupabaseMessage>()
-        var collector: Job? = null
+        val jobs = mutableListOf<Job>()
         fun publish(incoming: List<SupabaseMessage>) {
             messages = mergeMessages(messages, incoming)
             trySend(messages)
         }
         try {
-            collector = changes
-                .map { toSupabaseMessage(it.record) }
-                .onEach { publish(listOf(it)) }
-                .launchIn(this)
+            jobs += inserts.map { toSupabaseMessage(it.record) }.onEach { publish(listOf(it)) }.launchIn(this)
+            jobs += updates.map { toSupabaseMessage(it.record) }.onEach { publish(listOf(it)) }.launchIn(this)
             channel.subscribe()
             publish(getMessages(roomId))
-            awaitClose { collector.cancel() }
+            awaitClose { jobs.forEach { it.cancel() } }
         } finally {
-            collector?.cancel()
+            jobs.forEach { it.cancel() }
             channel.unsubscribe()
         }
     }
 
-    suspend fun sendMessage(roomId: String, content: String): SupabaseMessage = dbCall {
+    suspend fun sendMessage(roomId: String, content: String, replyToMessageId: String? = null): SupabaseMessage = dbCall {
         supabaseClient.postgrest.rpc(
             "send_text_message",
             buildJsonObject {
                 put("p_room_id", roomId)
                 put("p_body", content)
+                if (replyToMessageId != null) put("p_reply_to_message_id", replyToMessageId) else put("p_reply_to_message_id", JsonNull)
             }
+        ).decodeSingle<JsonObject>().let(::toSupabaseMessage)
+    }
+
+    suspend fun editMessage(messageId: String, content: String): SupabaseMessage = dbCall {
+        supabaseClient.postgrest.rpc(
+            "edit_message",
+            buildJsonObject {
+                put("p_message_id", messageId)
+                put("p_body", content)
+            }
+        ).decodeSingle<JsonObject>().let(::toSupabaseMessage)
+    }
+
+    suspend fun unsendMessage(messageId: String): SupabaseMessage = dbCall {
+        supabaseClient.postgrest.rpc(
+            "unsend_message",
+            buildJsonObject { put("p_message_id", messageId) }
         ).decodeSingle<JsonObject>().let(::toSupabaseMessage)
     }
 
@@ -177,7 +197,10 @@ class SupabaseRoomDataSource @Inject constructor(
         mediaDurationMs = row.intOrNull("media_duration_ms"),
         viewLimit = row.intOrNull("view_limit") ?: 0,
         myViewCount = row.intOrNull("my_view_count") ?: 0,
-        payloadJson = row["payload"]?.toString()?.takeIf { it != "null" } ?: "{}"
+        payloadJson = row["payload"]?.toString()?.takeIf { it != "null" } ?: "{}",
+        replyToMessageId = row.stringOrNull("reply_to_message_id"),
+        editedAt = row.stringOrNull("edited_at")?.let { Instant.parse(it).toEpochMilli() },
+        deletedAt = row.stringOrNull("deleted_at")?.let { Instant.parse(it).toEpochMilli() }
     )
 
     private fun JsonObject.string(key: String): String =
@@ -206,9 +229,6 @@ class SupabaseRoomDataSource @Inject constructor(
     }
 }
 
-internal fun mergeMessages(
-    current: List<SupabaseMessage>,
-    incoming: List<SupabaseMessage>
-): List<SupabaseMessage> = (current + incoming)
-    .distinctBy { it.id }
-    .sortedBy { it.createdAt }
+
+
+

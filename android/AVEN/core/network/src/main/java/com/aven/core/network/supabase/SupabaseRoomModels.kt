@@ -1,4 +1,4 @@
-package com.aven.core.network.supabase
+﻿package com.aven.core.network.supabase
 
 data class SupabaseRoom(
     val id: String,
@@ -21,5 +21,8 @@ data class SupabaseMessage(
     val mediaDurationMs: Int? = null,
     val viewLimit: Int = 0,
     val myViewCount: Int = 0,
-    val payloadJson: String = "{}"
+    val payloadJson: String = "{}",
+    val replyToMessageId: String? = null,
+    val editedAt: Long? = null,
+    val deletedAt: Long? = null
 )

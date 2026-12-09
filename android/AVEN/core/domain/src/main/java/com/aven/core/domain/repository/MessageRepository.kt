@@ -1,4 +1,4 @@
-package com.aven.core.domain.repository
+﻿package com.aven.core.domain.repository
 
 import com.aven.core.common.result.Resource
 import com.aven.core.model.Message
@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface MessageRepository {
     fun getMessages(roomId: String): Flow<Resource<List<Message>>>
-    suspend fun sendMessage(roomId: String, content: String): Resource<Message>
+    suspend fun sendMessage(roomId: String, content: String, replyToMessageId: String? = null): Resource<Message>
     suspend fun sendMediaMessage(
         roomId: String,
         messageType: String,
@@ -21,4 +21,6 @@ interface MessageRepository {
     ): Resource<Message>
     suspend fun consumeMessageView(messageId: String): Resource<Boolean>
     suspend fun uploadMessageMedia(path: String, bytes: ByteArray, contentType: String): Resource<String>
+    suspend fun editMessage(messageId: String, content: String): Resource<Message>
+    suspend fun unsendMessage(messageId: String): Resource<Message>
 }

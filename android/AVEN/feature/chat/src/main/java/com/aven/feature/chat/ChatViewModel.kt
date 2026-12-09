@@ -1,4 +1,4 @@
-package com.aven.feature.chat
+﻿package com.aven.feature.chat
 
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -49,7 +49,7 @@ class ChatViewModel @Inject constructor(
                     is Resource.Success -> uiState.value.copy(
                         loading = false,
                         error = null,
-                        messages = result.data.sortedByDescending { it.timestamp }.map { it.toUi(currentUserId) }
+                        messages = result.data.sortedByDescending { it.timestamp }.map { it.toUi(currentUserId, result.data) }
                     )
                 }
             }
@@ -82,6 +82,33 @@ class ChatViewModel @Inject constructor(
         uiState.value = uiState.value.copy(selectionHint = null)
     }
 
+    fun startReply(message: ChatMessage) {
+        if (message.isDeleted) return
+        uiState.value = uiState.value.copy(replyingTo = message, editingMessageId = null, error = null)
+    }
+
+    fun startEdit(message: ChatMessage) {
+        if (!message.isMine || message.isDeleted || message.type != MessageType.TEXT) return
+        uiState.value = uiState.value.copy(editingMessageId = message.id, draft = message.text.orEmpty(), replyingTo = null, error = null)
+    }
+
+    fun cancelComposerContext() {
+        uiState.value = uiState.value.copy(replyingTo = null, editingMessageId = null)
+    }
+
+    fun unsendMessage(message: ChatMessage) {
+        if (!message.isMine || message.isDeleted || uiState.value.sending) return
+        uiState.value = uiState.value.copy(sending = true, error = null)
+        viewModelScope.launch {
+            val result = messageRepository.unsendMessage(message.id)
+            uiState.value = when (result) {
+                is Resource.Success -> uiState.value.copy(sending = false, replyingTo = uiState.value.replyingTo?.takeIf { it.id != message.id }, editingMessageId = uiState.value.editingMessageId?.takeIf { it != message.id })
+                is Resource.Error -> uiState.value.copy(sending = false, error = result.error.message)
+                Resource.Loading -> uiState.value.copy(sending = false)
+            }
+        }
+    }
+
     fun sendMessage(
         now: Long = System.currentTimeMillis(),
         readBytes: (Uri) -> ByteArray? = { null },
@@ -93,10 +120,25 @@ class ChatViewModel @Inject constructor(
         if ((text.isBlank() && images.isEmpty()) || state.sending) return
         val roomId = state.roomId
         if (roomId.isNullOrBlank()) {
-            uiState.value = state.copy(error = "Open a room to start chatting.", draft = "", selectedImageUris = emptyList())
+            uiState.value = state.copy(error = "Open a room to start chatting.", draft = "", selectedImageUris = emptyList(), replyingTo = null, editingMessageId = null)
             return
         }
-        uiState.value = state.copy(sending = true, error = null)
+        val editingId = state.editingMessageId
+        if (editingId != null) {
+            if (text.isBlank()) return
+            uiState.value = state.copy(sending = true, error = null)
+            viewModelScope.launch {
+                val result = messageRepository.editMessage(editingId, text)
+                uiState.value = when (result) {
+                    is Resource.Success -> uiState.value.copy(draft = "", sending = false, editingMessageId = null, error = null)
+                    is Resource.Error -> uiState.value.copy(sending = false, error = result.error.message)
+                    Resource.Loading -> uiState.value.copy(sending = false)
+                }
+            }
+            return
+        }
+        val replyToId = state.replyingTo?.id
+        uiState.value = state.copy(sending = true, error = null, draft = "", selectedImageUris = emptyList(), replyingTo = null)
         viewModelScope.launch {
             var failed: String? = null
             for ((index, uri) in images.withIndex()) {
@@ -107,7 +149,7 @@ class ChatViewModel @Inject constructor(
                 }
                 val mime = mimeType(uri)?.takeIf { it.isNotBlank() } ?: "image/jpeg"
                 val ext = mime.substringAfter('/', "jpg").takeIf { it.length in 2..5 } ?: "jpg"
-                val path = "rooms/$roomId/$now-$index-${UUID.randomUUID()}.$ext"
+                val path = "rooms//--."
                 val upload = messageRepository.uploadMessageMedia(path, bytes, mime)
                 if (upload is Resource.Error) {
                     failed = upload.error.message
@@ -130,14 +172,14 @@ class ChatViewModel @Inject constructor(
                 }
             }
             if (failed == null && text.isNotBlank()) {
-                val send = messageRepository.sendMessage(roomId, text)
+                val send = messageRepository.sendMessage(roomId, text, replyToId)
                 if (send is Resource.Error) failed = send.error.message
             }
             val current = uiState.value
             uiState.value = if (failed == null) {
-                current.copy(draft = "", selectedImageUris = emptyList(), selectionHint = null, sending = false, error = null)
+                current.copy(draft = "", selectedImageUris = emptyList(), selectionHint = null, sending = false, error = null, replyingTo = null)
             } else {
-                current.copy(sending = false, error = failed)
+                current.copy(draft = text, selectedImageUris = images, replyingTo = state.replyingTo, sending = false, error = failed)
             }
         }
     }
@@ -162,14 +204,31 @@ class ChatViewModel @Inject constructor(
     }
 }
 
-private fun Message.toUi(currentUserId: String?): ChatMessage = ChatMessage(
-    id = id,
-    text = content.ifBlank { null },
-    imageUri = null,
-    isMine = currentUserId != null && senderId == currentUserId,
-    timestamp = timestamp,
-    mediaUrl = mediaUrl,
-    type = type,
-    viewLimit = viewLimit,
-    myViewCount = myViewCount
-)
+private fun Message.toUi(currentUserId: String?, all: List<Message>): ChatMessage {
+    val reply = replyToMessageId?.let { id -> all.firstOrNull { it.id == id } }
+    return ChatMessage(
+        id = id,
+        text = content.ifBlank { null },
+        imageUri = null,
+        isMine = currentUserId != null && senderId == currentUserId,
+        timestamp = timestamp,
+        senderName = senderName,
+        mediaUrl = mediaUrl,
+        type = type,
+        viewLimit = viewLimit,
+        myViewCount = myViewCount,
+        replyToMessageId = replyToMessageId,
+        replyPreview = reply?.previewText(),
+        replySenderName = reply?.senderName?.takeIf { it.isNotBlank() },
+        editedAt = editedAt,
+        isDeleted = isDeleted
+    )
+}
+
+private fun Message.previewText(): String = when {
+    isDeleted -> "Message unsent"
+    type == MessageType.PHOTO -> "Photo"
+    type == MessageType.VIDEO -> "Video"
+    content.isNotBlank() -> content
+    else -> "Message"
+}
