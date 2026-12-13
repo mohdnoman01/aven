@@ -10,6 +10,7 @@ import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.ProfileSuggestionRepository
 import com.aven.core.domain.usecase.room.CreateRoomUseCase
+import com.aven.core.domain.usecase.room.GetJoinedRoomsUseCase
 import com.aven.core.domain.usecase.room.GetRoomsUseCase
 import com.aven.core.domain.usecase.room.JoinRoomUseCase
 import com.aven.core.model.Interest
@@ -18,10 +19,12 @@ import com.aven.core.model.Room
 import com.aven.core.model.RoomType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 data class CommunityUiState(
     val rooms: List<Room> = emptyList(),
+    val joinedRoomIds: Set<String> = emptySet(),
     val interests: List<Interest> = emptyList(),
     val myInterestIds: Set<String> = emptySet(),
     val suggestions: List<ProfileSuggestion> = emptyList(),
@@ -42,6 +45,7 @@ data class CommunityUiState(
 @HiltViewModel
 class CommunityViewModel @Inject constructor(
     private val getRoomsUseCase: GetRoomsUseCase,
+    private val getJoinedRoomsUseCase: GetJoinedRoomsUseCase,
     private val joinRoomUseCase: JoinRoomUseCase,
     private val createRoomUseCase: CreateRoomUseCase,
     private val interestRepository: InterestRepository,
@@ -54,6 +58,7 @@ class CommunityViewModel @Inject constructor(
 
     private var loadedUserId: String? = null
     private var hasLoaded = false
+    private var joinedRoomsJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -69,6 +74,12 @@ class CommunityViewModel @Inject constructor(
     }
 
     fun load() {
+        joinedRoomsJob?.cancel()
+        joinedRoomsJob = viewModelScope.launch {
+            getJoinedRoomsUseCase().collect { result ->
+                if (result is Resource.Success) uiState = uiState.copy(joinedRoomIds = result.data.map { it.id }.toSet())
+            }
+        }
         viewModelScope.launch {
             getRoomsUseCase().collect { result ->
                 uiState = when (result) {
@@ -123,13 +134,14 @@ class CommunityViewModel @Inject constructor(
         saveInterests(emptySet())
     }
 
-    fun joinRoom(roomId: String, onJoined: () -> Unit) {
+    fun joinRoom(room: Room, onJoined: () -> Unit) {
+        if (room.id in uiState.joinedRoomIds) { onJoined(); return }
         if (uiState.joiningRoomId != null) return
-        uiState = uiState.copy(joiningRoomId = roomId, roomsError = null)
+        uiState = uiState.copy(joiningRoomId = room.id, roomsError = null)
         viewModelScope.launch {
-            when (val result = joinRoomUseCase(roomId)) {
+            when (val result = joinRoomUseCase(room.id)) {
                 is Resource.Success -> {
-                    uiState = uiState.copy(joiningRoomId = null)
+                    uiState = uiState.copy(joiningRoomId = null, joinedRoomIds = uiState.joinedRoomIds + room.id)
                     onJoined()
                 }
                 is Resource.Error -> uiState = uiState.copy(

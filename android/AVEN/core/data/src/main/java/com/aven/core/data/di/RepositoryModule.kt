@@ -1,24 +1,28 @@
-package com.aven.core.data.di
+﻿package com.aven.core.data.di
 
 import com.aven.core.data.repository.AuthRepositoryImpl
 import com.aven.core.data.repository.CommunityRepositoryImpl
 import com.aven.core.data.repository.FeedbackRepositoryImpl
+import com.aven.core.data.repository.FollowRepositoryImpl
 import com.aven.core.data.repository.FriendRepositoryImpl
 import com.aven.core.data.repository.InterestRepositoryImpl
 import com.aven.core.data.repository.MessageRepositoryImpl
 import com.aven.core.data.repository.ProfileRepositoryImpl
 import com.aven.core.data.repository.ProfileSuggestionRepositoryImpl
 import com.aven.core.data.repository.RoomRepositoryImpl
+import com.aven.core.data.repository.SearchRepositoryImpl
 import com.aven.core.data.repository.UserRepositoryImpl
 import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.repository.CommunityRepository
 import com.aven.core.domain.repository.FeedbackRepository
+import com.aven.core.domain.repository.FollowRepository
 import com.aven.core.domain.repository.FriendRepository
 import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.MessageRepository
 import com.aven.core.domain.repository.ProfileRepository
 import com.aven.core.domain.repository.ProfileSuggestionRepository
 import com.aven.core.domain.repository.RoomRepository
+import com.aven.core.domain.repository.SearchRepository
 import com.aven.core.domain.repository.UserRepository
 import dagger.Binds
 import dagger.Module
@@ -80,6 +84,12 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
+    abstract fun bindFollowRepository(
+        impl: FollowRepositoryImpl
+    ): FollowRepository
+
+    @Binds
+    @Singleton
     abstract fun bindProfileSuggestionRepository(
         impl: ProfileSuggestionRepositoryImpl
     ): ProfileSuggestionRepository
@@ -89,4 +99,10 @@ abstract class RepositoryModule {
     abstract fun bindFeedbackRepository(
         impl: FeedbackRepositoryImpl
     ): FeedbackRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSearchRepository(
+        impl: SearchRepositoryImpl
+    ): SearchRepository
 }

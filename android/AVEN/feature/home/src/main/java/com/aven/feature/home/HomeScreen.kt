@@ -56,32 +56,18 @@ import com.aven.core.designsystem.theme.TextSecondary
 import com.aven.core.model.Room
 import com.aven.core.model.RoomType
 
-private data class MomentPreview(val name: String)
-
-private val moments = listOf(
-    MomentPreview("You"),
-    MomentPreview("Riya"),
-    MomentPreview("Arjun"),
-    MomentPreview("Noor"),
-    MomentPreview("Kabir")
-)
-
 private val roomColors = listOf(AvenVioletSoft, MintAccent)
-
-private val audienceOptions = listOf("Public", "Friends", "Close friends")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onOpenCommunity: () -> Unit,
+    onOpenRoom: (String, String) -> Unit,
     onOpenChat: () -> Unit,
     onOpenNotifications: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
-    var showMomentSheet by rememberSaveable { mutableStateOf(false) }
-    var audience by rememberSaveable { mutableStateOf("Friends") }
-    val sheetState = rememberModalBottomSheetState()
 
     AvenGradientBackground {
         Column(
@@ -110,70 +96,18 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(26.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "MOMENTS",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MintAccent,
-                        letterSpacing = 1.2.sp
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Gone in 24 hours · $audience",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AvenLavenderMuted
-                    )
-                }
-                TextButton(onClick = { showMomentSheet = true }) {
-                    Text(text = "Share", color = AvenLavender)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                moments.forEach { moment ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .width(62.dp)
-                            .clickable {
-                                if (moment.name == "You") showMomentSheet = true
-                            }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(62.dp)
-                                .background(
-                                    brush = Brush.linearGradient(
-                                        listOf(AvenVioletSoft, MintAccent)
-                                    ),
-                                    shape = CircleShape
-                                )
-                                .padding(2.dp)
-                                .border(2.dp, AvenViolet, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AvenAvatar(name = moment.name, size = 54.dp)
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = moment.name,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AvenLavenderMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
+            Text(
+                text = "MOMENTS",
+                style = MaterialTheme.typography.labelLarge,
+                color = MintAccent,
+                letterSpacing = 1.2.sp
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Moments are coming soon. When they arrive, shared photos will disappear in 24 hours.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = AvenLavenderMuted
+            )
 
             Spacer(Modifier.height(32.dp))
             Text(
@@ -204,7 +138,7 @@ fun HomeScreen(
                     RoomCard(
                         room = room,
                         color = roomColors[index % roomColors.size],
-                        onOpen = onOpenCommunity
+                        onOpen = { onOpenRoom(room.id, room.displayTitle()) }
                     )
                     Spacer(Modifier.height(10.dp))
                 }
@@ -243,61 +177,6 @@ fun HomeScreen(
         }
     }
 
-    if (showMomentSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showMomentSheet = false },
-            sheetState = sheetState
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
-                Text(
-                    text = "Share a moment",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = AvenLavender
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "Pick who gets to see it.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-                Spacer(Modifier.height(16.dp))
-                audienceOptions.forEach { option ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { audience = option }
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = audience == option,
-                            onClick = { audience = option }
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = option,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = AvenLavender
-                            )
-                            Text(
-                                text = when (option) {
-                                    "Public" -> "Anyone on AVEN"
-                                    "Friends" -> "People you added"
-                                    else -> "Only people you pick"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AvenLavenderMuted
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(20.dp))
-                AvenButton(text = "Done", onClick = { showMomentSheet = false })
-                Spacer(Modifier.height(16.dp))
-            }
-        }
-    }
 }
 
 @Composable
@@ -306,6 +185,7 @@ private fun RoomCard(
     color: Color,
     onOpen: () -> Unit
 ) {
+    val direct = room.isDirect
     AvenGlassSurface(modifier = Modifier.fillMaxWidth(), onClick = onOpen) {
         Row(
             modifier = Modifier
@@ -320,7 +200,7 @@ private fun RoomCard(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = room.name.firstOrNull()?.uppercase().orEmpty(),
+                    text = room.displayTitle().firstOrNull()?.uppercase().orEmpty(),
                     style = MaterialTheme.typography.titleLarge,
                     color = AvenLavender
                 )
@@ -328,20 +208,20 @@ private fun RoomCard(
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "JOINED · ${if (room.type == RoomType.VOICE) "VOICE" else "TEXT"}",
+                    text = if (direct) "DIRECT MESSAGE" else "JOINED • ${if (room.type == RoomType.VOICE) "VOICE" else "TEXT"}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MintAccent,
                     letterSpacing = 1.sp
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = room.name,
+                    text = room.displayTitle(),
                     style = MaterialTheme.typography.titleLarge,
                     color = AvenLavender
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Open the room you already joined.",
+                    text = if (direct) "Open your conversation." else "Open the room you already joined.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     maxLines = 2,
@@ -351,3 +231,5 @@ private fun RoomCard(
         }
     }
 }
+
+private fun Room.displayTitle(): String = name.ifBlank { if (isDirect) "Direct message" else "Room" }

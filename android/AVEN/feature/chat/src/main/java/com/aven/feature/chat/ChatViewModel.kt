@@ -44,7 +44,7 @@ class ChatViewModel @Inject constructor(
         observeJob = viewModelScope.launch {
             messageRepository.getMessages(roomId).collect { result ->
                 uiState.value = when (result) {
-                    is Resource.Loading -> uiState.value.copy(loading = true, error = null)
+                    is Resource.Loading -> uiState.value.copy(loading = true)
                     is Resource.Error -> uiState.value.copy(loading = false, error = result.error.message)
                     is Resource.Success -> uiState.value.copy(
                         loading = false,
@@ -175,11 +175,10 @@ class ChatViewModel @Inject constructor(
                 val send = messageRepository.sendMessage(roomId, text, replyToId)
                 if (send is Resource.Error) failed = send.error.message
             }
-            val current = uiState.value
             uiState.value = if (failed == null) {
-                current.copy(draft = "", selectedImageUris = emptyList(), selectionHint = null, sending = false, error = null, replyingTo = null)
+                uiState.value.copy(draft = "", selectedImageUris = emptyList(), selectionHint = null, sending = false, error = null, replyingTo = null)
             } else {
-                current.copy(draft = text, selectedImageUris = images, replyingTo = state.replyingTo, sending = false, error = failed)
+                uiState.value.copy(draft = text, selectedImageUris = images, replyingTo = state.replyingTo, sending = false, error = failed)
             }
         }
     }

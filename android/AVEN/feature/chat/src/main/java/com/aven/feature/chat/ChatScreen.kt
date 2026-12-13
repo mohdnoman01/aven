@@ -100,7 +100,7 @@ fun ChatScreen(
     if (roomId.isNullOrBlank()) {
         ChatHomeScreen(onOpenCommunity = onOpenCommunity, onOpenFriends = onOpenFriends, onOpenChat = onOpenChat)
     } else {
-        ChatThreadScreen(roomId = roomId, roomName = roomName, currentUserId = currentUserId)
+        ChatThreadScreen(roomId = roomId, roomName = roomName, currentUserId = currentUserId, onBack = onBack)
     }
 }
 
@@ -112,10 +112,6 @@ private fun ChatHomeScreen(
     viewModel: JoinedRoomsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState
-    LaunchedEffect(state.rooms) {
-        val general = state.rooms.firstOrNull { it.name.equals("General", ignoreCase = true) && it.communityId != "dm" }
-        if (general != null) onOpenChat(general.id, general.name)
-    }
     AvenGradientBackground {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
             AvenScreenHeader(title = "Chats", subtitle = "Rooms you joined.")
@@ -123,13 +119,14 @@ private fun ChatHomeScreen(
             when {
                 state.loading -> AvenStatePanel(title = "Loading", message = "Getting your rooms...")
                 state.error != null -> AvenStatePanel(title = "Could not load rooms", message = state.error.orEmpty(), primaryLabel = "Try again", onPrimary = viewModel::load)
-                state.rooms.isEmpty() -> AvenStatePanel(title = "No rooms yet", message = "Join General from Community, then come back.", primaryLabel = "Open Community", onPrimary = onOpenCommunity)
+                state.rooms.isEmpty() -> AvenStatePanel(title = "No chats yet", message = "Find friends to start a direct message, or join a room from Community.", primaryLabel = "Open Community", onPrimary = onOpenCommunity)
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                     items(state.rooms, key = { it.id }) { room ->
                         Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AvenSurface).border(1.dp, AvenBorder, RoundedCornerShape(16.dp)).clickable { onOpenChat(room.id, room.name) }.padding(horizontal = 16.dp, vertical = 14.dp)) {
                             Column {
-                                Text(room.name, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
-                                Text(if (room.communityId == "dm") "Direct message" else "Room", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                                val direct = room.isDirect || room.communityId == "dm"
+                                Text(room.name.ifBlank { if (direct) "Direct message" else "Room" }, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
+                                Text(if (direct) "Direct message" else "Room", color = TextMuted, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -141,7 +138,7 @@ private fun ChatHomeScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUserId: String? = null, viewModel: ChatViewModel = hiltViewModel()) {
+fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUserId: String? = null, onBack: () -> Unit = {}, viewModel: ChatViewModel = hiltViewModel()) {
     val state by viewModel.uiState
     val context = LocalContext.current
     val listState = rememberLazyListState()
@@ -170,7 +167,7 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            AvenScreenHeader(title = state.roomName, subtitle = "Keep it real.")
+            AvenScreenHeader(title = state.roomName, subtitle = "Keep it real.", onBack = onBack)
             if (state.error != null) {
                 Text(state.error.orEmpty(), color = AvenVioletSoft, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
             }

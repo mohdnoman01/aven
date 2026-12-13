@@ -1,10 +1,12 @@
 package com.aven.feature.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,7 +19,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -41,10 +46,13 @@ fun SettingsScreen(
     onLogout: () -> Unit,
     appVersion: String = "1.0.0-beta.1",
     viewModel: ProfileViewModel = hiltViewModel(),
-    feedbackViewModel: FeedbackViewModel = hiltViewModel()
+    feedbackViewModel: FeedbackViewModel = hiltViewModel(),
+    updateViewModel: UpdateViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
     val feedback = feedbackViewModel.uiState
+    val update = updateViewModel.uiState
+    val context = LocalContext.current
     var username by rememberSaveable { mutableStateOf("") }
     var bio by rememberSaveable { mutableStateOf("") }
 
@@ -189,9 +197,22 @@ fun SettingsScreen(
             AvenSectionHeader(title = "Privacy")
             Spacer(Modifier.height(10.dp))
             AvenGlassSurface {
-                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                    AvenInfoRow(label = "Who can see you", value = "Friends")
-                    AvenInfoRow(label = "Data controls", value = "Manage")
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Private account", style = MaterialTheme.typography.bodyLarge, color = AvenLavenderMuted)
+                            Text(
+                                if (state.user?.isPrivate == true) "New followers need your approval."
+                                else "Anyone can follow you instantly.",
+                                style = MaterialTheme.typography.bodySmall, color = TextSecondary
+                            )
+                        }
+                        Switch(
+                            checked = state.user?.isPrivate == true,
+                            onCheckedChange = { viewModel.setPrivate(it) },
+                            enabled = !state.isSaving && state.user != null
+                        )
+                    }
                 }
             }
 
@@ -204,6 +225,21 @@ fun SettingsScreen(
                     AvenInfoRow(label = "Version", value = appVersion)
                     AvenInfoRow(label = "Platform", value = "Android")
                 }
+            }
+            Spacer(Modifier.height(12.dp))
+            AvenButton(
+                text = if (update.isChecking) "Checking..." else "Check for updates",
+                onClick = { updateViewModel.check(appVersion) }
+            )
+            update.message?.let { message ->
+                Spacer(Modifier.height(8.dp))
+                Text(message, style = MaterialTheme.typography.bodyMedium, color = if (update.isNewer) MintAccent else TextSecondary)
+            }
+            if (update.isNewer && !update.releaseUrl.isNullOrBlank()) {
+                Spacer(Modifier.height(12.dp))
+                AvenButton(text = "Download update", onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
+                })
             }
 
             Spacer(Modifier.height(20.dp))

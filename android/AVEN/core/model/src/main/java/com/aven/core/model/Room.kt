@@ -9,5 +9,6 @@ data class Room(
     val communityId: String,
     val name: String,
     val type: RoomType = RoomType.TEXT,
+    val isDirect: Boolean = false,
     val activeUserCount: Int = 0
 )

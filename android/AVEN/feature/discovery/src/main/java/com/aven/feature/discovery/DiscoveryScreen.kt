@@ -8,97 +8,121 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.aven.core.designsystem.components.AvenAvatar
 import com.aven.core.designsystem.components.AvenButton
+import com.aven.core.designsystem.components.AvenGlassSurface
 import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenScreenHeader
-import com.aven.core.designsystem.components.AvenSectionHeader
-import com.aven.core.designsystem.components.AvenTag
+import com.aven.core.designsystem.components.AvenStatePanel
 import com.aven.core.designsystem.components.AvenTextField
+import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenLavenderMuted
+import com.aven.core.designsystem.theme.MintAccent
 import com.aven.core.designsystem.theme.TextSecondary
-
-private val interests = listOf("Music", "Gaming", "Books", "Fitness", "Art", "Tech")
 
 @Composable
 fun DiscoveryScreen(
-    onOpenCommunity: () -> Unit
+    onOpenRoom: (String, String) -> Unit = { _, _ -> },
+    viewModel: DiscoveryViewModel = hiltViewModel()
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val term = query.trim()
-    val matches = interests.filter { it.contains(term, ignoreCase = true) }
+    val state = viewModel.uiState
+    val hasQuery = state.query.trim().length >= 2
+    val empty = hasQuery && !state.isLoading && state.error == null && state.result.users.isEmpty() && state.result.communities.isEmpty() && state.result.rooms.isEmpty()
 
     AvenGradientBackground {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 24.dp)
         ) {
             AvenScreenHeader(
-                title = "Discovery",
-                subtitle = "Find rooms by what you care about."
+                title = "Search",
+                subtitle = "Find people, communities and rooms."
             )
-
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(18.dp))
             AvenTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = "Search AVEN",
-                placeholder = "Interests and rooms",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+                value = state.query,
+                onValueChange = viewModel::onQueryChange,
+                label = "Search",
+                placeholder = "Search by name"
             )
-
-            Spacer(Modifier.height(24.dp))
-            AvenSectionHeader(title = "Interests")
-            Spacer(Modifier.height(12.dp))
-            if (matches.isEmpty()) {
-                Text(
-                    text = "Nothing here yet. Try another word.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    matches.chunked(3).forEach { row ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            row.forEach { interest ->
-                                AvenTag(
-                                    text = interest,
-                                    selected = query.equals(interest, ignoreCase = true),
-                                    onClick = { query = interest }
-                                )
+            state.error?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(it, color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+            }
+            state.notice?.let {
+                Spacer(Modifier.height(10.dp))
+                Text(it, color = MintAccent, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(16.dp))
+            when {
+                !hasQuery -> AvenStatePanel(title = "Start searching", message = "Type at least 2 characters to find people, communities, and rooms.")
+                state.isLoading -> AvenStatePanel(title = "Searching", message = "Looking around AVEN.")
+                empty -> AvenStatePanel(title = "Nothing found", message = "Try a different name.")
+                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (state.result.users.isNotEmpty()) {
+                        item { SectionLabel("People") }
+                        items(state.result.users, key = { "u-${it.id}" }) { user ->
+                            AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+                                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    AvenAvatar(name = user.username, size = 44.dp, avatarUrl = user.avatarUrl)
+                                    Spacer(Modifier.padding(horizontal = 8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(user.username, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
+                                        user.bio?.takeIf { it.isNotBlank() }?.let { Text(it, color = AvenLavenderMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+                                    }
+                                    val following = user.id in state.followingIds
+                                    TextButton(onClick = { viewModel.toggleFollow(user.id) }) {
+                                        Text(if (following) "Following" else "Follow", color = MintAccent)
+                                    }
+                                }
                             }
                         }
                     }
+                    if (state.result.communities.isNotEmpty()) {
+                        item { SectionLabel("Communities") }
+                        items(state.result.communities, key = { "c-${it.id}" }) { community ->
+                            AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+                                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(community.name, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
+                                        if (community.description.isNotBlank()) Text(community.description, color = TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                    }
+                                    TextButton(onClick = { viewModel.joinCommunity(community.id) }) { Text("Join", color = MintAccent) }
+                                }
+                            }
+                        }
+                    }
+                    if (state.result.rooms.isNotEmpty()) {
+                        item { SectionLabel("Rooms") }
+                        items(state.result.rooms, key = { "r-${it.id}" }) { room ->
+                            AvenGlassSurface(modifier = Modifier.fillMaxWidth(), onClick = { onOpenRoom(room.id, room.name) }) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text(room.name, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
+                                    Text(if (room.type.name == "VOICE") "Voice room" else "Text room", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                    item { Spacer(Modifier.height(12.dp)) }
                 }
             }
-
-            Spacer(Modifier.height(18.dp))
-            AvenButton(text = "Open rooms", onClick = onOpenCommunity)
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = "Start with one room. Leave when it stops feeling good.",
-                style = MaterialTheme.typography.bodySmall,
-                color = AvenLavenderMuted
-            )
-            Spacer(Modifier.height(12.dp))
         }
     }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text.uppercase(), style = MaterialTheme.typography.labelLarge, color = MintAccent)
 }

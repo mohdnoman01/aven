@@ -1,4 +1,4 @@
-﻿package com.aven.core.network.supabase
+package com.aven.core.network.supabase
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.exceptions.HttpRequestException
@@ -41,18 +41,35 @@ class SupabaseRoomDataSource @Inject constructor(
                     id = row.string("id"),
                     communityId = row.string("community_id"),
                     name = row.string("name"),
-                    type = row.string("room_type")
+                    type = row.string("room_type"),
+                    isDirect = row.booleanOrFalse("is_direct"),
+                    dmKey = row.stringOrNull("dm_key")
                 )
             }
     }
 
     suspend fun getJoinedRooms(): List<SupabaseRoom> = dbCall {
+        val me = currentUserId()
         val joinedIds = supabaseClient.postgrest["room_members"]
-            .select { filter { eq("user_id", currentUserId()) } }
+            .select { filter { eq("user_id", me) } }
             .decodeList<JsonObject>()
             .map { it.string("room_id") }
             .toSet()
-        getRooms().filter { it.id in joinedIds }
+        val rooms = getRooms().filter { it.id in joinedIds }
+        val dmRooms = rooms.filter { it.isDirect }
+        val otherIds = dmRooms.mapNotNull { room ->
+            room.dmKey?.split(':')?.firstOrNull { it.isNotBlank() && it != me }
+        }.toSet()
+        val profiles = if (otherIds.isEmpty()) emptyMap() else supabaseClient.postgrest["profiles"]
+            .select { filter { isIn("id", otherIds.toList()) } }
+            .decodeList<JsonObject>()
+            .associate { it.string("id") to it.string("username") }
+        rooms.map { room ->
+            if (!room.isDirect) return@map room
+            val otherId = room.dmKey?.split(':')?.firstOrNull { it.isNotBlank() && it != me }
+            val name = otherId?.let { profiles[it] }?.takeIf { it.isNotBlank() } ?: room.name
+            room.copy(name = name)
+        }
     }
 
     suspend fun joinRoom(roomId: String) = dbCall {
@@ -211,6 +228,9 @@ class SupabaseRoomDataSource @Inject constructor(
 
     private fun JsonObject.intOrNull(key: String): Int? =
         this[key]?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull?.toIntOrNull()
+
+    private fun JsonObject.booleanOrFalse(key: String): Boolean =
+        this[key]?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false
 
     private suspend fun <T> dbCall(block: suspend () -> T): T = try {
         block()

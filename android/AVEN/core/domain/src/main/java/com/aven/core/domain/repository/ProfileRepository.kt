@@ -7,4 +7,6 @@ interface ProfileRepository {
     suspend fun getProfile(): Resource<User>
     suspend fun updateUsername(username: String): Resource<Unit>
     suspend fun updateBio(bio: String): Resource<Unit>
+    suspend fun updatePrivacy(isPrivate: Boolean): Resource<Unit>
+    suspend fun uploadAvatar(bytes: ByteArray): Resource<Unit>
 }

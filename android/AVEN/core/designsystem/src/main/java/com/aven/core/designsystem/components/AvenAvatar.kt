@@ -2,6 +2,7 @@ package com.aven.core.designsystem.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
@@ -12,7 +13,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenViolet
 import com.aven.core.designsystem.theme.AvenVioletSoft
@@ -22,7 +25,8 @@ import com.aven.core.designsystem.theme.Dimens
 fun AvenAvatar(
     name: String,
     modifier: Modifier = Modifier,
-    size: Dp = Dimens.avatarMedium
+    size: Dp = Dimens.avatarMedium,
+    avatarUrl: String? = null
 ) {
     val initial = name.firstOrNull()?.uppercase() ?: "A"
     Box(
@@ -32,6 +36,15 @@ fun AvenAvatar(
             .background(Brush.linearGradient(listOf(AvenVioletSoft, AvenViolet))),
         contentAlignment = Alignment.Center
     ) {
+        if (!avatarUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = avatarUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            return@Box
+        }
         Text(
             text = initial,
             color = AvenLavender,

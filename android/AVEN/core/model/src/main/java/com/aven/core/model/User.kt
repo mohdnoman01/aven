@@ -6,5 +6,6 @@ data class User(
     val email: String,
     val bio: String? = null,
     val avatarUrl: String? = null,
+    val isPrivate: Boolean = false,
     val isOnline: Boolean = false
 )

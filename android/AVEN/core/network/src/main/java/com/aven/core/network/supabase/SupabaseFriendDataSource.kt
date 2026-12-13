@@ -20,6 +20,7 @@ data class SupabaseFriend(
     val id: String,
     val username: String,
     val bio: String?,
+    val avatarUrl: String? = null,
     val friendshipId: String? = null,
     val status: String? = null,
     val incoming: Boolean = false
@@ -129,7 +130,8 @@ class SupabaseFriendDataSource @Inject constructor(
     private fun toSearchFriend(row: JsonObject): SupabaseFriend = SupabaseFriend(
         id = row.string("id"),
         username = row.string("username"),
-        bio = row.stringOrNull("bio")
+        bio = row.stringOrNull("bio"),
+        avatarUrl = row.stringOrNull("avatar_url")
     )
 
     private fun toFriend(
@@ -143,6 +145,7 @@ class SupabaseFriendDataSource @Inject constructor(
             id = otherId,
             username = profile?.stringOrNull("username") ?: "unknown",
             bio = profile?.stringOrNull("bio"),
+            avatarUrl = profile?.stringOrNull("avatar_url"),
             friendshipId = row.string("id"),
             status = row.string("status"),
             incoming = row.string("friend_id") == me

@@ -4,7 +4,9 @@ data class SupabaseRoom(
     val id: String,
     val communityId: String,
     val name: String,
-    val type: String
+    val type: String,
+    val isDirect: Boolean = false,
+    val dmKey: String? = null
 )
 
 data class SupabaseMessage(

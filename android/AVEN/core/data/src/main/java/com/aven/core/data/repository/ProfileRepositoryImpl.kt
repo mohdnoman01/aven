@@ -5,11 +5,13 @@ import com.aven.core.data.error.toAppError
 import com.aven.core.domain.repository.ProfileRepository
 import com.aven.core.model.User
 import com.aven.core.network.supabase.SupabaseProfileDataSource
+import com.aven.core.network.supabase.SupabaseStorageDataSource
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 
 class ProfileRepositoryImpl @Inject constructor(
-    private val dataSource: SupabaseProfileDataSource
+    private val dataSource: SupabaseProfileDataSource,
+    private val storageDataSource: SupabaseStorageDataSource
 ) : ProfileRepository {
 
     override suspend fun getProfile(): Resource<User> = call {
@@ -18,7 +20,9 @@ class ProfileRepositoryImpl @Inject constructor(
             id = profile.id,
             username = profile.username,
             email = profile.email.orEmpty(),
-            bio = profile.bio
+            bio = profile.bio,
+            avatarUrl = profile.avatarUrl,
+            isPrivate = profile.isPrivate
         )
     }
 
@@ -28,6 +32,15 @@ class ProfileRepositoryImpl @Inject constructor(
 
     override suspend fun updateBio(bio: String): Resource<Unit> = call {
         dataSource.updateBio(bio)
+    }
+
+    override suspend fun updatePrivacy(isPrivate: Boolean): Resource<Unit> = call {
+        dataSource.updatePrivacy(isPrivate)
+    }
+
+    override suspend fun uploadAvatar(bytes: ByteArray): Resource<Unit> = call {
+        val url = storageDataSource.uploadAvatar(bytes)
+        dataSource.updateAvatarUrl(url)
     }
 
     private suspend fun <T> call(block: suspend () -> T): Resource<T> = try {
