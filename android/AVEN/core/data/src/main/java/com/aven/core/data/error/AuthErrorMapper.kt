@@ -11,7 +11,16 @@ fun Throwable.toAppError(): AppError = when (this) {
     is SupabaseAuthException -> AppError.AuthError(
         authMessage(listOfNotNull(serverMessage, message).joinToString(" "))
     )
-    else -> AppError.UnknownError(message ?: "An unexpected error occurred.")
+    else -> AppError.UnknownError(safeUnknownMessage(message))
+}
+
+// Raw exception messages can contain request headers/tokens - never show them.
+private fun safeUnknownMessage(raw: String?): String {
+    val message = raw?.trim().orEmpty()
+    if (message.isEmpty() || message.length > 200 ||
+        "bearer" in message.lowercase() || "authorization" in message.lowercase() || "headers:" in message.lowercase()
+    ) return "An unexpected error occurred."
+    return message
 }
 
 private fun authMessage(raw: String?): String {
