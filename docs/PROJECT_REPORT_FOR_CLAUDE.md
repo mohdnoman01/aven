@@ -2,8 +2,16 @@
 
 Date: 2026-12-14
 Repo: `mohdnoman01/aven` (local checkout)
-Branch: `aven/chat-media-ui` (last commits: `5cf0a02` fix(chat) open general room + swipe reply, `dc0b9e2` reply/edit/unsend)
-Status: **Large uncommitted working tree (~53 status entries). Nothing from the F1–F11 work below is committed yet.** Owner must review, commit, and push manually.
+Branch: `feat/social-follows-avatars-search` (branched from `aven/chat-media-ui` @ `5cf0a02`)
+Status: **Committed locally, not yet pushed.** Owner runs `git push -u origin feat/social-follows-avatars-search` after review. Commits:
+- `9b0b1a9` chore(db): record follows and avatars/stories migrations
+- `8b3aac0` fix(security): sanitize storage and unknown error messages
+- `7cab806` feat(social): follows, search, avatars, notifications, update check (45 files)
+- `d3698a1` docs: add project report for Claude review (this file; scrubbed of local path/project-ref/test-username)
+
+Secret scan before committing (changed+untracked files, excluding `opencode.json`): **no JWT or email hits.** Remaining hits are benign: `service_role` grant lines in migrations (role name, not a key), `Bearer` in the sanitizer code/comments, and the public GitHub repo path in `UpdateViewModel.kt` (needed for the update check). Storage upload path verified in code: `from("avatars")` bucket + object path `{uid}/avatar.jpg`, so the pending `split_part` migration below is the correct fix for the hosted `storage.foldername()` behaviour.
+
+Intentionally **not committed** (worktree leftovers): `backend/supabase/migrations/20261211010300_fix_storage_folder_policies.sql` (awaiting owner `db push --remote`), `docs/SOCIAL_PLAN.md`, `docs/DEVICE_QA_2026-12-11.md`, `opencode.json` (personal, never commit).
 
 ## 1. What AVEN is
 
@@ -69,7 +77,7 @@ supabase --workdir backend db push --remote
 - `20261211010200_avatars_and_stories.sql` — buckets + own-folder storage policies (using `storage.foldername(name)[1]`), `stories` (audience public/friends, 24h expiry), `story_views`, RLS incl. follower-based story reads.
 
 **Pending (created locally, NOT yet applied remotely):**
-- `20261211010300_fix_storage_folder_policies.sql` — replaces avatar/story-media write policies with `split_part(name,'/',1) = auth.uid()::text`. **Owner action required:** `supabase --workdir backend db push --remote`.
+- `20261211010300_fix_storage_folder_policies.sql` — replaces avatar/story-media write policies with `split_part(name,'/',1) = auth.uid()::text`. **Owner action required:** `supabase --workdir backend db push --remote`, then commit the file. Code path confirmed: bucket `avatars` via `from("avatars")`, object name `{uid}/avatar.jpg` — so `split_part(name,'/',1)` is the owner uid. Until applied, avatar uploads fail safely (generic error, no token leak).
 
 ## 6. Feature status F1–F12 (evidence-based)
 
