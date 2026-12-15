@@ -15,7 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import androidx.compose.foundation.Image
+import coil.compose.rememberAsyncImagePainter
 import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenViolet
 import com.aven.core.designsystem.theme.AvenVioletSoft
@@ -29,6 +30,7 @@ fun AvenAvatar(
     avatarUrl: String? = null
 ) {
     val initial = name.firstOrNull()?.uppercase() ?: "A"
+    val painter = rememberAsyncImagePainter(model = avatarUrl)
     Box(
         modifier = modifier
             .size(size)
@@ -37,8 +39,8 @@ fun AvenAvatar(
         contentAlignment = Alignment.Center
     ) {
         if (!avatarUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = avatarUrl,
+            Image(
+                painter = painter,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
