@@ -51,6 +51,7 @@ import com.aven.feature.discovery.DiscoveryScreen
 import com.aven.feature.home.HomeScreen
 import com.aven.feature.onboarding.WelcomeScreen
 import com.aven.feature.profile.ProfileScreen
+import com.aven.feature.profile.PublicProfileScreen
 import com.aven.feature.profile.ProfileViewModel
 import com.aven.feature.settings.NotificationsScreen
 import com.aven.feature.settings.SettingsScreen
@@ -247,6 +248,11 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                             navController.navigate(
                                 NavigationDestination.ChatRoom.createRoute(roomId, roomName)
                             )
+                        },
+                        onOpenPublicProfile = { userId ->
+                            navController.navigate(
+                                NavigationDestination.PublicProfile.createRoute(userId)
+                            )
                         }
                     )
                 }
@@ -279,6 +285,28 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                 }
                 composable(NavigationDestination.FindFriends.route) {
                     FriendsScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenChat = { roomId, roomName ->
+                            navController.navigate(
+                                NavigationDestination.ChatRoom.createRoute(roomId, roomName)
+                            )
+                        },
+                        onOpenPublicProfile = { userId ->
+                            navController.navigate(
+                                NavigationDestination.PublicProfile.createRoute(userId)
+                            )
+                        }
+                    )
+                }
+                composable(
+                    route = NavigationDestination.PublicProfile.route,
+                    arguments = listOf(
+                        navArgument(NavigationDestination.PublicProfile.ARG_USER_ID) {
+                            type = NavType.StringType
+                        }
+                    )
+                ) {
+                    PublicProfileScreen(
                         onBack = { navController.popBackStack() },
                         onOpenChat = { roomId, roomName ->
                             navController.navigate(

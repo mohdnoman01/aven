@@ -28,6 +28,10 @@ sealed class NavigationDestination(val route: String) {
             "chat-room/$roomId?name=${Uri.encode(name)}"
     }
     data object Profile : NavigationDestination("profile")
+    data object PublicProfile : NavigationDestination("public-profile/{userId}") {
+        const val ARG_USER_ID = "userId"
+        fun createRoute(userId: String): String = "public-profile/$userId"
+    }
     data object Settings : NavigationDestination("settings")
     data object Notifications : NavigationDestination("notifications")
 }

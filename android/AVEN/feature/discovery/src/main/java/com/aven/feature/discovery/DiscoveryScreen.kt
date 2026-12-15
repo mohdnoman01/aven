@@ -34,6 +34,7 @@ import com.aven.core.designsystem.theme.TextSecondary
 @Composable
 fun DiscoveryScreen(
     onOpenRoom: (String, String) -> Unit = { _, _ -> },
+    onOpenPublicProfile: (String) -> Unit = {},
     viewModel: DiscoveryViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
@@ -74,7 +75,7 @@ fun DiscoveryScreen(
                     if (state.result.users.isNotEmpty()) {
                         item { SectionLabel("People") }
                         items(state.result.users, key = { "u-${it.id}" }) { user ->
-                            AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+                            AvenGlassSurface(modifier = Modifier.fillMaxWidth(), onClick = { onOpenPublicProfile(user.id) }) {
                                 Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                     AvenAvatar(name = user.username, size = 44.dp, avatarUrl = user.avatarUrl)
                                     Spacer(Modifier.padding(horizontal = 8.dp))

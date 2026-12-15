@@ -36,6 +36,7 @@ import com.aven.core.model.Friend
 fun FriendsScreen(
     onBack: () -> Unit,
     onOpenChat: (String, String) -> Unit,
+    onOpenPublicProfile: (String) -> Unit = {},
     viewModel: FriendsViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
@@ -118,7 +119,7 @@ fun FriendsScreen(
                 )
             } else {
                 state.friends.forEach { friend ->
-                    AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+                    AvenGlassSurface(modifier = Modifier.fillMaxWidth(), onClick = { onOpenPublicProfile(friend.user.id) }) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -166,7 +167,7 @@ fun FriendsScreen(
                 )
                 else -> state.results.forEach { friend ->
                     val label = relationshipLabel(friend, state)
-                    AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+                    AvenGlassSurface(modifier = Modifier.fillMaxWidth(), onClick = { onOpenPublicProfile(friend.user.id) }) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically

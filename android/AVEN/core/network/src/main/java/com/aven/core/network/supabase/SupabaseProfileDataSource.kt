@@ -5,12 +5,14 @@ import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.rpc
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
@@ -21,6 +23,21 @@ data class SupabaseProfile(
     val bio: String?,
     val avatarUrl: String? = null,
     val isPrivate: Boolean = false
+)
+
+data class SupabasePublicProfile(
+    val id: String,
+    val username: String,
+    val displayName: String,
+    val avatarUrl: String?,
+    val bio: String?,
+    val interests: List<String>,
+    val friendshipState: String,
+    val followState: String,
+    val mutualFriendsCount: Int,
+    val mutualFriendsSample: List<String>,
+    val isPrivate: Boolean,
+    val friendshipId: String?
 )
 
 class SupabaseProfileDataSource @Inject constructor(
@@ -44,6 +61,27 @@ class SupabaseProfileDataSource @Inject constructor(
             bio = row.stringOrNull("bio"),
             avatarUrl = row.stringOrNull("avatar_url"),
             isPrivate = row["is_private"]?.jsonPrimitive?.content?.toBoolean() ?: false
+        )
+    }
+
+    suspend fun getPublicProfile(userId: String): SupabasePublicProfile? = dbCall {
+        val row = supabaseClient.postgrest.rpc(
+            function = "get_public_profile",
+            parameters = buildJsonObject { put("p_user", userId) }
+        ).decodeList<JsonObject>().firstOrNull() ?: return@dbCall null
+        SupabasePublicProfile(
+            id = row.string("id"),
+            username = row.string("username"),
+            displayName = row.stringOrNull("display_name") ?: row.string("username"),
+            avatarUrl = row.stringOrNull("avatar_url"),
+            bio = row.stringOrNull("bio"),
+            interests = row.stringList("interests"),
+            friendshipState = row.stringOrNull("friendship_state") ?: "none",
+            followState = row.stringOrNull("follow_state") ?: "none",
+            mutualFriendsCount = row["mutual_friends_count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+            mutualFriendsSample = row.stringList("mutual_friends_sample"),
+            isPrivate = row["is_private"]?.jsonPrimitive?.content?.toBoolean() ?: false,
+            friendshipId = row.stringOrNull("friendship_id")
         )
     }
 
@@ -95,6 +133,11 @@ class SupabaseProfileDataSource @Inject constructor(
 
     private fun JsonObject.stringOrNull(key: String): String? =
         this[key]?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
+
+    private fun JsonObject.stringList(key: String): List<String> =
+        (this[key] as? kotlinx.serialization.json.JsonArray)
+            ?.mapNotNull { it.jsonPrimitive.contentOrNull }
+            ?: emptyList()
 
     private suspend fun <T> dbCall(block: suspend () -> T): T = try {
         block()

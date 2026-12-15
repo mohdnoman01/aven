@@ -43,6 +43,25 @@ class ProfileRepositoryImpl @Inject constructor(
         dataSource.updateAvatarUrl(url)
     }
 
+    override suspend fun getPublicProfile(userId: String): Resource<com.aven.core.model.PublicProfile?> = call {
+        dataSource.getPublicProfile(userId)?.let { row ->
+            com.aven.core.model.PublicProfile(
+                id = row.id,
+                username = row.username,
+                displayName = row.displayName,
+                avatarUrl = row.avatarUrl,
+                bio = row.bio,
+                interests = row.interests,
+                friendshipState = row.friendshipState,
+                followState = row.followState,
+                mutualFriendsCount = row.mutualFriendsCount,
+                mutualFriendsSample = row.mutualFriendsSample,
+                isPrivate = row.isPrivate,
+                friendshipId = row.friendshipId
+            )
+        }
+    }
+
     private suspend fun <T> call(block: suspend () -> T): Resource<T> = try {
         Resource.Success(block())
     } catch (e: CancellationException) {
