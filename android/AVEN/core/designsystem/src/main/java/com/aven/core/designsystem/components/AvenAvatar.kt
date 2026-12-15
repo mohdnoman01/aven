@@ -43,13 +43,13 @@ fun AvenAvatar(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-            return@Box
+        } else {
+            Text(
+                text = initial,
+                color = AvenLavender,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * 0.38f).sp
+            )
         }
-        Text(
-            text = initial,
-            color = AvenLavender,
-            fontWeight = FontWeight.Bold,
-            fontSize = (size.value * 0.38f).sp
-        )
     }
 }
