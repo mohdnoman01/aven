@@ -10,6 +10,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,7 +48,8 @@ fun SettingsScreen(
     appVersion: String = "1.0.0-beta.1",
     viewModel: ProfileViewModel = hiltViewModel(),
     feedbackViewModel: FeedbackViewModel = hiltViewModel(),
-    updateViewModel: UpdateViewModel = hiltViewModel()
+    updateViewModel: UpdateViewModel = hiltViewModel(),
+    deleteViewModel: DeleteAccountViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
     val feedback = feedbackViewModel.uiState
@@ -55,6 +57,16 @@ fun SettingsScreen(
     val context = LocalContext.current
     var username by rememberSaveable { mutableStateOf("") }
     var bio by rememberSaveable { mutableStateOf("") }
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var deleteConfirmation by rememberSaveable { mutableStateOf("") }
+    val deleteState = deleteViewModel.uiState
+
+    LaunchedEffect(deleteState.deleted) {
+        if (deleteState.deleted) {
+            showDeleteDialog = false
+            onLogout()
+        }
+    }
 
     LaunchedEffect(state.user?.username, state.user?.bio) {
         state.user?.let { profile ->
@@ -141,8 +153,56 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(20.dp))
             AvenButton(text = "Sign out", onClick = onLogout)
-            TextButton(onClick = {}, modifier = Modifier.fillMaxWidth()) {
+            TextButton(
+                onClick = {
+                    deleteConfirmation = ""
+                    showDeleteDialog = true
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text(text = "Delete account", color = AvenLavenderMuted)
+            }
+            deleteState.error?.let { message ->
+                Text(text = message, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+            }
+
+            if (showDeleteDialog) {
+                AlertDialog(
+                    onDismissRequest = { if (!deleteState.isDeleting) showDeleteDialog = false },
+                    title = { Text("Delete account?") },
+                    text = {
+                        Column {
+                            Text(
+                                text = "This permanently deletes your account and profile. Friendships, follows and room memberships are removed; messages you sent stay in shared rooms without your name. This cannot be undone.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            AvenTextField(
+                                value = deleteConfirmation,
+                                onValueChange = { deleteConfirmation = it },
+                                label = "Type DELETE to confirm",
+                                placeholder = "DELETE"
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = { deleteViewModel.delete() },
+                            enabled = deleteConfirmation.trim() == "DELETE" && !deleteState.isDeleting
+                        ) {
+                            Text(if (deleteState.isDeleting) "Deleting..." else "Delete account")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = { showDeleteDialog = false },
+                            enabled = !deleteState.isDeleting
+                        ) {
+                            Text("Cancel")
+                        }
+                    }
+                )
             }
 
             Spacer(Modifier.height(20.dp))
