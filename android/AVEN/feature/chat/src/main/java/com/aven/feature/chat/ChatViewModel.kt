@@ -25,12 +25,26 @@ class ChatViewModel @Inject constructor(
 
     private var boundRoomId: String? = null
     private var observeJob: Job? = null
+    private var olderMessages: List<Message> = emptyList()
+    private var lastFlowData: List<Message> = emptyList()
+    private var uiUserId: String? = null
+    private var olderExhausted = false
+    private var initialWindowSeen = false
+
+    companion object {
+        const val OLDER_PAGE_SIZE = 50
+        const val INITIAL_WINDOW = 100
+    }
 
     fun bindRoom(roomId: String?, roomName: String?, currentUserId: String?) {
         val resolvedName = roomName?.takeIf { it.isNotBlank() } ?: "Messages"
         if (roomId.isNullOrBlank()) {
             boundRoomId = null
             observeJob?.cancel()
+            olderMessages = emptyList()
+            lastFlowData = emptyList()
+            olderExhausted = false
+            initialWindowSeen = false
             uiState.value = ChatUiState(roomId = null, roomName = "Messages", messages = emptyList())
             return
         }
@@ -40,20 +54,57 @@ class ChatViewModel @Inject constructor(
         }
         boundRoomId = roomId
         observeJob?.cancel()
-        uiState.value = uiState.value.copy(roomId = roomId, roomName = resolvedName, loading = true, error = null, messages = emptyList())
+        olderMessages = emptyList()
+        lastFlowData = emptyList()
+        olderExhausted = false
+        initialWindowSeen = false
+        uiUserId = currentUserId
+        uiState.value = uiState.value.copy(roomId = roomId, roomName = resolvedName, loading = true, error = null, messages = emptyList(), isLoadingOlder = false, hasMoreOlder = true)
         observeJob = viewModelScope.launch {
             messageRepository.getMessages(roomId).collect { result ->
-                uiState.value = when (result) {
-                    is Resource.Loading -> uiState.value.copy(loading = true)
-                    is Resource.Error -> uiState.value.copy(loading = false, error = result.error.message)
-                    is Resource.Success -> uiState.value.copy(
-                        loading = false,
-                        error = null,
-                        messages = result.data.sortedByDescending { it.timestamp }.map { it.toUi(currentUserId, result.data) }
-                    )
+                when (result) {
+                    is Resource.Loading -> uiState.value = uiState.value.copy(loading = true)
+                    is Resource.Error -> uiState.value = uiState.value.copy(loading = false, error = result.error.message)
+                    is Resource.Success -> {
+                        lastFlowData = result.data
+                        if (!initialWindowSeen) {
+                            initialWindowSeen = true
+                            if (result.data.size < INITIAL_WINDOW) olderExhausted = true
+                        }
+                        renderMessages(error = null)
+                    }
                 }
             }
         }
+    }
+
+    fun loadOlder() {
+        if (uiState.value.isLoadingOlder || olderExhausted) return
+        val roomId = boundRoomId ?: return
+        val oldest = (lastFlowData + olderMessages).minOfOrNull { it.timestamp } ?: return
+        uiState.value = uiState.value.copy(isLoadingOlder = true)
+        viewModelScope.launch {
+            when (val result = messageRepository.getMessagePage(roomId, oldest, OLDER_PAGE_SIZE)) {
+                is Resource.Success -> {
+                    olderMessages = (olderMessages + result.data).distinctBy { it.id }
+                    if (result.data.size < OLDER_PAGE_SIZE) olderExhausted = true
+                    uiState.value = uiState.value.copy(isLoadingOlder = false)
+                    renderMessages(error = null)
+                }
+                is Resource.Error -> uiState.value = uiState.value.copy(isLoadingOlder = false, error = result.error.message)
+                Resource.Loading -> uiState.value = uiState.value.copy(isLoadingOlder = false)
+            }
+        }
+    }
+
+    private fun renderMessages(error: String? = uiState.value.error) {
+        val combined = (lastFlowData + olderMessages).distinctBy { it.id }
+        uiState.value = uiState.value.copy(
+            loading = false,
+            error = error,
+            messages = combined.sortedByDescending { it.timestamp }.map { it.toUi(uiUserId, combined) },
+            hasMoreOlder = !olderExhausted
+        )
     }
 
     fun onDraftChange(value: String) {

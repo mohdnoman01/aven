@@ -1,6 +1,7 @@
 ﻿package com.aven.feature.chat
 
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -48,6 +49,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -147,7 +149,11 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
     var actionMessage by remember { mutableStateOf<ChatMessage?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val maxPickerItems = remember {
-        val limit = runCatching { MediaStore.getPickImagesMaxLimit() }.getOrDefault(Int.MAX_VALUE)
+        val limit = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { MediaStore.getPickImagesMaxLimit() }.getOrDefault(Int.MAX_VALUE)
+        } else {
+            Int.MAX_VALUE
+        }
         minOf(10, limit).coerceAtLeast(2)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxPickerItems)) { uris ->
@@ -157,6 +163,15 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
     LaunchedEffect(roomId, roomName, currentUserId) { viewModel.bindRoom(roomId, roomName, currentUserId) }
     LaunchedEffect(state.messages.firstOrNull()?.id) {
         if (state.messages.isNotEmpty()) listState.animateScrollToItem(0)
+    }
+    // reverseLayout: the last index is the visual top (oldest end).
+    val reachedOlderEnd by remember {
+        derivedStateOf {
+            state.messages.isNotEmpty() && listState.firstVisibleItemIndex >= state.messages.lastIndex - 2
+        }
+    }
+    LaunchedEffect(reachedOlderEnd) {
+        if (reachedOlderEnd) viewModel.loadOlder()
     }
 
     AvenGradientBackground {
@@ -188,6 +203,16 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                         onLongPress = { actionMessage = it },
                         onReply = { viewModel.startReply(it) }
                     )
+                }
+                if (state.isLoadingOlder) {
+                    item(key = "older-loading") {
+                        Text(
+                            text = "Loading older messages…",
+                            color = TextMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    }
                 }
             }
 

@@ -105,6 +105,25 @@ class SupabaseRoomDataSource @Inject constructor(
         ).decodeList<JsonObject>().map(::toSupabaseMessage)
     }
 
+    suspend fun getMessagesPage(roomId: String, beforeMillis: Long?, limit: Int): List<SupabaseMessage> = try {
+        dbCall {
+            supabaseClient.postgrest.rpc(
+                "get_room_messages_page",
+                buildJsonObject {
+                    put("p_room_id", roomId)
+                    if (beforeMillis != null) put("p_before", Instant.ofEpochMilli(beforeMillis).toString()) else put("p_before", JsonNull)
+                    put("p_limit", limit)
+                }
+            ).decodeList<JsonObject>().map(::toSupabaseMessage)
+        }
+    } catch (e: SupabaseAuthException) {
+        if (!e.isMissingPageRpc()) throw e
+        // Older deployments without the page RPC: page within the latest window.
+        getMessages(roomId)
+            .filter { beforeMillis == null || it.createdAt < beforeMillis }
+            .takeLast(limit)
+    }
+
     fun observeMessages(roomId: String): Flow<List<SupabaseMessage>> = callbackFlow {
         val channel = supabaseClient.channel("room-messages-$roomId")
         val inserts = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
@@ -231,6 +250,12 @@ class SupabaseRoomDataSource @Inject constructor(
 
     private fun JsonObject.booleanOrFalse(key: String): Boolean =
         this[key]?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false
+
+    private fun SupabaseAuthException.isMissingPageRpc(): Boolean =
+        listOfNotNull(serverMessage, message, cause?.message)
+            .joinToString(" ")
+            .lowercase()
+            .let { "pgrst202" in it || "schema cache" in it || "could not find the function" in it || "get_room_messages_page" in it }
 
     private suspend fun <T> dbCall(block: suspend () -> T): T = try {
         block()

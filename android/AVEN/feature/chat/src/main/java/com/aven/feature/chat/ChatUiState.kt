@@ -13,5 +13,7 @@ data class ChatUiState(
     val selectedImageUris: List<Uri> = emptyList(),
     val selectionHint: String? = null,
     val replyingTo: ChatMessage? = null,
-    val editingMessageId: String? = null
+    val editingMessageId: String? = null,
+    val isLoadingOlder: Boolean = false,
+    val hasMoreOlder: Boolean = true
 )

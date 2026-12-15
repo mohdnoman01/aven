@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 
 interface MessageRepository {
     fun getMessages(roomId: String): Flow<Resource<List<Message>>>
+    suspend fun getMessagePage(roomId: String, before: Long?, limit: Int): Resource<List<Message>>
     suspend fun sendMessage(roomId: String, content: String, replyToMessageId: String? = null): Resource<Message>
     suspend fun sendMediaMessage(
         roomId: String,
