@@ -2,6 +2,29 @@
 
 Record material product and technical decisions here. Newest decisions go first. Use the template below and link supporting issues/PRs.
 
+## DEC-0007 — Closed-beta hardening before new social features
+
+- **Status:** Accepted
+- **Date:** 2026-12-14
+- **Context:** Beta 1 testers run an older APK against the same production
+  backend. Before new features, the beta needs tighter visibility rules,
+  account deletion, honest data surfaces and automated checks.
+- **Decision:** Ship Beta 2 as a hardening release: member-scoped room and
+  community visibility, write limits on social tables, storage upload
+  limits, newest-first message pagination, in-app account deletion with
+  anonymized sent messages, mapped-only user-facing errors, minified
+  release builds, and Android CI. Friends and Follows both remain for now;
+  the owner decides later which social graph ships. Moments UI stays an
+  honest placeholder until Beta 3. Profiles remain readable by signed-in
+  users during the closed beta; RPC-based public profiles are planned
+  before any public launch.
+- **Alternatives:** Feature sprint first; public launch after Beta 1;
+  removing one social graph immediately.
+- **Consequences:** Beta 2 schema changes are additive so Beta 1 installs
+  keep working until they update. Some hardening is only effective once
+  the owner applies the new migrations and testers install Beta 2.
+- **Review trigger:** Beta 2 release, or the social-graph decision.
+
 ## DEC-0006 — Finite, rooms-first UI with no engineering copy
 
 - **Status:** Accepted; partially superseded as services land
