@@ -30,13 +30,13 @@ class SupabaseFriendDataSource @Inject constructor(
     private val supabaseClient: SupabaseClient
 ) {
     suspend fun searchUsers(query: String): List<SupabaseFriend> = dbCall {
-        val term = query.trim()
+        val term = query.trim().take(50)
         if (term.length < 2) return@dbCall emptyList()
         supabaseClient.postgrest["profiles"]
             .select {
                 filter {
                     neq("id", currentUserId())
-                    ilike("username", "%$term%")
+                    ilike("username", "%${escapeLikePattern(term)}%")
                 }
                 order("username", Order.ASCENDING)
                 limit(10)

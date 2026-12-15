@@ -6,6 +6,7 @@ import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.rpc
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -20,13 +21,13 @@ class SupabaseSearchDataSource @Inject constructor(
     private val supabaseClient: SupabaseClient
 ) {
     suspend fun searchProfiles(query: String): List<SupabaseProfileRow> = dbCall {
-        val term = query.trim()
+        val term = query.trim().take(50)
         if (term.length < 2) return@dbCall emptyList()
         supabaseClient.postgrest["profiles"]
             .select {
                 filter {
                     neq("id", supabaseClient.auth.currentUserOrNull()?.id ?: "")
-                    ilike("username", "%$term%")
+                    ilike("username", "%${escapeLikePattern(term)}%")
                 }
                 order("username", Order.ASCENDING)
                 limit(20)
@@ -43,13 +44,13 @@ class SupabaseSearchDataSource @Inject constructor(
     }
 
     suspend fun searchRooms(query: String): List<SupabaseRoomRow> = dbCall {
-        val term = query.trim()
+        val term = query.trim().take(50)
         if (term.length < 2) return@dbCall emptyList()
         supabaseClient.postgrest["rooms"]
             .select {
                 filter {
                     eq("is_direct", false)
-                    ilike("name", "%$term%")
+                    ilike("name", "%${escapeLikePattern(term)}%")
                 }
                 order("name", Order.ASCENDING)
                 limit(20)
@@ -66,11 +67,11 @@ class SupabaseSearchDataSource @Inject constructor(
     }
 
     suspend fun searchCommunities(query: String): List<SupabaseCommunityRow> = dbCall {
-        val term = query.trim()
+        val term = query.trim().take(50)
         if (term.length < 2) return@dbCall emptyList()
         supabaseClient.postgrest["communities"]
             .select {
-                filter { ilike("name", "%$term%") }
+                filter { ilike("name", "%${escapeLikePattern(term)}%") }
                 order("name", Order.ASCENDING)
                 limit(20)
             }
@@ -85,15 +86,9 @@ class SupabaseSearchDataSource @Inject constructor(
     }
 
     suspend fun joinCommunity(communityId: String) = dbCall {
-        val me = currentUserId()
-        supabaseClient.postgrest["community_members"].upsert(
-            buildJsonObject {
-                put("community_id", communityId)
-                put("user_id", me)
-                put("role", "member")
-            },
-            onConflict = "community_id,user_id",
-            ignoreDuplicates = true
+        supabaseClient.postgrest.rpc(
+            function = "join_community",
+            parameters = buildJsonObject { put("p_community_id", communityId) }
         )
         Unit
     }
@@ -118,5 +113,12 @@ class SupabaseSearchDataSource @Inject constructor(
 }
 
 data class SupabaseProfileRow(val id: String, val username: String, val bio: String?, val avatarUrl: String? = null)
+
+// Escape LIKE wildcards so user input matches literally (backslash is the
+// default LIKE escape character in Postgres/PostgREST).
+internal fun escapeLikePattern(term: String): String = term
+    .replace("\\", "\\\\")
+    .replace("%", "\\%")
+    .replace("_", "\\_")
 data class SupabaseRoomRow(val id: String, val communityId: String, val name: String, val type: String)
 data class SupabaseCommunityRow(val id: String, val name: String, val description: String)

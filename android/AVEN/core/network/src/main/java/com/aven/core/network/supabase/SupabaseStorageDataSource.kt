@@ -7,6 +7,7 @@ import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.storage.storage
 import java.io.IOException
+import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlin.time.Duration.Companion.minutes
@@ -23,8 +24,20 @@ class SupabaseStorageDataSource @Inject constructor(
     suspend fun uploadAvatar(bytes: ByteArray): String = storageCall {
         val userId = supabaseClient.auth.currentUserOrNull()?.id
             ?: throw SupabaseAuthException(null, "No authenticated user.")
-        val path = "$userId/avatar.jpg"
-        supabaseClient.storage.from("avatars").upload(path, bytes, upsert = true)
+        // Unique filename per upload: the public URL changes every time, so
+        // image caches never serve a stale photo.
+        val filename = "${UUID.randomUUID()}.jpg"
+        val path = "$userId/$filename"
+        val bucket = supabaseClient.storage.from("avatars")
+        bucket.upload(path, bytes, upsert = false)
+        // Best-effort cleanup of previous avatars; never fail the upload for it.
+        runCatching {
+            val stale = bucket.list(userId)
+                .map { it.name }
+                .filter { it != filename }
+                .map { "$userId/$it" }
+            if (stale.isNotEmpty()) bucket.delete(stale)
+        }
         val base = BuildConfig.SUPABASE_URL.trimEnd('/')
         "$base/storage/v1/object/public/avatars/$path"
     }
