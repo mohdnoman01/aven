@@ -228,6 +228,11 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                         onOpenCommunity = {
                             navController.navigateToTab(NavigationDestination.Community.route)
                         },
+                        onOpenRoom = { roomId, roomName ->
+                            navController.navigate(
+                                NavigationDestination.ChatRoom.createRoute(roomId, roomName)
+                            )
+                        },
                         onOpenChat = {
                             navController.navigateToTab(NavigationDestination.Chat.route)
                         },
@@ -238,8 +243,10 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                 }
                 composable(NavigationDestination.Discovery.route) {
                     DiscoveryScreen(
-                        onOpenCommunity = {
-                            navController.navigateToTab(NavigationDestination.Community.route)
+                        onOpenRoom = { roomId, roomName ->
+                            navController.navigate(
+                                NavigationDestination.ChatRoom.createRoute(roomId, roomName)
+                            )
                         }
                     )
                 }

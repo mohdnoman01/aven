@@ -84,6 +84,13 @@ class AuthRepositoryImpl @Inject constructor(
         dataSource.signOut()
     }
 
+    override suspend fun deleteAccount(): Resource<Unit> = call {
+        dataSource.deleteAccount()
+        // The auth user no longer exists; signOut falls back to clearing the
+        // locally stored session when the server call cannot complete.
+        dataSource.signOut()
+    }
+
     override suspend fun retrySessionRestore(): Resource<Unit> = call {
         dataSource.restoreSession()
     }

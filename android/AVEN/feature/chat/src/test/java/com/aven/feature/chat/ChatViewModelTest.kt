@@ -1,4 +1,4 @@
-package com.aven.feature.chat
+﻿package com.aven.feature.chat
 
 import android.net.Uri
 import com.aven.core.common.result.Resource
@@ -10,7 +10,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -35,13 +35,24 @@ class ChatViewModelTest {
 
     private fun uri(value: String): Uri = mockk<Uri>().also { every { it.toString() } returns value }
 
-    private class FakeRepo : MessageRepository {
+    private class FakeRepo(initial: List<Message> = emptyList()) : MessageRepository {
         val sentTexts = mutableListOf<String>()
+        val sentReplies = mutableListOf<String?>()
         val uploads = mutableListOf<String>()
-        override fun getMessages(roomId: String): Flow<Resource<List<Message>>> = flowOf(Resource.Success(emptyList()))
-        override suspend fun sendMessage(roomId: String, content: String): Resource<Message> {
+        val edits = mutableListOf<Pair<String, String>>()
+        val unsends = mutableListOf<String>()
+        val messagesFlow = MutableStateFlow<Resource<List<Message>>>(Resource.Success(initial))
+        var pageResult: Resource<List<Message>> = Resource.Success(emptyList())
+        val pageCalls = mutableListOf<Triple<String, Long?, Int>>()
+        override fun getMessages(roomId: String): Flow<Resource<List<Message>>> = messagesFlow
+        override suspend fun getMessagePage(roomId: String, before: Long?, limit: Int): Resource<List<Message>> {
+            pageCalls += Triple(roomId, before, limit)
+            return pageResult
+        }
+        override suspend fun sendMessage(roomId: String, content: String, replyToMessageId: String?): Resource<Message> {
             sentTexts += content
-            return Resource.Success(Message(id = "m", roomId = roomId, senderId = "u", senderName = "u", content = content))
+            sentReplies += replyToMessageId
+            return Resource.Success(Message(id = "m", roomId = roomId, senderId = "u", senderName = "u", content = content, replyToMessageId = replyToMessageId))
         }
         override suspend fun sendMediaMessage(roomId: String, messageType: String, body: String, mediaPath: String?, mediaMime: String?, mediaSizeBytes: Long?, mediaDurationMs: Int?, viewLimit: ViewLimit, payloadJson: String): Resource<Message> = Resource.Success(Message(id = "m2", roomId = roomId, senderId = "u", senderName = "u", content = body))
         override suspend fun consumeMessageView(messageId: String): Resource<Boolean> = Resource.Success(true)
@@ -49,6 +60,8 @@ class ChatViewModelTest {
             uploads += path
             return Resource.Success("https://signed")
         }
+        override suspend fun editMessage(messageId: String, content: String): Resource<Message> { edits += messageId to content; return Resource.Success(Message(id = messageId, roomId = "r", senderId = "u", senderName = "u", content = content)) }
+        override suspend fun unsendMessage(messageId: String): Resource<Message> { unsends += messageId; return Resource.Success(Message(id = messageId, roomId = "r", senderId = "u", senderName = "u", content = "", isDeleted = true)) }
     }
 
     private fun vm(repo: MessageRepository = FakeRepo()) = ChatViewModel(repo)
@@ -122,5 +135,113 @@ class ChatViewModelTest {
         assertEquals(listOf("cap"), repo.sentTexts)
         assertEquals("", vm.uiState.value.draft)
         assertTrue(vm.uiState.value.selectedImageUris.isEmpty())
+    }
+
+    @Test
+    fun `reply send passes reply id and clears reply`() {
+        val repo = FakeRepo()
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+        vm.startReply(ChatMessage("m1", "hi", null, false, 1L, senderName = "other"))
+        vm.onDraftChange("yo")
+        vm.sendMessage(now = 1_000L)
+        assertEquals(listOf("m1"), repo.sentReplies)
+        assertEquals(null, vm.uiState.value.replyingTo)
+    }
+
+    @Test
+    fun `edit send delegates and clears edit state`() {
+        val repo = FakeRepo()
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+        vm.startEdit(ChatMessage("m1", "old", null, true, 1L))
+        vm.onDraftChange("new")
+        vm.sendMessage(now = 1_000L)
+        assertEquals(listOf("m1" to "new"), repo.edits)
+        assertEquals("", vm.uiState.value.draft)
+        assertEquals(null, vm.uiState.value.editingMessageId)
+    }
+
+    private fun message(id: Int) = Message(
+        id = "m$id",
+        roomId = "room-1",
+        senderId = "u2",
+        senderName = "other",
+        content = "c$id",
+        timestamp = id * 1000L
+    )
+
+    private fun window(range: IntRange) = range.map { message(it) }
+
+    @Test
+    fun `loadOlder merges deduped page and exhausts on short page`() {
+        val repo = FakeRepo(initial = window(51..150))
+        repo.pageResult = Resource.Success(window(26..50) + message(51))
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+        assertEquals(100, vm.uiState.value.messages.size)
+        assertTrue(vm.uiState.value.hasMoreOlder)
+
+        vm.loadOlder()
+
+        assertEquals(listOf(Triple("room-1", 51_000L, ChatViewModel.OLDER_PAGE_SIZE)), repo.pageCalls)
+        assertEquals(125, vm.uiState.value.messages.size)
+        assertEquals("m150", vm.uiState.value.messages.first().id)
+        assertEquals("m26", vm.uiState.value.messages.last().id)
+        assertTrue(!vm.uiState.value.hasMoreOlder)
+
+        vm.loadOlder()
+        assertEquals(1, repo.pageCalls.size)
+    }
+
+    @Test
+    fun `loadOlder is a no-op for a small initial window`() {
+        val repo = FakeRepo(initial = window(1..3))
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+        assertTrue(!vm.uiState.value.hasMoreOlder)
+
+        vm.loadOlder()
+
+        assertTrue(repo.pageCalls.isEmpty())
+        assertEquals(3, vm.uiState.value.messages.size)
+    }
+
+    @Test
+    fun `realtime update keeps loaded older messages`() {
+        val initial = window(51..150)
+        val repo = FakeRepo(initial = initial)
+        repo.pageResult = Resource.Success(window(26..50))
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+        vm.loadOlder()
+        assertEquals(125, vm.uiState.value.messages.size)
+
+        repo.messagesFlow.value = Resource.Success(initial + message(151))
+
+        assertEquals(126, vm.uiState.value.messages.size)
+        assertEquals("m151", vm.uiState.value.messages.first().id)
+        assertEquals("m26", vm.uiState.value.messages.last().id)
+    }
+
+    @Test
+    fun `empty room has no older pages`() {
+        val repo = FakeRepo()
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+
+        vm.loadOlder()
+
+        assertTrue(repo.pageCalls.isEmpty())
+        assertTrue(!vm.uiState.value.hasMoreOlder)
+    }
+
+    @Test
+    fun `unsend delegates`() {
+        val repo = FakeRepo()
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+        vm.unsendMessage(ChatMessage("m1", "old", null, true, 1L))
+        assertEquals(listOf("m1"), repo.unsends)
     }
 }

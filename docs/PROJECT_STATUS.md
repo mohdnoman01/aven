@@ -5,9 +5,9 @@
 ## Current snapshot
 
 - **Working name:** AVEN (legal clearance pending)
-- **Current phase:** Phase 2 — Core experience (Auth V1 + Community/Chat slices in progress)
+- **Current phase:** Phase 2 — Core experience (Auth V1 + Community/Chat slices in progress); Beta 2 hardening in progress on `feat/social-follows-avatars-search`
 - **Overall status:** In progress
-- **Last updated:** 2026-12-01
+- **Last updated:** 2026-12-14
 
 ## Phase tracker
 
@@ -88,6 +88,18 @@ These are proposals, not irreversible commitments.
 11. Manual git staging remains blocked by tool permission; the index was unchanged and no commit was made.
 
 ## Change log
+
+### 2026-12-14
+
+- Beta 2: security hardening and release readiness pass on
+  `feat/social-follows-avatars-search`. Room and community visibility is
+  member-scoped, social-write paths gained hourly limits, storage buckets
+  gained upload limits, and message history gained newest-first pagination.
+- Beta 2: in-app account deletion flow added; sent messages are anonymized
+  on deletion. Error text shown to users now comes only from mapped,
+  friendly messages. Android CI (assemble, tests, lint) added.
+- Beta 2: app version bumped to `1.0.0-beta.2` (code 3). Release builds are
+  minified with keep rules. Moments remains an honest coming-soon surface.
 
 ### 2026-12-01
 

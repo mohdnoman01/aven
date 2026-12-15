@@ -1,4 +1,4 @@
-package com.aven.core.data.mapper
+﻿package com.aven.core.data.mapper
 
 import com.aven.core.database.entity.MessageEntity
 import com.aven.core.model.Message
@@ -40,5 +40,8 @@ fun SupabaseMessage.toDomain(): Message = Message(
     mediaDurationMs = mediaDurationMs,
     viewLimit = ViewLimit.fromValue(viewLimit),
     myViewCount = myViewCount,
-    payloadJson = payloadJson
+    payloadJson = payloadJson,
+    replyToMessageId = replyToMessageId,
+    editedAt = editedAt,
+    isDeleted = deletedAt != null
 )

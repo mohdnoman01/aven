@@ -10,8 +10,14 @@ data class ChatMessage(
     val imageUri: Uri?,
     val isMine: Boolean,
     val timestamp: Long,
+    val senderName: String = "",
     val mediaUrl: String? = null,
     val type: MessageType = MessageType.TEXT,
     val viewLimit: ViewLimit = ViewLimit.UNLIMITED,
-    val myViewCount: Int = 0
+    val myViewCount: Int = 0,
+    val replyToMessageId: String? = null,
+    val replyPreview: String? = null,
+    val replySenderName: String? = null,
+    val editedAt: Long? = null,
+    val isDeleted: Boolean = false
 )

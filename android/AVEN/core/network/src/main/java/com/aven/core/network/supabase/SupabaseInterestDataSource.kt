@@ -27,7 +27,8 @@ data class SupabaseProfileSuggestion(
     val id: String,
     val username: String,
     val bio: String?,
-    val sharedInterestCount: Int
+    val sharedInterestCount: Int,
+    val avatarUrl: String? = null
 )
 
 class SupabaseInterestDataSource @Inject constructor(
@@ -72,7 +73,8 @@ class SupabaseInterestDataSource @Inject constructor(
                 id = row.string("id"),
                 username = row.string("username"),
                 bio = row.stringOrNull("bio"),
-                sharedInterestCount = row["shared_interest_count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+                sharedInterestCount = row["shared_interest_count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                avatarUrl = row.stringOrNull("avatar_url")
             )
         }
     }

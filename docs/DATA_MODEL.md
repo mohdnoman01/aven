@@ -43,3 +43,27 @@ This is a conceptual model, not a migration. Column types, indexes, constraints 
 - How do blocked users interact in shared communities?
 
 No production schema should be deployed until these questions have explicit answers and tests.
+
+## Beta 2 schema additions (2026-12-14)
+
+- **profiles:** `is_private` flag; `avatar_url` must be an https URL in the
+  owner's own public `avatars` bucket folder (database trigger guard).
+- **follows:** follower/following pair with `status` (`pending` /
+  `accepted`); private targets receive `pending` rows; reads limited to the
+  two participants; hourly insert limit.
+- **friendships:** hourly insert limit; blocked rows cannot be removed by
+  the blocked participant; participant ids cannot change after creation.
+- **rooms:** direct rooms are listed only for their members; other rooms
+  remain listable by signed-in users.
+- **communities:** private communities are listed only for owner/members;
+  membership writes go through `join_community` / `leave_community`.
+- **stories / story_views:** 24-hour rows; readable only while live and
+  only by the audience rules (owner, public, accepted followers); media
+  lives in the private `stories` bucket under the author's folder.
+- **messages:** newest-first paging via `get_room_messages_page` with a
+  time cursor; the legacy list RPC returns the newest window. Sent-message
+  rows are anonymized (sender cleared) when an account is deleted.
+- **Storage buckets:** `avatars` (public, 2 MiB, images) and `stories`
+  (private, 5 MiB, images) sit alongside `message-media`.
+- **Account deletion:** `delete_my_account()` removes the caller's profile
+  and auth user; dependent rows cascade per table lifecycle notes.

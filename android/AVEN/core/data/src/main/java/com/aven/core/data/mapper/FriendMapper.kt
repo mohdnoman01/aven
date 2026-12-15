@@ -6,7 +6,7 @@ import com.aven.core.model.User
 import com.aven.core.network.supabase.SupabaseFriend
 
 fun SupabaseFriend.toDomain(): Friend = Friend(
-    user = User(id = id, username = username, email = "", bio = bio),
+    user = User(id = id, username = username, email = "", bio = bio, avatarUrl = avatarUrl),
     friendshipId = friendshipId,
     status = status?.let { runCatching { FriendshipStatus.valueOf(it) }.getOrNull() },
     incoming = incoming

@@ -26,7 +26,10 @@ class ConsumeMessageViewUseCaseTest {
     private class FakeRepo(private val consumeResult: Resource<Boolean>) : MessageRepository {
         var consumedId: String? = null
         override fun getMessages(roomId: String): Flow<Resource<List<Message>>> = flowOf(Resource.Success(emptyList()))
-        override suspend fun sendMessage(roomId: String, content: String): Resource<Message> = error("unused")
+        override suspend fun sendMessage(roomId: String, content: String, replyToMessageId: String?): Resource<Message> = error("unused")
+        override suspend fun getMessagePage(roomId: String, before: Long?, limit: Int): Resource<List<Message>> = error("unused")
+        override suspend fun editMessage(messageId: String, content: String): Resource<Message> = error("unused")
+        override suspend fun unsendMessage(messageId: String): Resource<Message> = error("unused")
         override suspend fun sendMediaMessage(roomId: String, messageType: String, body: String, mediaPath: String?, mediaMime: String?, mediaSizeBytes: Long?, mediaDurationMs: Int?, viewLimit: ViewLimit, payloadJson: String): Resource<Message> = error("unused")
         override suspend fun consumeMessageView(messageId: String): Resource<Boolean> {
             consumedId = messageId

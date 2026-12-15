@@ -158,12 +158,14 @@ fun CommunityScreen(
                     onPrimary = viewModel::clearInterests
                 )
                 else -> visibleRooms.forEachIndexed { index, room ->
+                    val joined = room.id in state.joinedRoomIds
                     RoomCard(
                         room = room,
                         color = roomColors[index % roomColors.size],
+                        joined = joined,
                         enabled = state.joiningRoomId == null,
                         onClick = {
-                            viewModel.joinRoom(room.id) { onOpenRoom(room.id, room.name) }
+                            viewModel.joinRoom(room) { onOpenRoom(room.id, room.name) }
                         }
                     )
                     Spacer(Modifier.height(10.dp))
@@ -337,8 +339,9 @@ private fun PersonSuggestionCard(suggestion: ProfileSuggestion) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             AvenAvatar(
-                name = suggestion.username.firstOrNull()?.uppercase().orEmpty(),
-                size = 40.dp
+                name = suggestion.username,
+                size = 40.dp,
+                avatarUrl = suggestion.avatarUrl
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -369,6 +372,7 @@ private fun PersonSuggestionCard(suggestion: ProfileSuggestion) {
 private fun RoomCard(
     room: Room,
     color: Color,
+    joined: Boolean,
     enabled: Boolean,
     onClick: () -> Unit
 ) {
@@ -421,9 +425,13 @@ private fun RoomCard(
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                text = if (room.activeUserCount > 0) "${room.activeUserCount} members" else "Open room",
+                text = when {
+                    joined -> "Joined · tap to open"
+                    room.activeUserCount > 0 -> "${room.activeUserCount} members"
+                    else -> "Open room"
+                },
                 style = MaterialTheme.typography.bodySmall,
-                color = AvenLavenderMuted
+                color = if (joined) MintAccent else AvenLavenderMuted
             )
         }
     }

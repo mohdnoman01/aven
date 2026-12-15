@@ -15,6 +15,7 @@ interface AuthRepository {
     suspend fun requestPasswordReset(email: String): Resource<Unit>
     suspend fun resetPassword(email: String, code: String, newPassword: String): Resource<Unit>
     suspend fun logout(): Resource<Unit>
+    suspend fun deleteAccount(): Resource<Unit>
     suspend fun retrySessionRestore(): Resource<Unit>
     fun getCurrentUser(): Flow<User?>
 }

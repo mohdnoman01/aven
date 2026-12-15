@@ -18,7 +18,9 @@ data class SupabaseProfile(
     val id: String,
     val email: String?,
     val username: String,
-    val bio: String?
+    val bio: String?,
+    val avatarUrl: String? = null,
+    val isPrivate: Boolean = false
 )
 
 class SupabaseProfileDataSource @Inject constructor(
@@ -39,7 +41,9 @@ class SupabaseProfileDataSource @Inject constructor(
             id = row.string("id"),
             email = supabaseClient.auth.currentUserOrNull()?.email,
             username = row.string("username"),
-            bio = row.stringOrNull("bio")
+            bio = row.stringOrNull("bio"),
+            avatarUrl = row.stringOrNull("avatar_url"),
+            isPrivate = row["is_private"]?.jsonPrimitive?.content?.toBoolean() ?: false
         )
     }
 
@@ -49,6 +53,24 @@ class SupabaseProfileDataSource @Inject constructor(
                 put("username", username)
                 put("display_name", username)
             }
+        ) {
+            filter { eq("id", currentUserId()) }
+        }
+        Unit
+    }
+
+    suspend fun updatePrivacy(isPrivate: Boolean): Unit = dbCall {
+        supabaseClient.postgrest["profiles"].update(
+            buildJsonObject { put("is_private", isPrivate) }
+        ) {
+            filter { eq("id", currentUserId()) }
+        }
+        Unit
+    }
+
+    suspend fun updateAvatarUrl(url: String): Unit = dbCall {
+        supabaseClient.postgrest["profiles"].update(
+            buildJsonObject { put("avatar_url", url) }
         ) {
             filter { eq("id", currentUserId()) }
         }

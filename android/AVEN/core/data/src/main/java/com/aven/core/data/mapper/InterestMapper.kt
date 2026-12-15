@@ -15,5 +15,6 @@ fun SupabaseProfileSuggestion.toDomain(): ProfileSuggestion = ProfileSuggestion(
     id = id,
     username = username,
     bio = bio,
-    sharedInterestCount = sharedInterestCount
+    sharedInterestCount = sharedInterestCount,
+    avatarUrl = avatarUrl
 )

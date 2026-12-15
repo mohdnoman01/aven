@@ -80,6 +80,14 @@ class SupabaseAuthDataSource @Inject constructor(
         signOut()
     }
 
+    suspend fun deleteAccount(): Unit = authCall {
+        supabaseClient.postgrest.rpc(
+            function = "delete_my_account",
+            parameters = buildJsonObject {}
+        )
+        Unit
+    }
+
     suspend fun signOut(): Unit = authCall {
         try {
             supabaseClient.auth.signOut()

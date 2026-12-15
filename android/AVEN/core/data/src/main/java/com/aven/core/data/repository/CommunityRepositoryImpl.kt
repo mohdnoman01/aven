@@ -1,30 +1,53 @@
 package com.aven.core.data.repository
 
 import com.aven.core.common.result.Resource
+import com.aven.core.data.error.toAppError
 import com.aven.core.domain.repository.CommunityRepository
 import com.aven.core.model.Community
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import com.aven.core.network.supabase.SupabaseCommunity
+import com.aven.core.network.supabase.SupabaseCommunityDataSource
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onStart
 
-class CommunityRepositoryImpl @Inject constructor() : CommunityRepository {
-    override fun getCommunities(): Flow<Resource<List<Community>>> {
-        val sample = listOf(
-            Community("1", "Android Devs", "All about Android development"),
-            Community("2", "Design Enthusiasts", "UI/UX showcase and feedback")
-        )
-        return flowOf(Resource.Success(sample))
+class CommunityRepositoryImpl @Inject constructor(
+    private val dataSource: SupabaseCommunityDataSource
+) : CommunityRepository {
+
+    override fun getCommunities(): Flow<Resource<List<Community>>> = flow<Resource<List<Community>>> {
+        emit(Resource.Success(dataSource.getCommunities().map { it.toDomain() }))
+    }
+        .onStart { emit(Resource.Loading) }
+        .catch { emit(Resource.Error(it.toAppError())) }
+
+    override suspend fun joinCommunity(communityId: String): Resource<Unit> = call {
+        dataSource.joinCommunity(communityId)
     }
 
-    override suspend fun joinCommunity(communityId: String): Resource<Unit> {
-        return Resource.Success(Unit)
+    override suspend fun leaveCommunity(communityId: String): Resource<Unit> = call {
+        dataSource.leaveCommunity(communityId)
     }
 
-    override suspend fun leaveCommunity(communityId: String): Resource<Unit> {
-        return Resource.Success(Unit)
+    override suspend fun createCommunity(community: Community): Resource<Community> = call {
+        val slug = dataSource.createCommunity(community.name, community.interests.firstOrNull())
+        community.copy(id = slug)
     }
 
-    override suspend fun createCommunity(community: Community): Resource<Community> {
-        return Resource.Success(community)
+    private fun SupabaseCommunity.toDomain(): Community = Community(
+        id = id,
+        name = name,
+        description = description.orEmpty(),
+        isPrivate = visibility == "PRIVATE"
+    )
+
+    private suspend fun <T> call(block: suspend () -> T): Resource<T> = try {
+        Resource.Success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Resource.Error(e.toAppError())
     }
 }

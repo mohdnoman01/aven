@@ -59,6 +59,10 @@ fun FriendsScreen(
                 label = "Search",
                 placeholder = "Search username"
             )
+            if (state.isLoading) {
+                Spacer(Modifier.height(8.dp))
+                Text(text = "Loading...", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+            }
             state.error?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(text = it, color = ErrorRed, style = MaterialTheme.typography.bodySmall)
@@ -78,7 +82,7 @@ fun FriendsScreen(
                             modifier = Modifier.fillMaxWidth().padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AvenAvatar(name = friend.user.username, size = 36.dp)
+                            AvenAvatar(name = friend.user.username, size = 36.dp, avatarUrl = friend.user.avatarUrl)
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -92,10 +96,10 @@ fun FriendsScreen(
                                     color = TextSecondary
                                 )
                             }
-                            TextButton(onClick = { viewModel.acceptRequest(friend) }) {
+                            TextButton(onClick = { viewModel.acceptRequest(friend) }, enabled = !state.actionInFlight) {
                                 Text(text = "Accept", color = MintAccent)
                             }
-                            TextButton(onClick = { viewModel.declineRequest(friend) }) {
+                            TextButton(onClick = { viewModel.declineRequest(friend) }, enabled = !state.actionInFlight) {
                                 Text(text = "Decline", color = TextSecondary)
                             }
                         }
@@ -119,7 +123,7 @@ fun FriendsScreen(
                             modifier = Modifier.fillMaxWidth().padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AvenAvatar(name = friend.user.username, size = 36.dp)
+                            AvenAvatar(name = friend.user.username, size = 36.dp, avatarUrl = friend.user.avatarUrl)
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -135,7 +139,7 @@ fun FriendsScreen(
                                     )
                                 }
                             }
-                            TextButton(onClick = { viewModel.startChat(friend, onOpenChat) }) {
+                            TextButton(onClick = { viewModel.startChat(friend, onOpenChat) }, enabled = !state.actionInFlight) {
                                 Text(text = "Message", color = MintAccent)
                             }
                         }
@@ -167,7 +171,7 @@ fun FriendsScreen(
                             modifier = Modifier.fillMaxWidth().padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            AvenAvatar(name = friend.user.username, size = 36.dp)
+                            AvenAvatar(name = friend.user.username, size = 36.dp, avatarUrl = friend.user.avatarUrl)
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -183,18 +187,24 @@ fun FriendsScreen(
                                     )
                                 }
                             }
-                            when (label) {
-                                null -> TextButton(onClick = { viewModel.sendRequest(friend) }) {
-                                    Text(text = "Add", color = MintAccent)
+                            val following = state.followingIds.contains(friend.user.id)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { viewModel.toggleFollow(friend) }, enabled = !state.actionInFlight) {
+                                    Text(text = if (following) "Following" else "Follow", color = TextSecondary)
                                 }
-                                "Incoming request" -> TextButton(onClick = { viewModel.acceptRequest(friend) }) {
-                                    Text(text = "Accept", color = MintAccent)
+                                when (label) {
+                                    null -> TextButton(onClick = { viewModel.sendRequest(friend) }, enabled = !state.actionInFlight) {
+                                        Text(text = "Add", color = MintAccent)
+                                    }
+                                    "Incoming request" -> TextButton(onClick = { viewModel.acceptRequest(friend) }, enabled = !state.actionInFlight) {
+                                        Text(text = "Accept", color = MintAccent)
+                                    }
+                                    else -> Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSecondary
+                                    )
                                 }
-                                else -> Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextSecondary
-                                )
                             }
                         }
                     }

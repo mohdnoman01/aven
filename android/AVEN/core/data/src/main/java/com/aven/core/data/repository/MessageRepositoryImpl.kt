@@ -1,4 +1,4 @@
-package com.aven.core.data.repository
+﻿package com.aven.core.data.repository
 
 import com.aven.core.common.result.Resource
 import com.aven.core.data.error.toAppError
@@ -25,20 +25,24 @@ class MessageRepositoryImpl @Inject constructor(
     override fun getMessages(roomId: String): Flow<Resource<List<Message>>> =
         dataSource.observeMessages(roomId)
             .map { messages ->
-                val resolved = messages.map { msg ->
-                    val domain = msg.toDomain()
-                    val path = domain.mediaUrl
-                    if (path.isNullOrBlank() || path.startsWith("http")) domain
-                    else domain.copy(mediaUrl = storageDataSource.signedUrl(path))
-                }
-                val success: Resource<List<Message>> = Resource.Success(resolved)
+                val success: Resource<List<Message>> = Resource.Success(messages.map { it.toDomain().withResolvedMedia() })
                 success
             }
             .onStart { emit(Resource.Loading) }
             .catch { emit(Resource.Error(it.toAppError())) }
 
-    override suspend fun sendMessage(roomId: String, content: String): Resource<Message> = call {
-        dataSource.sendMessage(roomId, content).toDomain()
+    override suspend fun getMessagePage(roomId: String, before: Long?, limit: Int): Resource<List<Message>> = call {
+        dataSource.getMessagesPage(roomId, before, limit).map { it.toDomain().withResolvedMedia() }
+    }
+
+    private suspend fun Message.withResolvedMedia(): Message {
+        val path = mediaUrl
+        return if (path.isNullOrBlank() || path.startsWith("http") || isDeleted) this
+        else copy(mediaUrl = storageDataSource.signedUrl(path))
+    }
+
+    override suspend fun sendMessage(roomId: String, content: String, replyToMessageId: String?): Resource<Message> = call {
+        dataSource.sendMessage(roomId, content, replyToMessageId).toDomain()
     }
 
     override suspend fun sendMediaMessage(
@@ -72,6 +76,14 @@ class MessageRepositoryImpl @Inject constructor(
 
     override suspend fun uploadMessageMedia(path: String, bytes: ByteArray, contentType: String): Resource<String> = call {
         storageDataSource.uploadMessageMedia(path, bytes, contentType)
+    }
+
+    override suspend fun editMessage(messageId: String, content: String): Resource<Message> = call {
+        dataSource.editMessage(messageId, content).toDomain()
+    }
+
+    override suspend fun unsendMessage(messageId: String): Resource<Message> = call {
+        dataSource.unsendMessage(messageId).toDomain()
     }
 
     private suspend fun <T> call(block: suspend () -> T): Resource<T> = try {

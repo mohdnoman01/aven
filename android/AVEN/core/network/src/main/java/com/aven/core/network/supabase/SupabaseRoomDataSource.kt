@@ -41,18 +41,35 @@ class SupabaseRoomDataSource @Inject constructor(
                     id = row.string("id"),
                     communityId = row.string("community_id"),
                     name = row.string("name"),
-                    type = row.string("room_type")
+                    type = row.string("room_type"),
+                    isDirect = row.booleanOrFalse("is_direct"),
+                    dmKey = row.stringOrNull("dm_key")
                 )
             }
     }
 
     suspend fun getJoinedRooms(): List<SupabaseRoom> = dbCall {
+        val me = currentUserId()
         val joinedIds = supabaseClient.postgrest["room_members"]
-            .select { filter { eq("user_id", currentUserId()) } }
+            .select { filter { eq("user_id", me) } }
             .decodeList<JsonObject>()
             .map { it.string("room_id") }
             .toSet()
-        getRooms().filter { it.id in joinedIds }
+        val rooms = getRooms().filter { it.id in joinedIds }
+        val dmRooms = rooms.filter { it.isDirect }
+        val otherIds = dmRooms.mapNotNull { room ->
+            room.dmKey?.split(':')?.firstOrNull { it.isNotBlank() && it != me }
+        }.toSet()
+        val profiles = if (otherIds.isEmpty()) emptyMap() else supabaseClient.postgrest["profiles"]
+            .select { filter { isIn("id", otherIds.toList()) } }
+            .decodeList<JsonObject>()
+            .associate { it.string("id") to it.string("username") }
+        rooms.map { room ->
+            if (!room.isDirect) return@map room
+            val otherId = room.dmKey?.split(':')?.firstOrNull { it.isNotBlank() && it != me }
+            val name = otherId?.let { profiles[it] }?.takeIf { it.isNotBlank() } ?: room.name
+            room.copy(name = name)
+        }
     }
 
     suspend fun joinRoom(roomId: String) = dbCall {
@@ -88,39 +105,78 @@ class SupabaseRoomDataSource @Inject constructor(
         ).decodeList<JsonObject>().map(::toSupabaseMessage)
     }
 
+    suspend fun getMessagesPage(roomId: String, beforeMillis: Long?, limit: Int): List<SupabaseMessage> = try {
+        dbCall {
+            supabaseClient.postgrest.rpc(
+                "get_room_messages_page",
+                buildJsonObject {
+                    put("p_room_id", roomId)
+                    if (beforeMillis != null) put("p_before", Instant.ofEpochMilli(beforeMillis).toString()) else put("p_before", JsonNull)
+                    put("p_limit", limit)
+                }
+            ).decodeList<JsonObject>().map(::toSupabaseMessage)
+        }
+    } catch (e: SupabaseAuthException) {
+        if (!e.isMissingPageRpc()) throw e
+        // Older deployments without the page RPC: page within the latest window.
+        getMessages(roomId)
+            .filter { beforeMillis == null || it.createdAt < beforeMillis }
+            .takeLast(limit)
+    }
+
     fun observeMessages(roomId: String): Flow<List<SupabaseMessage>> = callbackFlow {
         val channel = supabaseClient.channel("room-messages-$roomId")
-        val changes = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+        val inserts = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+            table = "messages"
+            filter("room_id", FilterOperator.EQ, roomId)
+        }
+        val updates = channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
             table = "messages"
             filter("room_id", FilterOperator.EQ, roomId)
         }
         var messages = emptyList<SupabaseMessage>()
-        var collector: Job? = null
+        val jobs = mutableListOf<Job>()
         fun publish(incoming: List<SupabaseMessage>) {
             messages = mergeMessages(messages, incoming)
             trySend(messages)
         }
         try {
-            collector = changes
-                .map { toSupabaseMessage(it.record) }
-                .onEach { publish(listOf(it)) }
-                .launchIn(this)
+            jobs += inserts.map { toSupabaseMessage(it.record) }.onEach { publish(listOf(it)) }.launchIn(this)
+            jobs += updates.map { toSupabaseMessage(it.record) }.onEach { publish(listOf(it)) }.launchIn(this)
             channel.subscribe()
             publish(getMessages(roomId))
-            awaitClose { collector.cancel() }
+            awaitClose { jobs.forEach { it.cancel() } }
         } finally {
-            collector?.cancel()
+            jobs.forEach { it.cancel() }
             channel.unsubscribe()
         }
     }
 
-    suspend fun sendMessage(roomId: String, content: String): SupabaseMessage = dbCall {
+    suspend fun sendMessage(roomId: String, content: String, replyToMessageId: String? = null): SupabaseMessage = dbCall {
         supabaseClient.postgrest.rpc(
             "send_text_message",
             buildJsonObject {
                 put("p_room_id", roomId)
                 put("p_body", content)
+                if (replyToMessageId != null) put("p_reply_to_message_id", replyToMessageId) else put("p_reply_to_message_id", JsonNull)
             }
+        ).decodeSingle<JsonObject>().let(::toSupabaseMessage)
+    }
+
+    suspend fun editMessage(messageId: String, content: String): SupabaseMessage = dbCall {
+        supabaseClient.postgrest.rpc(
+            "edit_message",
+            buildJsonObject {
+                put("p_message_id", messageId)
+                put("p_body", content)
+            }
+        ).decodeSingle<JsonObject>().let(::toSupabaseMessage)
+    }
+
+    suspend fun unsendMessage(messageId: String): SupabaseMessage = dbCall {
+        supabaseClient.postgrest.rpc(
+            "unsend_message",
+            buildJsonObject { put("p_message_id", messageId) }
         ).decodeSingle<JsonObject>().let(::toSupabaseMessage)
     }
 
@@ -177,7 +233,10 @@ class SupabaseRoomDataSource @Inject constructor(
         mediaDurationMs = row.intOrNull("media_duration_ms"),
         viewLimit = row.intOrNull("view_limit") ?: 0,
         myViewCount = row.intOrNull("my_view_count") ?: 0,
-        payloadJson = row["payload"]?.toString()?.takeIf { it != "null" } ?: "{}"
+        payloadJson = row["payload"]?.toString()?.takeIf { it != "null" } ?: "{}",
+        replyToMessageId = row.stringOrNull("reply_to_message_id"),
+        editedAt = row.stringOrNull("edited_at")?.let { Instant.parse(it).toEpochMilli() },
+        deletedAt = row.stringOrNull("deleted_at")?.let { Instant.parse(it).toEpochMilli() }
     )
 
     private fun JsonObject.string(key: String): String =
@@ -188,6 +247,15 @@ class SupabaseRoomDataSource @Inject constructor(
 
     private fun JsonObject.intOrNull(key: String): Int? =
         this[key]?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull?.toIntOrNull()
+
+    private fun JsonObject.booleanOrFalse(key: String): Boolean =
+        this[key]?.takeIf { it !is JsonNull }?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false
+
+    private fun SupabaseAuthException.isMissingPageRpc(): Boolean =
+        listOfNotNull(serverMessage, message, cause?.message)
+            .joinToString(" ")
+            .lowercase()
+            .let { "pgrst202" in it || "schema cache" in it || "could not find the function" in it || "get_room_messages_page" in it }
 
     private suspend fun <T> dbCall(block: suspend () -> T): T = try {
         block()
@@ -206,9 +274,6 @@ class SupabaseRoomDataSource @Inject constructor(
     }
 }
 
-internal fun mergeMessages(
-    current: List<SupabaseMessage>,
-    incoming: List<SupabaseMessage>
-): List<SupabaseMessage> = (current + incoming)
-    .distinctBy { it.id }
-    .sortedBy { it.createdAt }
+
+
+

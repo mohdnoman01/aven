@@ -1,5 +1,6 @@
 package com.aven.feature.profile
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,8 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.aven.core.designsystem.components.AvenAvatar
 import com.aven.core.designsystem.components.AvenButton
+import com.aven.core.designsystem.components.AvenGlassSurface
 import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenIconButton
 import com.aven.core.designsystem.components.AvenScreenHeader
@@ -40,6 +45,9 @@ fun ProfileScreen(
 ) {
     val state = viewModel.uiState
     val account = state.user ?: user
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let(viewModel::onAvatarPicked)
+    }
 
     AvenGradientBackground {
         Column(
@@ -76,7 +84,7 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AvenAvatar(name = account.username, size = 76.dp)
+                AvenAvatar(name = account.username, size = 76.dp, avatarUrl = account.avatarUrl)
                 Spacer(Modifier.width(18.dp))
                 Column {
                     Text(
@@ -101,6 +109,12 @@ fun ProfileScreen(
             }
 
             Spacer(Modifier.height(20.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatCard(label = "Followers", value = state.followersCount, modifier = Modifier.weight(1f))
+                StatCard(label = "Following", value = state.followingCount, modifier = Modifier.weight(1f))
+            }
+
+            Spacer(Modifier.height(20.dp))
             Text(
                 text = account.bio?.takeIf { it.isNotBlank() } ?: "No bio yet.",
                 style = MaterialTheme.typography.bodyLarge,
@@ -109,6 +123,16 @@ fun ProfileScreen(
 
             Spacer(Modifier.height(28.dp))
             AvenButton(text = "Edit profile", onClick = onOpenSettings)
+            Spacer(Modifier.height(4.dp))
+            TextButton(onClick = { avatarPicker.launch("image/*") }, enabled = !state.isSaving) {
+                Text(if (state.isSaving) "Uploading photo..." else "Change photo", color = MintAccent)
+            }
+            state.error?.let { message ->
+                Text(message, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            }
+            state.notice?.let { message ->
+                Text(message, style = MaterialTheme.typography.bodySmall, color = MintAccent)
+            }
 
             Spacer(Modifier.height(16.dp))
             Text(
@@ -119,6 +143,17 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun StatCard(label: String, value: Int, modifier: Modifier = Modifier) {
+    AvenGlassSurface(modifier = modifier) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Text(text = value.toString(), style = MaterialTheme.typography.headlineMedium, color = AvenLavender)
+            Spacer(Modifier.height(4.dp))
+            Text(text = label, style = MaterialTheme.typography.bodySmall, color = AvenLavenderMuted)
         }
     }
 }

@@ -6,6 +6,7 @@ import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.ProfileSuggestionRepository
 import com.aven.core.domain.usecase.room.CreateRoomUseCase
+import com.aven.core.domain.usecase.room.GetJoinedRoomsUseCase
 import com.aven.core.domain.usecase.room.GetRoomsUseCase
 import com.aven.core.domain.usecase.room.JoinRoomUseCase
 import com.aven.core.model.Interest
@@ -37,6 +38,7 @@ import org.junit.Test
 class CommunityViewModelTest {
 
     private val getRoomsUseCase = mockk<GetRoomsUseCase>()
+    private val getJoinedRoomsUseCase = mockk<GetJoinedRoomsUseCase>()
     private val joinRoomUseCase = mockk<JoinRoomUseCase>()
     private val createRoomUseCase = mockk<CreateRoomUseCase>()
     private val interestRepository = mockk<InterestRepository>()
@@ -47,6 +49,7 @@ class CommunityViewModelTest {
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         every { getRoomsUseCase() } returns flowOf(Resource.Success(emptyList()))
+        every { getJoinedRoomsUseCase() } returns flowOf(Resource.Success(emptyList()))
         every { interestRepository.getAllInterests() } returns flowOf(Resource.Success(emptyList()))
         every { interestRepository.getMyInterestIds() } returns flowOf(Resource.Success(emptyList()))
         coEvery { profileSuggestionRepository.getSuggestions() } returns Resource.Success(emptyList())
@@ -122,15 +125,31 @@ class CommunityViewModelTest {
 
     @Test
     fun `joining a room calls back on success`() = runTest {
+        val room = Room("room-1", "design", "Design after hours", RoomType.TEXT)
         coEvery { joinRoomUseCase("room-1") } returns Resource.Success(Unit)
         val viewModel = createViewModel()
         var joined = false
 
-        viewModel.joinRoom("room-1") { joined = true }
+        viewModel.joinRoom(room) { joined = true }
         advanceUntilIdle()
 
         assertTrue(joined)
         assertEquals(null, viewModel.uiState.joiningRoomId)
+        assertTrue("room-1" in viewModel.uiState.joinedRoomIds)
+    }
+
+    @Test
+    fun `already joined room opens without rejoining`() = runTest {
+        val room = Room("room-1", "design", "Design after hours", RoomType.TEXT)
+        every { getJoinedRoomsUseCase() } returns flowOf(Resource.Success(listOf(room)))
+        val viewModel = createViewModel()
+        var opened = false
+
+        viewModel.joinRoom(room) { opened = true }
+        advanceUntilIdle()
+
+        assertTrue(opened)
+        coVerify(exactly = 0) { joinRoomUseCase(any()) }
     }
 
     @Test
@@ -177,6 +196,7 @@ class CommunityViewModelTest {
 
     private fun createViewModel() = CommunityViewModel(
         getRoomsUseCase,
+        getJoinedRoomsUseCase,
         joinRoomUseCase,
         createRoomUseCase,
         interestRepository,

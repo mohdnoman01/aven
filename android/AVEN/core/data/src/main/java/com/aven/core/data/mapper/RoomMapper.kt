@@ -8,5 +8,6 @@ fun SupabaseRoom.toDomain(): Room = Room(
     id = id,
     communityId = communityId,
     name = name,
-    type = runCatching { RoomType.valueOf(type) }.getOrDefault(RoomType.TEXT)
+    type = runCatching { RoomType.valueOf(type) }.getOrDefault(RoomType.TEXT),
+    isDirect = isDirect
 )

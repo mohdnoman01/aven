@@ -1,15 +1,20 @@
-package com.aven.feature.chat
+﻿package com.aven.feature.chat
 
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -43,9 +49,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,9 +61,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -76,6 +86,8 @@ import com.aven.core.designsystem.theme.AvenViolet
 import com.aven.core.designsystem.theme.AvenVioletSoft
 import com.aven.core.designsystem.theme.TextMuted
 import com.aven.core.model.MessageType
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 @Composable
 fun ChatScreen(
@@ -87,20 +99,61 @@ fun ChatScreen(
     roomName: String? = null,
     currentUserId: String? = null
 ) {
-    ChatThreadScreen(roomId = roomId, roomName = roomName, currentUserId = currentUserId)
+    if (roomId.isNullOrBlank()) {
+        ChatHomeScreen(onOpenCommunity = onOpenCommunity, onOpenFriends = onOpenFriends, onOpenChat = onOpenChat)
+    } else {
+        ChatThreadScreen(roomId = roomId, roomName = roomName, currentUserId = currentUserId, onBack = onBack)
+    }
+}
+
+@Composable
+private fun ChatHomeScreen(
+    onOpenCommunity: () -> Unit,
+    onOpenFriends: () -> Unit,
+    onOpenChat: (String, String) -> Unit,
+    viewModel: JoinedRoomsViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState
+    AvenGradientBackground {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
+            AvenScreenHeader(title = "Chats", subtitle = "Rooms you joined.")
+            TextButton(onClick = onOpenFriends) { Text("Find friends", color = AvenVioletSoft) }
+            when {
+                state.loading -> AvenStatePanel(title = "Loading", message = "Getting your rooms...")
+                state.error != null -> AvenStatePanel(title = "Could not load rooms", message = state.error.orEmpty(), primaryLabel = "Try again", onPrimary = viewModel::load)
+                state.rooms.isEmpty() -> AvenStatePanel(title = "No chats yet", message = "Find friends to start a direct message, or join a room from Community.", primaryLabel = "Open Community", onPrimary = onOpenCommunity)
+                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                    items(state.rooms, key = { it.id }) { room ->
+                        Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AvenSurface).border(1.dp, AvenBorder, RoundedCornerShape(16.dp)).clickable { onOpenChat(room.id, room.name) }.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                            Column {
+                                val direct = room.isDirect || room.communityId == "dm"
+                                Text(room.name.ifBlank { if (direct) "Direct message" else "Room" }, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
+                                Text(if (direct) "Direct message" else "Room", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUserId: String? = null, viewModel: ChatViewModel = hiltViewModel()) {
+fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUserId: String? = null, onBack: () -> Unit = {}, viewModel: ChatViewModel = hiltViewModel()) {
     val state by viewModel.uiState
     val context = LocalContext.current
     val listState = rememberLazyListState()
     var showStickers by remember { mutableStateOf(false) }
     var previewMessage by remember { mutableStateOf<ChatMessage?>(null) }
+    var actionMessage by remember { mutableStateOf<ChatMessage?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val maxPickerItems = remember {
-        val limit = runCatching { MediaStore.getPickImagesMaxLimit() }.getOrDefault(Int.MAX_VALUE)
+        val limit = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { MediaStore.getPickImagesMaxLimit() }.getOrDefault(Int.MAX_VALUE)
+        } else {
+            Int.MAX_VALUE
+        }
         minOf(10, limit).coerceAtLeast(2)
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxPickerItems)) { uris ->
@@ -111,6 +164,15 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
     LaunchedEffect(state.messages.firstOrNull()?.id) {
         if (state.messages.isNotEmpty()) listState.animateScrollToItem(0)
     }
+    // reverseLayout: the last index is the visual top (oldest end).
+    val reachedOlderEnd by remember {
+        derivedStateOf {
+            state.messages.isNotEmpty() && listState.firstVisibleItemIndex >= state.messages.lastIndex - 2
+        }
+    }
+    LaunchedEffect(reachedOlderEnd) {
+        if (reachedOlderEnd) viewModel.loadOlder()
+    }
 
     AvenGradientBackground {
         Column(
@@ -120,7 +182,7 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            AvenScreenHeader(title = state.roomName, subtitle = "Keep it real.")
+            AvenScreenHeader(title = state.roomName, subtitle = "Keep it real.", onBack = onBack)
             if (state.error != null) {
                 Text(state.error.orEmpty(), color = AvenVioletSoft, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
             }
@@ -137,13 +199,36 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                         onImageClick = {
                             previewMessage = it
                             viewModel.consumeImageView(it)
-                        }
+                        },
+                        onLongPress = { actionMessage = it },
+                        onReply = { viewModel.startReply(it) }
                     )
+                }
+                if (state.isLoadingOlder) {
+                    item(key = "older-loading") {
+                        Text(
+                            text = "Loading older messages…",
+                            color = TextMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    }
                 }
             }
 
             state.selectionHint?.let {
                 Text(it, color = AvenVioletSoft, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 6.dp))
+            }
+
+            state.replyingTo?.let { target ->
+                ComposerContextBar(
+                    label = "Replying to ${target.senderName.ifBlank { "message" }}",
+                    body = target.preview(),
+                    onClose = viewModel::cancelComposerContext
+                )
+            }
+            state.editingMessageId?.let {
+                ComposerContextBar(label = "Editing message", body = "Update and send", onClose = viewModel::cancelComposerContext)
             }
 
             if (state.selectedImageUris.isNotEmpty()) {
@@ -183,6 +268,7 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                 draft = state.draft,
                 hasImages = state.selectedImageUris.isNotEmpty(),
                 sending = state.sending,
+                isEditing = state.editingMessageId != null,
                 onDraftChange = viewModel::onDraftChange,
                 onPickImages = {
                     picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -232,6 +318,21 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
         }
     }
 
+    actionMessage?.let { message ->
+        ModalBottomSheet(onDismissRequest = { actionMessage = null }, sheetState = sheetState) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { viewModel.startReply(message); actionMessage = null }, modifier = Modifier.fillMaxWidth()) { Text("Reply", color = AvenLavender) }
+                if (message.isMine && !message.isDeleted && message.type == MessageType.TEXT) {
+                    TextButton(onClick = { viewModel.startEdit(message); actionMessage = null }, modifier = Modifier.fillMaxWidth()) { Text("Edit", color = AvenLavender) }
+                }
+                if (message.isMine && !message.isDeleted) {
+                    TextButton(onClick = { viewModel.unsendMessage(message); actionMessage = null }, modifier = Modifier.fillMaxWidth()) { Text("Unsend", color = AvenVioletSoft) }
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+
     if (showStickers) {
         ModalBottomSheet(onDismissRequest = { showStickers = false }, sheetState = sheetState) {
             AvenStatePanel(
@@ -244,45 +345,117 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun MessageRow(message: ChatMessage, onImageClick: (ChatMessage) -> Unit) {
+private fun MessageRow(
+    message: ChatMessage,
+    onImageClick: (ChatMessage) -> Unit,
+    onLongPress: (ChatMessage) -> Unit,
+    onReply: (ChatMessage) -> Unit
+) {
     val limited = message.type == MessageType.PHOTO && message.viewLimit != com.aven.core.model.ViewLimit.UNLIMITED
     val consumed = limited && message.myViewCount >= message.viewLimit.value
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = if (message.isMine) Arrangement.End else Arrangement.Start) {
-        if (message.type == MessageType.PHOTO && (message.imageUri != null || message.mediaUrl != null)) {
-            if (consumed && !message.isMine) {
-                Box(
-                    modifier = Modifier.widthIn(max = 240.dp).clip(RoundedCornerShape(18.dp)).background(AvenSurface).border(1.dp, AvenBorder, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 12.dp)
-                ) { Text("Opened", color = TextMuted, style = MaterialTheme.typography.bodyMedium) }
-            } else {
-                SubcomposeAsyncImage(
-                    model = message.imageUri ?: message.mediaUrl,
-                    contentDescription = "Image message",
-                    modifier = Modifier.widthIn(max = 240.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(18.dp)).clickable { onImageClick(message) },
-                    contentScale = ContentScale.Fit
-                ) {
-                    when (painter.state) {
-                        is AsyncImagePainter.State.Loading -> Box(Modifier.size(180.dp, 120.dp).background(AvenSurface, RoundedCornerShape(18.dp)))
-                        is AsyncImagePainter.State.Error -> Box(Modifier.size(180.dp, 120.dp).background(AvenSurface, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { Text("Image unavailable", color = TextMuted) }
-                        else -> SubcomposeAsyncImageContent()
+    val offsetX = remember(message.id) { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val replyTrigger = 72f
+    val maxOffset = 120f
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pointerInput(message.id, message.isDeleted) {
+                if (message.isDeleted) return@pointerInput
+                detectHorizontalDragGestures(
+                    onHorizontalDrag = { _, dragAmount ->
+                        val next = (offsetX.value + dragAmount).coerceIn(-maxOffset, maxOffset)
+                        scope.launch { offsetX.snapTo(next) }
+                    },
+                    onDragEnd = {
+                        val shouldReply = kotlin.math.abs(offsetX.value) >= replyTrigger
+                        scope.launch {
+                            offsetX.animateTo(0f)
+                            if (shouldReply) onReply(message)
+                        }
+                    },
+                    onDragCancel = { scope.launch { offsetX.animateTo(0f) } }
+                )
+            },
+        horizontalArrangement = if (message.isMine) Arrangement.End else Arrangement.Start
+    ) {
+        Box(modifier = Modifier.offset { IntOffset(offsetX.value.roundToInt(), 0) }) {
+            if (message.isDeleted) {
+                Bubble(message.isMine, onLongPress = { onLongPress(message) }) {
+                    Text("Message unsent", color = TextMuted, style = MaterialTheme.typography.bodyMedium)
+                }
+            } else if (message.type == MessageType.PHOTO && (message.imageUri != null || message.mediaUrl != null)) {
+                if (consumed && !message.isMine) {
+                    Bubble(message.isMine, onLongPress = { onLongPress(message) }) { Text("Opened", color = TextMuted, style = MaterialTheme.typography.bodyMedium) }
+                } else {
+                    SubcomposeAsyncImage(
+                        model = message.imageUri ?: message.mediaUrl,
+                        contentDescription = "Image message",
+                        modifier = Modifier.widthIn(max = 240.dp).heightIn(max = 320.dp).clip(RoundedCornerShape(18.dp)).combinedClickable(onClick = { onImageClick(message) }, onLongClick = { onLongPress(message) }),
+                        contentScale = ContentScale.Fit
+                    ) {
+                        when (painter.state) {
+                            is AsyncImagePainter.State.Loading -> Box(Modifier.size(180.dp, 120.dp).background(AvenSurface, RoundedCornerShape(18.dp)))
+                            is AsyncImagePainter.State.Error -> Box(Modifier.size(180.dp, 120.dp).background(AvenSurface, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) { Text("Image unavailable", color = TextMuted) }
+                            else -> SubcomposeAsyncImageContent()
+                        }
+                    }
+                }
+            } else if (!message.text.isNullOrBlank()) {
+                Bubble(message.isMine, onLongPress = { onLongPress(message) }) {
+                    message.replyPreview?.let {
+                        Text(
+                            text = (message.replySenderName?.let { n -> "$n: " } ?: "") + it,
+                            color = TextMuted,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        )
+                    }
+                    Text(message.text.orEmpty(), color = if (message.isMine) AvenLavender else AvenLavenderMuted, style = MaterialTheme.typography.bodyMedium)
+                    if (message.editedAt != null) {
+                        Text("edited", color = TextMuted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
             }
-        } else if (!message.text.isNullOrBlank()) {
-            val shape = RoundedCornerShape(20.dp)
-            val bg = if (message.isMine) AvenViolet else AvenSurface
-            val border = if (message.isMine) null else AvenBorder
-            Box(
-                modifier = Modifier
-                    .widthIn(max = 280.dp)
-                    .clip(shape)
-                    .background(bg)
-                    .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
-                    .padding(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                Text(message.text.orEmpty(), color = if (message.isMine) AvenLavender else AvenLavenderMuted, style = MaterialTheme.typography.bodyMedium)
-            }
         }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Bubble(isMine: Boolean, onLongPress: () -> Unit, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    val bg = if (isMine) AvenViolet else AvenSurface
+    val border = if (isMine) null else AvenBorder
+    Box(
+        modifier = Modifier
+            .widthIn(max = 280.dp)
+            .clip(shape)
+            .background(bg)
+            .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
+            .combinedClickable(onClick = {}, onLongClick = onLongPress)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Column { content() }
+    }
+}
+
+@Composable
+private fun ComposerContextBar(label: String, body: String, onClose: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(AvenSurface).border(1.dp, AvenBorder, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, color = AvenVioletSoft, style = MaterialTheme.typography.labelSmall)
+            Text(body, color = TextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        AvenIconButton(icon = Icons.Default.Close, contentDescription = "Cancel", onClick = onClose, tint = AvenLavenderMuted)
     }
 }
 
@@ -291,12 +464,13 @@ private fun ComposerBar(
     draft: String,
     hasImages: Boolean,
     sending: Boolean,
+    isEditing: Boolean,
     onDraftChange: (String) -> Unit,
     onPickImages: () -> Unit,
     onStickerClick: () -> Unit,
     onSend: () -> Unit
 ) {
-    val canSend = (draft.isNotBlank() || hasImages) && !sending
+    val canSend = (draft.isNotBlank() || (hasImages && !isEditing)) && !sending
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -323,7 +497,7 @@ private fun ComposerBar(
         AnimatedContent(targetState = canSend || sending, label = "composer-action") { showSend ->
             if (showSend) {
                 TextButton(onClick = onSend, enabled = canSend, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(if (sending) "..." else "Send", color = AvenVioletSoft)
+                    Text(if (sending) "..." else if (isEditing) "Save" else "Send", color = AvenVioletSoft)
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -350,3 +524,11 @@ private fun StickerButton(onClick: () -> Unit) {
         }
     }
 }
+
+private fun ChatMessage.preview(): String = when {
+    isDeleted -> "Message unsent"
+    type == MessageType.PHOTO -> "Photo"
+    !text.isNullOrBlank() -> text
+    else -> "Message"
+}
+

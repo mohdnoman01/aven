@@ -1,8 +1,9 @@
-package com.aven.feature.chat
+﻿package com.aven.feature.chat
 
 import com.aven.core.common.result.AppError
 import com.aven.core.common.result.Resource
 import com.aven.core.domain.repository.AuthRepository
+import com.aven.core.domain.repository.FollowRepository
 import com.aven.core.domain.repository.FriendRepository
 import com.aven.core.model.Friend
 import com.aven.core.model.FriendshipStatus
@@ -29,6 +30,7 @@ import org.junit.Test
 class FriendsViewModelTest {
 
     private val repository = mockk<FriendRepository>()
+    private val followRepository = mockk<FollowRepository>()
     private val authRepository = mockk<AuthRepository>()
     private val friend = Friend(
         user = User("u2", "tikhi_panipuri", ""),
@@ -43,6 +45,7 @@ class FriendsViewModelTest {
         every { repository.getFriends() } returns flowOf(Resource.Success(listOf(friend)))
         every { repository.getIncomingRequests() } returns flowOf(Resource.Success(emptyList()))
         every { repository.getOutgoingRequests() } returns flowOf(Resource.Success(emptyList()))
+        coEvery { followRepository.getFollowingIds() } returns Resource.Success(emptySet())
     }
 
     @After
@@ -53,7 +56,7 @@ class FriendsViewModelTest {
     @Test
     fun `start chat opens the direct room with the friend username`() = runTest {
         coEvery { repository.createDirectRoom("u2") } returns Resource.Success("dm-1")
-        val viewModel = FriendsViewModel(repository, authRepository)
+        val viewModel = FriendsViewModel(repository, followRepository, authRepository)
         var opened: Pair<String, String>? = null
 
         viewModel.startChat(friend) { roomId, name -> opened = roomId to name }
@@ -65,7 +68,7 @@ class FriendsViewModelTest {
     @Test
     fun `failed friend request keeps the error on screen`() = runTest {
         coEvery { repository.sendFriendRequest("u2") } returns Resource.Error(AppError.NetworkError())
-        val viewModel = FriendsViewModel(repository, authRepository)
+        val viewModel = FriendsViewModel(repository, followRepository, authRepository)
 
         viewModel.sendRequest(friend)
         advanceUntilIdle()
@@ -82,7 +85,7 @@ class FriendsViewModelTest {
             flowOf(Resource.Success(listOf(friend))),
             flowOf(Resource.Success(listOf(otherFriend)))
         )
-        val viewModel = FriendsViewModel(repository, authRepository)
+        val viewModel = FriendsViewModel(repository, followRepository, authRepository)
 
         auth.emit(User("u1", "me", ""))
         advanceUntilIdle()

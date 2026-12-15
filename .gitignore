@@ -31,3 +31,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local issue notes
+docs/CURRENT_ISSUES.local.md
+docs/*.local.md

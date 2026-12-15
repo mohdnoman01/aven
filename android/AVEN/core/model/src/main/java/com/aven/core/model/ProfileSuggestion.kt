@@ -4,5 +4,6 @@ data class ProfileSuggestion(
     val id: String,
     val username: String,
     val bio: String?,
-    val sharedInterestCount: Int
+    val sharedInterestCount: Int,
+    val avatarUrl: String? = null
 )

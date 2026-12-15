@@ -21,6 +21,26 @@
 - Account deletion and data-retention workflows.
 - Incident response owner and contact path.
 
+## Beta 2 controls in place
+
+- Signed-in users can only list direct-message rooms they belong to, and
+  private communities only when they are owner or member.
+- Social writes are rate-limited per hour (friend requests, follows,
+  community joins); responses can only change relationship status, never
+  the participants.
+- Profile photos are served only from each user's own folder in the public
+  avatars bucket; uploads are size- and type-limited. Story media lives in
+  a private bucket, readable only for live stories matching the audience.
+- Errors shown in the app come from a fixed mapping of known cases; raw
+  exception or server text is never displayed, and release builds log no
+  request headers, tokens or message bodies.
+- Account deletion is available in Settings: sent messages are anonymized
+  (sender removed, text kept), and profile, relationships, memberships and
+  feedback rows are deleted. Stored media objects follow-up cleanup is
+  tracked as an operations task.
+- App backups are disabled, cleartext traffic stays off in release builds,
+  and the build runs security-relevant lint checks in CI.
+
 ## Privacy engineering
 
 - Inventory data collected and document purpose/legal basis.
