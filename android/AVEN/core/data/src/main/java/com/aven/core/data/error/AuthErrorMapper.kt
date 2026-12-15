@@ -14,14 +14,10 @@ fun Throwable.toAppError(): AppError = when (this) {
     else -> AppError.UnknownError(safeUnknownMessage(message))
 }
 
-// Raw exception messages can contain request headers/tokens - never show them.
-private fun safeUnknownMessage(raw: String?): String {
-    val message = raw?.trim().orEmpty()
-    if (message.isEmpty() || message.length > 200 ||
-        "bearer" in message.lowercase() || "authorization" in message.lowercase() || "headers:" in message.lowercase()
-    ) return "An unexpected error occurred."
-    return message
-}
+// Unknown throwables never surface raw text: exception messages can embed
+// request headers, tokens or signed URLs. Known cases map above; the rest
+// use one generic line.
+private fun safeUnknownMessage(raw: String?): String = "An unexpected error occurred."
 
 private fun authMessage(raw: String?): String {
     val message = raw.orEmpty().lowercase()

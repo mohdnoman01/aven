@@ -4,6 +4,7 @@ import com.aven.core.common.result.AppError
 import com.aven.core.network.supabase.SupabaseAuthException
 import com.aven.core.network.supabase.SupabaseNetworkException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -217,6 +218,41 @@ class AuthErrorMapperTest {
         ).toAppError()
 
         assertEquals("Rooms are temporarily unavailable. Please try again later.", error.message)
+    }
+
+    @Test
+    fun `unknown throwables never surface raw text`() {
+        val payloads = listOf(
+            "Request failed Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart",
+            "Headers: [apikey=[sb_publishable_example], Authorization=[Bearer eyJhbGciOiJIUzI1NiJ9.x]]",
+            "GET https://proj.supabase.co/storage/v1/object/x.jpg?token=abc123&signature=deadbeef failed",
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.dozensign",
+            "x".repeat(500),
+            "boom"
+        )
+
+        payloads.forEach { payload ->
+            val error = RuntimeException(payload).toAppError()
+
+            assertEquals("An unexpected error occurred.", error.message)
+            assertFalse(error.message.contains("Bearer"))
+            assertFalse(error.message.contains("eyJ"))
+            assertFalse(error.message.contains("token="))
+            assertFalse(error.message.contains("signature"))
+            assertFalse(error.message.contains("apikey"))
+        }
+    }
+
+    @Test
+    fun `auth errors with credential material in server text map to fixed friendly text`() {
+        val error = SupabaseAuthException(
+            serverMessage = "Invalid login credentials Bearer eyJhbGciOiJIUzI1NiJ9.leaked",
+            message = "Invalid login credentials"
+        ).toAppError()
+
+        assertEquals("Incorrect email or password.", error.message)
+        assertFalse(error.message.contains("eyJ"))
+        assertFalse(error.message.contains("Bearer"))
     }
 
     @Test
