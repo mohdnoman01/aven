@@ -4,6 +4,7 @@ Date: 2026-12-14
 Repo: `mohdnoman01/aven` (local checkout)
 Branch: `feat/social-follows-avatars-search` (branched from `aven/chat-media-ui` @ `5cf0a02`)
 Status: **Committed locally, not yet pushed.** Owner runs `git push -u origin feat/social-follows-avatars-search` after review. Commits:
+
 - `9b0b1a9` chore(db): record follows and avatars/stories migrations
 - `8b3aac0` fix(security): sanitize storage and unknown error messages
 - `7cab806` feat(social): follows, search, avatars, notifications, update check (45 files)
@@ -73,10 +74,12 @@ supabase --workdir backend db push --remote
 **Storage buckets:** `message-media` (private, signed URLs, pre-existing), `avatars` (public, new), `stories` (private, new).
 
 **Migrations (17 files in `backend/supabase/migrations/`):** through `20261210120000_message_reply_edit_unsend.sql` were applied before this session. Applied by owner 2026-12-14 via `db push --remote`:
+
 - `20261211005603_follows.sql` — `follows` table (follower/following PK, no-self check), `profiles.is_private`, `follows.status` accepted/pending, RLS (insert must match target privacy; target can update/delete).
 - `20261211010200_avatars_and_stories.sql` — buckets + own-folder storage policies (using `storage.foldername(name)[1]`), `stories` (audience public/friends, 24h expiry), `story_views`, RLS incl. follower-based story reads.
 
 **Pending (created locally, NOT yet applied remotely):**
+
 - `20261211010300_fix_storage_folder_policies.sql` — replaces avatar/story-media write policies with `split_part(name,'/',1) = auth.uid()::text`. **Owner action required:** `supabase --workdir backend db push --remote`, then commit the file. Code path confirmed: bucket `avatars` via `from("avatars")`, object name `{uid}/avatar.jpg` — so `split_part(name,'/',1)` is the owner uid. Until applied, avatar uploads fail safely (generic error, no token leak).
 
 ## 6. Feature status F1–F12 (evidence-based)
@@ -99,17 +102,20 @@ supabase --workdir backend db push --remote
 ## 7. Work done in the latest session (avatar + one security fix)
 
 **Avatar photo display — plumbing completed:**
+
 - `SupabaseFriend` gained `avatarUrl` (search + friend/incoming/outgoing rows read `avatar_url`); `FriendMapper` passes it to domain `User`; `FriendsScreen` (3 call sites) passes `avatarUrl = friend.user.avatarUrl`.
 - `ProfileSuggestion` chain (`SupabaseProfileSuggestion` ← `get_profile_suggestions` RPC `avatar_url` → `InterestMapper` → domain model default `null` keeps old constructor calls compiling) → `CommunityScreen.PersonSuggestionCard` passes `avatarUrl`, and now passes full username as `name` (initial derived inside `AvenAvatar`).
 - Message bubbles still render no avatars by design (name/text only); `Message.senderAvatarUrl` exists in model/DB but is unused in UI.
 
 **Avatar upload (new):**
+
 - `AvenAvatar` (designsystem) now depends on Coil: if `avatarUrl` non-blank it renders `AsyncImage` (Crop), else gradient + initial. **New dependency:** `coil-compose` added to `:core:designsystem`.
 - Flow: Profile → "Change photo" (`ActivityResultContracts.GetContent`, `image/*`) → `ProfileViewModel.onAvatarPicked` decodes on IO, downscales to max 1024px, re-encodes JPEG q85 → `ProfileRepository.uploadAvatar` → `SupabaseStorageDataSource.uploadAvatar` uploads to `avatars/{uid}/avatar.jpg` (upsert) and returns the public bucket URL → `SupabaseProfileDataSource.updateAvatarUrl` writes `profiles.avatar_url` → profile reload shows the photo.
 - `:feature:profile` gained `libs.androidx.activity.compose`.
 - Known limitation: decoded bitmaps do **not** apply EXIF orientation — camera photos with rotation metadata may upload sideways. Not yet handled.
 
 **Security bug found + fixed during emulator QA (important):**
+
 - Storage upload failures threw raw supabase-kt `RestException`s whose message embeds request headers **including the user's bearer JWT**. `AuthErrorMapper.toAppError`'s fallback branch put that raw message into `AppError.UnknownError`, and screens display `error.message` — i.e. the access token was rendered in the UI. Reproduced on emulator.
 - Fixes: (1) `SupabaseStorageDataSource` now wraps all storage calls (`storageCall`): `RestException` → sanitized `SupabaseAuthException("Storage request failed")`, IO failures → `SupabaseNetworkException`; also applied to pre-existing `uploadMessageMedia`. (2) `AuthErrorMapper.safeUnknownMessage` drops any unknown-error message containing bearer/authorization/headers or >200 chars. Re-verified on emulator: failures now show generic "Something went wrong. Please try again."
 - Note: during QA the test account's JWT was visible in local emulator logs/screenshot only (not shared). Token rotates on refresh; still, treat storage error paths as sensitive in future reviews.
