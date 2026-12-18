@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AVEN — Small rooms. Real replies.</title>
+<meta name="description" content="AVEN is a conversation-first app for finding your people through interest rooms — no doomscrolling, no follower counts.">
+<style>
+  :root {
+    --bg: #0d0a1a;
+    --surface: #171233;
+    --line: #2a2154;
+    --text: #f2efff;
+    --muted: #b9b3d9;
+    --lavender: #c9b8ff;
+    --accent: #2ee6a8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.6;
+  }
+  a { color: var(--lavender); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(13, 10, 26, 0.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  .nav { display: flex; align-items: center; gap: 28px; height: 64px; }
+  .brand { font-weight: 800; letter-spacing: 6px; font-size: 18px; color: var(--lavender); text-decoration: none; }
+  .nav a { text-decoration: none; color: var(--muted); font-size: 15px; }
+  .nav a:hover { color: var(--text); }
+  .nav .spacer { flex: 1; }
+  .hero { padding: 96px 0 72px; text-align: center; }
+  .hero h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.15; margin: 0 0 18px; }
+  .hero p.lead { font-size: 19px; color: var(--muted); max-width: 640px; margin: 0 auto 32px; }
+  .btn {
+    display: inline-block; padding: 14px 28px; border-radius: 999px;
+    background: var(--accent); color: #06110d; font-weight: 700; text-decoration: none;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn.secondary { background: transparent; color: var(--lavender); border: 1px solid var(--line); margin-left: 12px; }
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  section h2 { font-size: 30px; margin: 0 0 12px; }
+  section p { color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+  .card h3 { margin: 0 0 8px; font-size: 18px; }
+  .card p { margin: 0; font-size: 15px; }
+  .phone {
+    max-width: 340px; margin: 32px auto 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 28px;
+    padding: 24px 20px; text-align: left;
+  }
+  .phone .room { border-top: 1px solid var(--line); padding: 14px 4px; }
+  .phone .room:first-child { border-top: none; }
+  .phone .tag { color: var(--accent); font-size: 11px; letter-spacing: 2px; font-weight: 700; }
+  .phone .name { font-size: 18px; font-weight: 700; }
+  .phone .sub { color: var(--muted); font-size: 14px; }
+  details { border-top: 1px solid var(--line); padding: 16px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--muted); margin: 10px 0 0; }
+  .download { text-align: center; }
+  .download .meta { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  footer { border-top: 1px solid var(--line); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .row { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="./">AVEN</a>
+    <a href="#rooms">Rooms</a>
+    <a href="#people">People</a>
+    <a href="#questions">Questions</a>
+    <span class="spacer"></span>
+    <a href="https://github.com/mohdnoman01/aven">GitHub</a>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap">
+      <h1>Find your people.<br>Small rooms. Real replies.</h1>
+      <p class="lead">
+        AVEN is a conversation-first app for talking with strangers who share your interests —
+        without doomscrolling, follower counts, or being judged. Join a room, say hello,
+        and actually talk.
+      </p>
+      <a class="btn" href="#download">Download for Android</a>
+      <a class="btn secondary" href="#rooms">See how it works</a>
+
+      <div class="phone" aria-hidden="true">
+        <div class="room">
+          <div class="tag">TONIGHT</div>
+          <div class="name">General</div>
+          <div class="sub">Open the room you already joined.</div>
+        </div>
+        <div class="room">
+          <div class="tag">DIRECT MESSAGE</div>
+          <div class="name">tikhi_panipuri</div>
+          <div class="sub">Open your conversation.</div>
+        </div>
+        <div class="room">
+          <div class="tag">JOINED · VOICE</div>
+          <div class="name">gaming</div>
+          <div class="sub">Open the room you already joined.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="rooms">
+    <div class="wrap">
+      <h2>Rooms built around interests</h2>
+      <p>
+        Gamers, developers, music, movies, readers, singers — pick an interest, find a room,
+        and read what it is about before you join. No infinite feed. When you are caught up,
+        you are done.
+      </p>
+      <div class="grid">
+        <div class="card">
+          <h3>Finite by design</h3>
+          <p>Home shows friends' stories on top, then the rooms you already joined. Nothing endless to scroll.</p>
+        </div>
+        <div class="card">
+          <h3>Join and talk</h3>
+          <p>Text, photos and stickers in a familiar DM-style chat, with realtime replies from the room.</p>
+        </div>
+        <div class="card">
+          <h3>Create your own</h3>
+          <p>Start a room for your interest with a clear topic, so others can tell who it is for before joining.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="people">
+    <div class="wrap">
+      <h2>People first, counts nowhere</h2>
+      <p>
+        AVEN has no follower counts, no likes leaderboard, and no rankings. Search finds people
+        and rooms through mutual connections. Friends and private follows always ask first —
+        nothing happens without a yes.
+      </p>
+      <div class="grid">
+        <div class="card">
+          <h3>Private by choice</h3>
+          <p>Turn on a private profile and new followers need your approval, delivered in Notifications.</p>
+        </div>
+        <div class="card">
+          <h3>Delete means delete</h3>
+          <p>Settings includes a real delete-account flow. Messages you sent stay in shared rooms without your name.</p>
+        </div>
+        <div class="card">
+          <h3>Moments, honestly</h3>
+          <p>24-hour stories are on the roadmap. Until they ship, AVEN says so instead of faking them.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" class="download">
+    <div class="wrap">
+      <h2>Download AVEN</h2>
+      <p>Free during the closed beta. Pick your download:</p>
+      <p>
+        <a class="btn" href="https://github.com/mohdnoman01/aven/releases/tag/v1.0.0-beta.4">Android — latest beta APK</a>
+      </p>
+      <p class="meta">Android 8.0 or newer · ~4 MB · Closed beta — features and rules may still change.</p>
+    </div>
+  </section>
+
+  <section id="questions">
+    <div class="wrap">
+      <h2>Questions</h2>
+
+      <details>
+        <summary>Is AVEN on the Play Store?</summary>
+        <p>Not yet. AVEN is in a closed beta distributed through GitHub Releases. Download the APK, allow installs from that source once, and you are in. In-app update checks point you to new betas.</p>
+      </details>
+
+      <details>
+        <summary>Do I need an account?</summary>
+        <p>Yes — a username and email are enough. There is no phone number required, and no follower graph you did not ask for.</p>
+      </details>
+
+      <details>
+        <summary>How are rooms different from group chats elsewhere?</summary>
+        <p>Rooms are interest-based and finite: you join rooms you chose, read the topic first, and when you are caught up you are done. Personal chats stay between friends in the same familiar UI.</p>
+      </details>
+
+      <details>
+        <summary>Can strangers message me?</summary>
+        <p>Direct messages in AVEN are between friends. Rooms are where you meet people who share an interest; friendships and follows are always permission-based.</p>
+      </details>
+
+      <details>
+        <summary>Is my data private?</summary>
+        <p>Messages are delivered over TLS and stored with per-user access rules. There is no end-to-end encryption claim at this stage. You can delete your account in Settings at any time.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <span>AVEN — a place to find your people.</span>
+    <span class="spacer" style="flex:1"></span>
+    <a href="https://github.com/mohdnoman01/aven/releases/tag/v1.0.0-beta.4">Download</a>
+    <a href="https://github.com/mohdnoman01/aven">GitHub</a>
+  </div>
+</footer>
+</body>
+</html>
