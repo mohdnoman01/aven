@@ -52,16 +52,39 @@
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
   .card h3 { margin: 0 0 8px; font-size: 18px; }
   .card p { margin: 0; font-size: 15px; }
-  .phone {
-    max-width: 340px; margin: 32px auto 0;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 28px;
-    padding: 24px 20px; text-align: left;
+  /* Splash intro — mirrors the app opening screen */
+  #splash {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    transition: opacity 0.6s ease, visibility 0.6s;
   }
-  .phone .room { border-top: 1px solid var(--line); padding: 14px 4px; }
-  .phone .room:first-child { border-top: none; }
-  .phone .tag { color: var(--accent); font-size: 11px; letter-spacing: 2px; font-weight: 700; }
-  .phone .name { font-size: 18px; font-weight: 700; }
-  .phone .sub { color: var(--muted); font-size: 14px; }
+  #splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  #splash .word {
+    font-size: 34px; font-weight: 800; letter-spacing: 10px; color: var(--lavender);
+    opacity: 0; transform: translateY(14px);
+    animation: rise 0.8s ease forwards;
+  }
+  #splash .tagline {
+    color: var(--muted); font-size: 15px; letter-spacing: 1px;
+    opacity: 0; transform: translateY(10px);
+    animation: rise 0.8s ease 0.25s forwards;
+  }
+  #splash .bar {
+    width: 140px; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden;
+    opacity: 0; animation: rise 0.8s ease 0.35s forwards;
+  }
+  #splash .bar i {
+    display: block; height: 100%; width: 40%;
+    background: var(--accent); border-radius: 999px;
+    animation: slide 1.1s ease-in-out infinite;
+  }
+  @keyframes rise { to { opacity: 1; transform: translateY(0); } }
+  @keyframes slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(360%); } }
+  @media (prefers-reduced-motion: reduce) {
+    #splash .word, #splash .tagline, #splash .bar { animation: none; opacity: 1; transform: none; }
+    #splash .bar i { animation: none; }
+  }
   details { border-top: 1px solid var(--line); padding: 16px 0; }
   summary { cursor: pointer; font-weight: 600; }
   details p { color: var(--muted); margin: 10px 0 0; }
@@ -72,6 +95,11 @@
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">
+  <div class="word">A V E N</div>
+  <div class="tagline">Small rooms. Real replies.</div>
+  <div class="bar"><i></i></div>
+</div>
 <header>
   <div class="wrap nav">
     <a class="brand" href="./">AVEN</a>
@@ -94,24 +122,6 @@
       </p>
       <a class="btn" href="#download">Download for Android</a>
       <a class="btn secondary" href="#rooms">See how it works</a>
-
-      <div class="phone" aria-hidden="true">
-        <div class="room">
-          <div class="tag">TONIGHT</div>
-          <div class="name">General</div>
-          <div class="sub">Open the room you already joined.</div>
-        </div>
-        <div class="room">
-          <div class="tag">DIRECT MESSAGE</div>
-          <div class="name">tikhi_panipuri</div>
-          <div class="sub">Open your conversation.</div>
-        </div>
-        <div class="room">
-          <div class="tag">JOINED · VOICE</div>
-          <div class="name">gaming</div>
-          <div class="sub">Open the room you already joined.</div>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -216,5 +226,13 @@
     <a href="https://github.com/mohdnoman01/aven">GitHub</a>
   </div>
 </footer>
+<script>
+(function () {
+  var splash = document.getElementById('splash');
+  function hide() { if (splash) splash.classList.add('done'); }
+  window.addEventListener('load', function () { setTimeout(hide, 1400); });
+  setTimeout(hide, 2600);
+})();
+</script>
 </body>
 </html>
