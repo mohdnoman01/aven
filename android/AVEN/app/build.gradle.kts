@@ -32,6 +32,21 @@ android {
                 keyPassword = "android"
             }
         }
+        // Release signing from CI environment secrets (see .github/workflows/release.yml).
+        // When the env vars are absent (local builds), the release type falls back
+        // to the debug config below so local builds keep working unchanged.
+        val releaseKeystorePath = providers.environmentVariable("KEYSTORE_PATH").orNull
+        val releaseKeystorePassword = providers.environmentVariable("KEYSTORE_PASSWORD").orNull
+        val releaseKeyAlias = providers.environmentVariable("KEY_ALIAS").orNull
+        val releaseKeyPassword = providers.environmentVariable("KEY_PASSWORD").orNull
+        if (!releaseKeystorePath.isNullOrBlank() && !releaseKeystorePassword.isNullOrBlank() && !releaseKeyAlias.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword ?: releaseKeystorePassword
+            }
+        }
     }
 
     buildTypes {
@@ -44,7 +59,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {
