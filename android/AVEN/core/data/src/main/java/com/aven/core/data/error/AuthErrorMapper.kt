@@ -45,6 +45,23 @@ private fun authMessage(raw: String?): String {
             "Too many attempts. Please wait and try again."
         "create_or_get_direct_room" in message ->
             "Direct messages are temporarily unavailable. Please try again later."
+        "invalid_friend_request" in message -> "That request could not be sent."
+        "invalid_follow_request" in message -> "That follow could not be sent."
+        "target_not_found" in message -> "That content is no longer available."
+        "invalid_report" in message -> "That report could not be sent."
+        "not_room_admin" in message -> "Only room admins can do that."
+        "not_room_owner" in message -> "Only the room owner can do that."
+        "platform_room_readonly" in message -> "This room is managed by AVEN."
+        "cannot_remove_member" in message || "cannot_ban_member" in message ->
+            "That member cannot be removed by you."
+        "invalid_role" in message || "invalid_role_change" in message ->
+            "That role change is not allowed."
+        "invalid_room_description" in message -> "Keep the description under 280 characters."
+        "invalid_room_rules" in message -> "Keep the rules under 600 characters."
+        "invalid_room_tags" in message -> "Use up to 5 short tags (letters, numbers, underscores)."
+        "community_not_found" in message -> "That community is no longer available."
+        "message_not_found" in message -> "That message is no longer available."
+        "user_not_found" in message -> "That user is no longer available."
         "invalid_room_name" in message -> "Use a room name between 1 and 80 characters."
         "invalid_room_type" in message -> "This room type is not available."
         "invalid_community_name" in message -> "Use 3-60 letters, numbers or underscores."

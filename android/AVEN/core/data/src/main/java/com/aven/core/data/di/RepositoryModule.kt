@@ -9,7 +9,9 @@ import com.aven.core.data.repository.InterestRepositoryImpl
 import com.aven.core.data.repository.MessageRepositoryImpl
 import com.aven.core.data.repository.ProfileRepositoryImpl
 import com.aven.core.data.repository.ProfileSuggestionRepositoryImpl
+import com.aven.core.data.repository.RoomAdminRepositoryImpl
 import com.aven.core.data.repository.RoomRepositoryImpl
+import com.aven.core.data.repository.SafetyRepositoryImpl
 import com.aven.core.data.repository.SearchRepositoryImpl
 import com.aven.core.data.repository.UserRepositoryImpl
 import com.aven.core.domain.repository.AuthRepository
@@ -21,7 +23,9 @@ import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.MessageRepository
 import com.aven.core.domain.repository.ProfileRepository
 import com.aven.core.domain.repository.ProfileSuggestionRepository
+import com.aven.core.domain.repository.RoomAdminRepository
 import com.aven.core.domain.repository.RoomRepository
+import com.aven.core.domain.repository.SafetyRepository
 import com.aven.core.domain.repository.SearchRepository
 import com.aven.core.domain.repository.UserRepository
 import dagger.Binds
@@ -105,4 +109,16 @@ abstract class RepositoryModule {
     abstract fun bindSearchRepository(
         impl: SearchRepositoryImpl
     ): SearchRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindSafetyRepository(
+        impl: SafetyRepositoryImpl
+    ): SafetyRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindRoomAdminRepository(
+        impl: RoomAdminRepositoryImpl
+    ): RoomAdminRepository
 }
