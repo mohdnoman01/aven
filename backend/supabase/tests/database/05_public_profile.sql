@@ -45,8 +45,9 @@ select is(
   ARRAY['carol_t'], 'mutual friend sample lists the shared friend');
 
 reset role;
-insert into public.friendships (user_id, friend_id, status)
-values ('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'BLOCKED');
+select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
+select public.block_user('11111111-1111-1111-1111-111111111111');
+reset role;
 
 select pg_temp.act_as('11111111-1111-1111-1111-111111111111');
 select is(
