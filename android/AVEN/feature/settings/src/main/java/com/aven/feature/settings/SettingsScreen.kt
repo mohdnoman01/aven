@@ -166,6 +166,11 @@ fun SettingsScreen(
                 Text(text = message, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
             }
 
+            Spacer(Modifier.height(20.dp))
+            AvenSectionHeader(title = "Blocked users")
+            Spacer(Modifier.height(10.dp))
+            BlockedUsersSection()
+
             if (showDeleteDialog) {
                 AlertDialog(
                     onDismissRequest = { if (!deleteState.isDeleting) showDeleteDialog = false },
@@ -253,25 +258,27 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
-            AvenSectionHeader(title = "Privacy")
-            Spacer(Modifier.height(10.dp))
-            AvenGlassSurface {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Private account", style = MaterialTheme.typography.bodyLarge, color = AvenLavenderMuted)
-                            Text(
-                                if (state.user?.isPrivate == true) "New followers need your approval."
-                                else "Anyone can follow you instantly.",
-                                style = MaterialTheme.typography.bodySmall, color = TextSecondary
+            if (com.aven.core.common.BuildConfig.FOLLOWS_ENABLED) {
+                Spacer(Modifier.height(20.dp))
+                AvenSectionHeader(title = "Privacy")
+                Spacer(Modifier.height(10.dp))
+                AvenGlassSurface {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Private account", style = MaterialTheme.typography.bodyLarge, color = AvenLavenderMuted)
+                                Text(
+                                    if (state.user?.isPrivate == true) "New followers need your approval."
+                                    else "Anyone can follow you instantly.",
+                                    style = MaterialTheme.typography.bodySmall, color = TextSecondary
+                                )
+                            }
+                            Switch(
+                                checked = state.user?.isPrivate == true,
+                                onCheckedChange = { viewModel.setPrivate(it) },
+                                enabled = !state.isSaving && state.user != null
                             )
                         }
-                        Switch(
-                            checked = state.user?.isPrivate == true,
-                            onCheckedChange = { viewModel.setPrivate(it) },
-                            enabled = !state.isSaving && state.user != null
-                        )
                     }
                 }
             }

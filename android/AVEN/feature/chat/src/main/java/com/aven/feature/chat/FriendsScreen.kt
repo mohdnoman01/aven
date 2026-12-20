@@ -190,8 +190,10 @@ fun FriendsScreen(
                             }
                             val following = state.followingIds.contains(friend.user.id)
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { viewModel.toggleFollow(friend) }, enabled = !state.actionInFlight) {
-                                    Text(text = if (following) "Following" else "Follow", color = TextSecondary)
+                                if (com.aven.core.common.BuildConfig.FOLLOWS_ENABLED) {
+                                    TextButton(onClick = { viewModel.toggleFollow(friend) }, enabled = !state.actionInFlight) {
+                                        Text(text = if (following) "Following" else "Follow", color = TextSecondary)
+                                    }
                                 }
                                 when (label) {
                                     null -> TextButton(onClick = { viewModel.sendRequest(friend) }, enabled = !state.actionInFlight) {

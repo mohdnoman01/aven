@@ -6,6 +6,7 @@ import com.aven.core.common.result.Resource
 import com.aven.core.domain.repository.FollowRepository
 import com.aven.core.domain.repository.FriendRepository
 import com.aven.core.domain.repository.ProfileRepository
+import com.aven.core.domain.repository.SafetyRepository
 import com.aven.core.model.PublicProfile
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -29,6 +30,7 @@ class PublicProfileViewModelTest {
     private val profileRepository = mockk<ProfileRepository>()
     private val followRepository = mockk<FollowRepository>()
     private val friendRepository = mockk<FriendRepository>()
+    private val safetyRepository = mockk<SafetyRepository>()
 
     private val base = PublicProfile(
         id = "u2",
@@ -47,6 +49,8 @@ class PublicProfileViewModelTest {
         coEvery { friendRepository.acceptFriendRequest(any()) } returns Resource.Success(Unit)
         coEvery { friendRepository.declineFriendRequest(any()) } returns Resource.Success(Unit)
         coEvery { friendRepository.createDirectRoom(any()) } returns Resource.Success("room-1")
+        coEvery { safetyRepository.blockUser(any()) } returns Resource.Success(Unit)
+        coEvery { safetyRepository.reportContent(any(), any(), any(), any()) } returns Resource.Success(Unit)
     }
 
     @After
@@ -60,6 +64,7 @@ class PublicProfileViewModelTest {
             profileRepository = profileRepository,
             followRepository = followRepository,
             friendRepository = friendRepository,
+            safetyRepository = safetyRepository,
             savedStateHandle = SavedStateHandle(mapOf("userId" to "u2"))
         )
     }
@@ -138,6 +143,7 @@ class PublicProfileViewModelTest {
             profileRepository = profileRepository,
             followRepository = followRepository,
             friendRepository = friendRepository,
+            safetyRepository = safetyRepository,
             savedStateHandle = SavedStateHandle(mapOf("userId" to "u2"))
         )
 

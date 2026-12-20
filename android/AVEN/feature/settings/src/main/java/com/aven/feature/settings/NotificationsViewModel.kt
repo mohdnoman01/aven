@@ -42,7 +42,9 @@ class NotificationsViewModel @Inject constructor(
         viewModelScope.launch {
             uiState = uiState.copy(isLoading = true, error = null)
             val friends = (friendRepository.getIncomingRequests().first { it !is Resource.Loading } as? Resource.Success)?.data.orEmpty()
-            val pendingIds = (followRepository.getPendingFollowerIds() as? Resource.Success)?.data.orEmpty()
+            val pendingIds = if (com.aven.core.common.BuildConfig.FOLLOWS_ENABLED) {
+                (followRepository.getPendingFollowerIds() as? Resource.Success)?.data.orEmpty()
+            } else emptySet()
             val items = friends.map { f ->
                 NotificationItem(
                     id = "friend-${f.friendshipId ?: f.user.id}",

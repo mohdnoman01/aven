@@ -108,10 +108,12 @@ fun ProfileScreen(
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(label = "Followers", value = state.followersCount, modifier = Modifier.weight(1f))
-                StatCard(label = "Following", value = state.followingCount, modifier = Modifier.weight(1f))
+            if (com.aven.core.common.BuildConfig.FOLLOWS_ENABLED) {
+                Spacer(Modifier.height(20.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    StatCard(label = "Followers", value = state.followersCount, modifier = Modifier.weight(1f))
+                    StatCard(label = "Following", value = state.followingCount, modifier = Modifier.weight(1f))
+                }
             }
 
             Spacer(Modifier.height(20.dp))

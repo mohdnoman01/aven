@@ -9,6 +9,17 @@ android {
 
     defaultConfig {
         minSdk = 26
+        buildConfigField("Boolean", "FOLLOWS_ENABLED", "false")
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("Boolean", "FOLLOWS_ENABLED", "true")
+        }
     }
 
     compileOptions {

@@ -13,8 +13,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -22,7 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.aven.core.designsystem.components.AvenAvatar
+import com.aven.core.designsystem.components.AvenBlockDialog
 import com.aven.core.designsystem.components.AvenButton
+import com.aven.core.designsystem.components.AvenReportDialog
 import com.aven.core.designsystem.components.AvenGradientBackground
 import com.aven.core.designsystem.components.AvenScreenHeader
 import com.aven.core.designsystem.components.AvenStatePanel
@@ -39,6 +51,9 @@ fun PublicProfileScreen(
     viewModel: PublicProfileViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    var showBlockDialog by rememberSaveable { mutableStateOf(false) }
+    var showReportDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.openChatRoomId) {
         val roomId = state.openChatRoomId
@@ -56,11 +71,67 @@ fun PublicProfileScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 24.dp)
         ) {
-            AvenScreenHeader(
-                title = "Profile",
-                subtitle = "Their space, their rules.",
-                onBack = onBack
-            )
+            androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth()) {
+                AvenScreenHeader(
+                    title = "Profile",
+                    subtitle = "Their space, their rules.",
+                    onBack = onBack
+                )
+                if (state.profile != null && state.profile.friendshipState != "self") {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.align(Alignment.TopEnd)
+                    ) {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "More options")
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Report") },
+                                onClick = {
+                                    menuOpen = false
+                                    showReportDialog = true
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Block") },
+                                onClick = {
+                                    menuOpen = false
+                                    showBlockDialog = true
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (showBlockDialog) {
+                val profile = state.profile
+                AvenBlockDialog(
+                    username = profile?.username.orEmpty(),
+                    busy = state.actionInFlight,
+                    onDismiss = { showBlockDialog = false },
+                    onConfirm = {
+                        viewModel.onBlockClick {
+                            showBlockDialog = false
+                        }
+                    }
+                )
+            }
+            if (showReportDialog) {
+                AvenReportDialog(
+                    busy = state.actionInFlight,
+                    onDismiss = { showReportDialog = false },
+                    onSubmit = { reason, details ->
+                        viewModel.onReportClick(reason, details) {
+                            showReportDialog = false
+                        }
+                    }
+                )
+            }
+            state.notice?.let { notice ->
+                Spacer(Modifier.height(12.dp))
+                Text(notice, style = MaterialTheme.typography.bodyMedium, color = MintAccent)
+            }
 
             when {
                 state.isLoading -> {
@@ -195,18 +266,20 @@ private fun PublicProfileContent(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-        val followTarget = profile.followState == "following" || profile.followState == "requested"
-        TextButton(onClick = onFollowClick, enabled = !busy) {
-            Text(
-                text = when (profile.followState) {
-                    "following" -> "Following"
-                    "requested" -> if (profile.isPrivate) "Follow request sent" else "Following"
-                    "followed_by" -> "Follow back"
-                    else -> "Follow"
-                },
-                color = if (followTarget) TextSecondary else MintAccent
-            )
+        if (com.aven.core.common.BuildConfig.FOLLOWS_ENABLED) {
+            Spacer(Modifier.height(12.dp))
+            val followTarget = profile.followState == "following" || profile.followState == "requested"
+            TextButton(onClick = onFollowClick, enabled = !busy) {
+                Text(
+                    text = when (profile.followState) {
+                        "following" -> "Following"
+                        "requested" -> if (profile.isPrivate) "Follow request sent" else "Following"
+                        "followed_by" -> "Follow back"
+                        else -> "Follow"
+                    },
+                    color = if (followTarget) TextSecondary else MintAccent
+                )
+            }
         }
     }
 }

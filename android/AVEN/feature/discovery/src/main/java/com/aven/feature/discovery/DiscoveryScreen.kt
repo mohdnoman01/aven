@@ -83,9 +83,11 @@ fun DiscoveryScreen(
                                         Text(user.username, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
                                         user.bio?.takeIf { it.isNotBlank() }?.let { Text(it, color = AvenLavenderMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
                                     }
-                                    val following = user.id in state.followingIds
-                                    TextButton(onClick = { viewModel.toggleFollow(user.id) }) {
-                                        Text(if (following) "Following" else "Follow", color = MintAccent)
+                                    if (com.aven.core.common.BuildConfig.FOLLOWS_ENABLED) {
+                                        val following = user.id in state.followingIds
+                                        TextButton(onClick = { viewModel.toggleFollow(user.id) }) {
+                                            Text(if (following) "Following" else "Follow", color = MintAccent)
+                                        }
                                     }
                                 }
                             }
