@@ -23,22 +23,21 @@ class SupabaseSearchDataSource @Inject constructor(
     suspend fun searchProfiles(query: String): List<SupabaseProfileRow> = dbCall {
         val term = query.trim().take(50)
         if (term.length < 2) return@dbCall emptyList()
-        supabaseClient.postgrest["profiles"]
-            .select {
-                filter {
-                    neq("id", supabaseClient.auth.currentUserOrNull()?.id ?: "")
-                    ilike("username", "%${escapeLikePattern(term)}%")
-                }
-                order("username", Order.ASCENDING)
-                limit(20)
+        // Server-side prefix search: excludes self and blocked pairs.
+        supabaseClient.postgrest.rpc(
+            function = "search_profiles",
+            parameters = buildJsonObject {
+                put("p_query", term)
+                put("p_limit", 20)
             }
-            .decodeList<JsonObject>()
+        ).decodeList<JsonObject>()
             .map { row ->
                 SupabaseProfileRow(
                     id = row.string("id"),
                     username = row.string("username"),
-                    bio = row.stringOrNull("bio"),
-                    avatarUrl = row.stringOrNull("avatar_url")
+                    displayName = row.stringOrNull("display_name"),
+                    avatarUrl = row.stringOrNull("avatar_url"),
+                    friendshipState = row.stringOrNull("friendship_state")
                 )
             }
     }
@@ -112,7 +111,14 @@ class SupabaseSearchDataSource @Inject constructor(
     }
 }
 
-data class SupabaseProfileRow(val id: String, val username: String, val bio: String?, val avatarUrl: String? = null)
+data class SupabaseProfileRow(
+    val id: String,
+    val username: String,
+    val displayName: String? = null,
+    val bio: String? = null,
+    val avatarUrl: String? = null,
+    val friendshipState: String? = null
+)
 
 // Escape LIKE wildcards so user input matches literally (backslash is the
 // default LIKE escape character in Postgres/PostgREST).

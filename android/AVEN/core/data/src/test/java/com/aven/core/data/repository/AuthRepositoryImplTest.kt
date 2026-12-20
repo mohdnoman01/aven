@@ -4,6 +4,7 @@ import com.aven.core.common.result.AppError
 import com.aven.core.common.result.Resource
 import com.aven.core.domain.model.AuthState
 import com.aven.core.network.supabase.SupabaseAuthDataSource
+import com.aven.core.network.supabase.SupabaseStorageDataSource
 import com.aven.core.network.supabase.SupabaseAuthException
 import com.aven.core.network.supabase.SupabaseSession
 import com.aven.core.network.supabase.SupabaseUser
@@ -23,7 +24,8 @@ import org.junit.Test
 class AuthRepositoryImplTest {
 
     private val dataSource = mockk<SupabaseAuthDataSource>()
-    private val repository by lazy { AuthRepositoryImpl(dataSource) }
+    private val storageDataSource = mockk<SupabaseStorageDataSource>()
+    private val repository by lazy { AuthRepositoryImpl(dataSource, storageDataSource) }
 
     @Before
     fun setUp() {

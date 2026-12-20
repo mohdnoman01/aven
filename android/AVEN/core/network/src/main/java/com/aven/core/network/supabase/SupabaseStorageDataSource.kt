@@ -55,6 +55,21 @@ class SupabaseStorageDataSource @Inject constructor(
         throw SupabaseNetworkException("Could not reach the server.", e)
     }
 
+    // Best-effort cleanup of the caller's own objects (used before account
+    // deletion). Never throws for individual failures.
+    suspend fun deleteOwnObjectsBestEffort() = storageCall {
+        val userId = supabaseClient.auth.currentUserOrNull()?.id ?: return@storageCall
+        listOf("avatars", "stories").forEach { bucketName ->
+            runCatching {
+                val bucket = supabaseClient.storage.from(bucketName)
+                val names = bucket.list(userId).map { it.name }
+                if (names.isNotEmpty()) {
+                    bucket.delete(names.map { "$userId/$it" })
+                }
+            }
+        }
+    }
+
     suspend fun signedUrl(path: String): String =
         runCatching { supabaseClient.storage.from("message-media").createSignedUrl(path, 30.minutes) }
             .getOrElse { path }

@@ -8,6 +8,7 @@ import com.aven.core.domain.model.AuthState
 import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.model.User
 import com.aven.core.network.supabase.SupabaseAuthDataSource
+import com.aven.core.network.supabase.SupabaseStorageDataSource
 import com.aven.core.network.supabase.SupabaseAuthException
 import com.aven.core.network.supabase.SupabaseSession
 import javax.inject.Inject
@@ -16,7 +17,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class AuthRepositoryImpl @Inject constructor(
-    private val dataSource: SupabaseAuthDataSource
+    private val dataSource: SupabaseAuthDataSource,
+    private val storageDataSource: SupabaseStorageDataSource
 ) : AuthRepository {
 
     override val authState: Flow<AuthState> = dataSource.session.map { session ->
@@ -85,6 +87,8 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteAccount(): Resource<Unit> = call {
+        // Best-effort storage cleanup first; never block deletion on it.
+        runCatching { storageDataSource.deleteOwnObjectsBestEffort() }
         dataSource.deleteAccount()
         // The auth user no longer exists; signOut falls back to clearing the
         // locally stored session when the server call cannot complete.
