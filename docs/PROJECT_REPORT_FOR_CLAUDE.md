@@ -1,22 +1,33 @@
 # AVEN — Project Report for Claude (Code Review Handoff)
 
-Date: 2026-12-14
+Date: 2026-12-14 (updated 2026-12-18)
 Repo: `mohdnoman01/aven` (local checkout)
-Branch: `feat/social-follows-avatars-search` (branched from `aven/chat-media-ui` @ `5cf0a02`)
-Status: **Committed locally, not yet pushed.** Owner runs `git push -u origin feat/social-follows-avatars-search` after review. Commits:
+Current branch: `main` (feature branch `feat/social-follows-avatars-search` fully merged via PRs #8/#9/#10/#12)
+Status: **Beta 2 shipped and merged.** `main` head `2a94e5f`. All 24 migrations applied in production; CI (Android + Docs) green; CD live (`v1.0.0-beta.3` and proper-signed `v1.0.0-beta.4` published); GitHub Pages site live at `https://mohdnoman01.github.io/aven/`. This report is the handoff doc for the next reviewer/agent.
 
-- `9b0b1a9` chore(db): record follows and avatars/stories migrations
-- `8b3aac0` fix(security): sanitize storage and unknown error messages
+Key history (newest relevant first):
+
+- `2a94e5f` docs: add community discussion section to site (GitHub Discussions link; enable Discussions in repo settings to activate)
+- `dd2bb02` docs: add aven logo to site header splash and favicon
+- `28a71cd` docs: add splash intro and remove hero mockup
+- `ad36928` docs: add ios plan and product research notes
+- `bfe76f1` docs: add github pages landing site
+- `ce7ed15` Merge PR #12 (CD fixes: plain `on:` key, simplified release workflow)
+- `98999ad` chore(release): bump to 1.0.0-beta.3 (code 4)
+- `2939d89` ci: signed release workflow with env-based signing
+- `8e839b4` fix(db): correct public profile row return types (migrations 11000+11100)
+- `871b15e` feat(profile): public profile lookup and screen (T15)
 - `7cab806` feat(social): follows, search, avatars, notifications, update check (45 files)
-- `d3698a1` docs: add project report for Claude review (this file; scrubbed of local path/project-ref/test-username)
+- `8b3aac0` fix(security): sanitize storage and unknown error messages
+- `9b0b1a9` chore(db): record follows and avatars/stories migrations
 
-Secret scan before committing (changed+untracked files, excluding `opencode.json`): **no JWT or email hits.** Remaining hits are benign: `service_role` grant lines in migrations (role name, not a key), `Bearer` in the sanitizer code/comments, and the public GitHub repo path in `UpdateViewModel.kt` (needed for the update check). Storage upload path verified in code: `from("avatars")` bucket + object path `{uid}/avatar.jpg`, so the pending `split_part` migration below is the correct fix for the hosted `storage.foldername()` behaviour.
+Secret scan (pre-commit, excluding `opencode.json`): **no JWT or email hits.** Remaining hits are benign: `service_role` grant lines in migrations (role name, not a key), `Bearer` in the sanitizer code/comments, and the public GitHub repo path in `UpdateViewModel.kt` (needed for the update check).
 
-Intentionally **not committed** (worktree leftovers): `backend/supabase/migrations/20261211010300_fix_storage_folder_policies.sql` (awaiting owner `db push --remote`), `docs/SOCIAL_PLAN.md`, `docs/DEVICE_QA_2026-12-11.md`, `opencode.json` (personal, never commit).
+Intentionally **not committed**: `docs/SOCIAL_PLAN.md`, `docs/DEVICE_QA_2026-12-11.md` (still untracked), `opencode.json` (personal, never commit), and the local-only Beta 2 working docs (`docs/*.local.md`, gitignored).
 
 ## 1. What AVEN is
 
-Android social/chat app (Kotlin + Jetpack Compose, single-activity, Hilt DI) backed by Supabase (Postgres + Auth + Storage + Realtime via supabase-kt). Beta 1 shipped as GitHub prerelease `v1.0.0-beta.1` (manual release, no CI pipeline).
+Android social/chat app (Kotlin + Jetpack Compose, single-activity, Hilt DI) backed by Supabase (Postgres + Auth + Storage + Realtime via supabase-kt). Beta 2 (`1.0.0-beta.4`) is shipped with CI (assemble/test/lint) and CD (tag → signed APK → GitHub prerelease); see §13 for release mechanics. Public landing site: `https://mohdnoman01.github.io/aven/` (source in `docs/index.html`, served from `main:/docs`).
 
 Product pillars: rooms/channels, DMs, friends, follows, interest-based discovery, 24h "Moments" (stories, not yet built in UI).
 
@@ -146,7 +157,7 @@ supabase --workdir backend db push --remote
 - Settings: Private switch ON persists ("Saved.", subtitle changes), OFF restores.
 - Settings → Check for updates → "You're up to date (v1.0.0)."
 - Notifications: loads real (empty) state for an account with no pending requests.
-- Avatar upload: picker opens, selection works; upload currently fails generic-safe (RLS) pending §5 migration. Display path for existing `avatar_url` values is compiled + Coil-backed; visual confirmation pending a successful upload.
+- Avatar upload: picker opens, selection works; upload initially failed generic-safe (RLS) pending §5 migration. **Later verified end-to-end on the physical device** (teal test photo, then an EXIF-rotated red/blue photo rendered rotated correctly); unique-filename upload + stale-object cleanup exercised. Display uses Coil `rememberAsyncImagePainter` + `Image` (the `AsyncImage` subcompose path intermittently crashed recomposition on device once a real URL was set — fixed, see §7 update).
 - Test files (16): AuthErrorMapper, AuthRepositoryImpl, FriendRepositoryImpl, InterestRepositoryImpl, MessageRepositoryImpl, ProfileSuggestionRepositoryImpl, RoomRepositoryImpl, ConsumeMessageViewUseCase, SendMediaMessageUseCase, CreateRoomUseCase, AuthValidator, NavigationDestination, SupabaseRoomDataSource, ChatViewModel, FriendsViewModel, CommunityViewModel.
 
 ## 10. Commands cheat sheet
@@ -162,6 +173,16 @@ $env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"
 supabase --workdir backend migration list --remote
 supabase --workdir backend db push --remote
 
+# Local DB verify (Docker must be running)
+supabase --workdir backend start
+supabase --workdir backend db reset
+supabase --workdir backend test db
+supabase --workdir backend stop
+
+# Release (after merge to main): bump version, commit, then tag
+git tag v1.0.0-beta.5
+git push origin v1.0.0-beta.5
+
 # Emulator if no device
 & "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone -no-window -no-audio -no-boot-anim
 adb install -r app\build\outputs\apk\debug\app-debug.apk
@@ -170,11 +191,13 @@ adb shell am start -n com.aven.app/.MainActivity
 
 ## 11. Suggested next tasks for the reviewer
 
-1. Security-review RLS in `20261211005603_follows.sql`, `20261211010200_avatars_and_stories.sql`, `20261211010300_fix_storage_folder_policies.sql` (follows insert/update/delete, storage object policies, stories select policy with follower EXISTS).
-2. Audit every `error.message` display path for raw server/exception text (post-fix pattern: whitelist mappers only).
-3. Decide Community fake-data (§8.3) and Delete-account no-op (§8.6).
-4. Two-account QA: friend request accept/decline, private follow request → Notifications accept, DM realtime, avatar upload after migration push (incl. EXIF-rotated photo).
-5. Pre-release hygiene: remove CAMERA permission if unused, clean prod QA messages, bump version, manual release `v1.0.0-beta.2`.
+Beta 2 is shipped; the items below are the remaining Beta 3 planning input (detail in `docs/RESEARCH_NOTES.md` and `docs/IOS_KMP_PLAN.md`):
+
+1. **Decisions needed:** SMTP/Confirm-email (currently OFF — reset/verification mail broken), story tray semantics (friends-only vs accepted-followers), social-graph endgame (North Star: friends-only graph, follows hidden in Beta 3, still secure now).
+2. **Chat parity (Instagram-inspired):** reactions (`message_reactions`), opt-in seen receipts (`message_receipts` + per-chat/global off switch), first-party sticker pack, room roles (owner/admin/member) + slowmode + room info panel.
+3. **Community moderation (Reddit-inspired):** rules sidebar shown pre-join, `reports` table + mod queue, restricted/private rooms. No karma/votes (product conflict).
+4. **Chat themes:** built-in backgrounds first (local preference), custom uploads later for the first-1000 cohort (server-side eligibility + private `chat-themes` bucket).
+5. **Two remaining QA gaps:** friend-request send/accept/decline e2e (needs a third fresh account — A/B are already friends) and delete-account e2e on a disposable account. Everything else (private follow, DM realtime, paging, EXIF avatar, public profile) was device-verified 2026-12-18.
 
 ## 12. Key files
 
@@ -183,5 +206,16 @@ adb shell am start -n com.aven.app/.MainActivity
 - Social: `core/network/.../SupabaseFollowDataSource.kt`, `SupabaseSearchDataSource.kt`, `SupabaseFriendDataSource.kt`, `SupabaseProfileDataSource.kt`, `SupabaseStorageDataSource.kt`
 - Avatar: `core/designsystem/.../AvenAvatar.kt`, `feature/profile/.../ProfileScreen.kt`, `ProfileViewModel.kt`
 - Settings/notifications/update: `feature/settings/.../SettingsScreen.kt`, `NotificationsScreen.kt`, `NotificationsViewModel.kt`, `UpdateViewModel.kt`
-- DB: `backend/supabase/migrations/` (17 files), `backend/supabase/config.toml`
+- DB: `backend/supabase/migrations/` (24 files through `20261211011100`), `backend/supabase/config.toml`, pgTAP tests in `backend/supabase/tests/database/`
+- Site: `docs/index.html` + `docs/logo.svg` (GitHub Pages from `main:/docs`)
+- Release/CI: `.github/workflows/android-ci.yml`, `.github/workflows/release.yml`, `.github/workflows/docs-check.yml`
+- Research/plans: `docs/RESEARCH_NOTES.md`, `docs/IOS_KMP_PLAN.md`
 - Prior QA: `docs/DEVICE_QA_2026-12-11.md`, plan: `docs/SOCIAL_PLAN.md`
+
+## 13. Release mechanics (current, since Beta 2)
+
+- **CI** (`.github/workflows/android-ci.yml`): PR + `main` push → Temurin JDK 17 → `:app:assembleDebug testDebugUnitTest lintDebug`. No secrets needed (blank Supabase config tolerated by `:core:network` defaults).
+- **CD** (`.github/workflows/release.yml`, `contents: write`): `v*` tag push (or manual dispatch) → decode `KEYSTORE_BASE64` secret to `android/AVEN/keystore/release.jks` → `:app:assembleRelease` with `KEYSTORE_PATH`/`KEYSTORE_PASSWORD`/`KEY_ALIAS`/`KEY_PASSWORD` env → upload artifact + create/update GitHub release (prerelease iff tag contains `-`).
+- **Signing:** `app/build.gradle.kts` defines a `release` config only when the env vars exist; otherwise the release type falls back to the debug config (local builds unchanged). The first proper-signed release is `v1.0.0-beta.4` — **testers must uninstall the debug-signed app once** before installing it; after that, in-place updates work. Do not commit any `.jks` (gitignore covers `*.jks`/`*.keystore`).
+- **Gotchas learned the hard way:** (1) workflows must exist on the **default branch** to register — a new workflow file on a feature branch shows its path as its name and runs zero jobs until merged to `main`. (2) YAML `on:` needs care (some parsers read it as boolean true) — current file uses plain `on:` like the working `android-ci.yml`. (3) `gradlew` is committed mode `100644`; the workflow chmods it.
+- **Site:** GitHub Pages serves `main:/docs`. The hero is intentionally minimal (no phone mockup); splash animation + logo live in `docs/index.html` / `docs/logo.svg`. Community section links to GitHub Discussions (enable repo Settings → Features → Discussions to activate).

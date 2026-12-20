@@ -5,9 +5,9 @@
 ## Current snapshot
 
 - **Working name:** AVEN (legal clearance pending)
-- **Current phase:** Phase 2 — Core experience (Auth V1 + Community/Chat slices in progress); Beta 2 hardening in progress on `feat/social-follows-avatars-search`
+- **Current phase:** Phase 2 — Core experience (Auth V1 + Community/Chat slices in progress); Beta 2 shipped (`1.0.0-beta.4`), hardening merged to `main`
 - **Overall status:** In progress
-- **Last updated:** 2026-12-14
+- **Last updated:** 2026-12-18
 
 ## Phase tracker
 
