@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aven.core.common.result.Resource
 import com.aven.core.domain.repository.MessageRepository
+import com.aven.core.domain.repository.RoomAdminRepository
+import com.aven.core.domain.repository.SafetyRepository
 import com.aven.core.model.Message
 import com.aven.core.model.MessageType
 import com.aven.core.model.ViewLimit
@@ -17,7 +19,9 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class ChatViewModel @Inject constructor(
-    private val messageRepository: MessageRepository
+    private val messageRepository: MessageRepository,
+    private val safetyRepository: SafetyRepository,
+    private val roomAdminRepository: RoomAdminRepository
 ) : ViewModel() {
 
     var uiState = androidx.compose.runtime.mutableStateOf(ChatUiState())
@@ -54,6 +58,7 @@ class ChatViewModel @Inject constructor(
         }
         boundRoomId = roomId
         observeJob?.cancel()
+        viewModelScope.launch { refreshBlockedIds() }
         olderMessages = emptyList()
         lastFlowData = emptyList()
         olderExhausted = false
@@ -67,6 +72,7 @@ class ChatViewModel @Inject constructor(
                     is Resource.Error -> uiState.value = uiState.value.copy(loading = false, error = result.error.message)
                     is Resource.Success -> {
                         lastFlowData = result.data
+                        updateDirectBlocked()
                         if (!initialWindowSeen) {
                             initialWindowSeen = true
                             if (result.data.size < INITIAL_WINDOW) olderExhausted = true
@@ -107,6 +113,23 @@ class ChatViewModel @Inject constructor(
         )
     }
 
+    suspend fun refreshBlockedIds() {
+        val result = safetyRepository.getBlockedUsers()
+        if (result is Resource.Success) {
+            val ids = result.data.map { it.id }.toSet()
+            uiState.value = uiState.value.copy(blockedUserIds = ids)
+            updateDirectBlocked()
+        }
+    }
+
+    private fun updateDirectBlocked() {
+        val state = uiState.value
+        val blocked = state.messages.any { it.senderId.isNotBlank() && it.senderId in state.blockedUserIds }
+        if (blocked != state.isDirectBlocked) {
+            uiState.value = state.copy(isDirectBlocked = blocked)
+        }
+    }
+
     fun onDraftChange(value: String) {
         uiState.value = uiState.value.copy(draft = value, error = null)
     }
@@ -145,6 +168,31 @@ class ChatViewModel @Inject constructor(
 
     fun cancelComposerContext() {
         uiState.value = uiState.value.copy(replyingTo = null, editingMessageId = null)
+    }
+
+    fun reportMessage(message: ChatMessage) {
+        if (uiState.value.sending) return
+        viewModelScope.launch {
+            val result = safetyRepository.reportContent(
+                com.aven.core.model.ReportTargetType.MESSAGE,
+                message.id,
+                com.aven.core.model.ReportReason.OTHER,
+                null
+            )
+            if (result is Resource.Error) {
+                uiState.value = uiState.value.copy(error = result.error.message)
+            }
+        }
+    }
+
+    fun deleteMessageForRoom(message: ChatMessage) {
+        viewModelScope.launch {
+            when (val result = roomAdminRepository.deleteMessage(message.id)) {
+                is Resource.Error -> uiState.value = uiState.value.copy(error = result.error.message)
+                is Resource.Success -> Unit
+                Resource.Loading -> Unit
+            }
+        }
     }
 
     fun unsendMessage(message: ChatMessage) {
@@ -271,7 +319,8 @@ private fun Message.toUi(currentUserId: String?, all: List<Message>): ChatMessag
         replyPreview = reply?.previewText(),
         replySenderName = reply?.senderName?.takeIf { it.isNotBlank() },
         editedAt = editedAt,
-        isDeleted = isDeleted
+        isDeleted = isDeleted,
+        senderId = senderId
     )
 }
 

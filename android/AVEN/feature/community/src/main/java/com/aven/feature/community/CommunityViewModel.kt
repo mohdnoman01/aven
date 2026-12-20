@@ -7,8 +7,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aven.core.common.result.Resource
 import com.aven.core.domain.repository.AuthRepository
+import com.aven.core.domain.repository.DiscoverRoomItem
+import com.aven.core.domain.repository.DiscoverRoomsParams
 import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.ProfileSuggestionRepository
+import com.aven.core.domain.repository.RoomAdminRepository
 import com.aven.core.domain.usecase.room.CreateRoomUseCase
 import com.aven.core.domain.usecase.room.GetJoinedRoomsUseCase
 import com.aven.core.domain.usecase.room.GetRoomsUseCase
@@ -24,6 +27,14 @@ import kotlinx.coroutines.launch
 
 data class CommunityUiState(
     val rooms: List<Room> = emptyList(),
+    val discoveredRooms: List<com.aven.core.model.DiscoverRoom> = emptyList(),
+    val isLoadingDiscover: Boolean = false,
+    val discoverError: String? = null,
+    val discoverPage: Int = 0,
+    val selectedTag: String? = null,
+    val roomSummary: com.aven.core.model.RoomSummary? = null,
+    val isLoadingSummary: Boolean = false,
+    val summaryError: String? = null,
     val joinedRoomIds: Set<String> = emptySet(),
     val interests: List<Interest> = emptyList(),
     val myInterestIds: Set<String> = emptySet(),
@@ -36,6 +47,9 @@ data class CommunityUiState(
     val joiningRoomId: String? = null,
     val createRoomExpanded: Boolean = false,
     val createRoomName: String = "",
+    val createRoomDescription: String = "",
+    val createRoomTagsText: String = "",
+    val createRoomRules: String = "",
     val createRoomCommunityId: String? = null,
     val createRoomType: RoomType = RoomType.TEXT,
     val creatingRoom: Boolean = false,
@@ -50,6 +64,7 @@ class CommunityViewModel @Inject constructor(
     private val createRoomUseCase: CreateRoomUseCase,
     private val interestRepository: InterestRepository,
     private val profileSuggestionRepository: ProfileSuggestionRepository,
+    private val roomAdminRepository: RoomAdminRepository,
     authRepository: AuthRepository
 ) : ViewModel() {
 
@@ -171,6 +186,98 @@ class CommunityViewModel @Inject constructor(
         uiState = uiState.copy(createRoomName = name, createRoomError = null)
     }
 
+    fun onCreateRoomDescriptionChange(value: String) {
+        uiState = uiState.copy(createRoomDescription = value.take(280), createRoomError = null)
+    }
+
+    fun onCreateRoomTagsChange(value: String) {
+        uiState = uiState.copy(createRoomTagsText = value, createRoomError = null)
+    }
+
+    fun onCreateRoomRulesChange(value: String) {
+        uiState = uiState.copy(createRoomRules = value.take(600), createRoomError = null)
+    }
+
+    fun loadRoomSummary(roomId: String) {
+        viewModelScope.launch {
+            uiState = uiState.copy(isLoadingSummary = true, summaryError = null)
+            when (val result = roomAdminRepository.getRoomSummary(roomId)) {
+                is Resource.Success -> uiState = uiState.copy(
+                    roomSummary = result.data,
+                    isLoadingSummary = false,
+                    summaryError = null
+                )
+                is Resource.Error -> uiState = uiState.copy(
+                    isLoadingSummary = false,
+                    summaryError = result.error.message
+                )
+                Resource.Loading -> uiState = uiState.copy(isLoadingSummary = true)
+            }
+        }
+    }
+
+    fun dismissRoomSummary() {
+        uiState = uiState.copy(roomSummary = null, summaryError = null, isLoadingSummary = false)
+    }
+
+    fun joinDiscoveredRoom(room: com.aven.core.model.DiscoverRoom, onJoined: () -> Unit) {
+        if (uiState.joiningRoomId != null) return
+        if (room.joined) {
+            onJoined()
+            return
+        }
+        uiState = uiState.copy(joiningRoomId = room.id, discoverError = null)
+        viewModelScope.launch {
+            when (val result = joinRoomUseCase(room.id)) {
+                is Resource.Success -> {
+                    uiState = uiState.copy(
+                        joiningRoomId = null,
+                        discoveredRooms = uiState.discoveredRooms.map {
+                            if (it.id == room.id) it.copy(joined = true) else it
+                        },
+                        joinedRoomIds = uiState.joinedRoomIds + room.id
+                    )
+                    onJoined()
+                }
+                is Resource.Error -> uiState = uiState.copy(
+                    joiningRoomId = null,
+                    discoverError = result.error.message
+                )
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun loadDiscover(append: Boolean = false, tag: String? = uiState.selectedTag) {
+        val page = if (append) uiState.discoverPage + 1 else 0
+        val offset = page * 20
+        if (offset > 100 || uiState.isLoadingDiscover) return
+        viewModelScope.launch {
+            uiState = uiState.copy(isLoadingDiscover = true, discoverError = null, selectedTag = tag)
+            val interest = uiState.myInterestIds.firstOrNull()
+            when (val result = roomAdminRepository.discoverRooms(
+                tag = tag, interest = interest, limit = 20, offset = offset
+            )) {
+                is Resource.Success -> uiState = uiState.copy(
+                    discoveredRooms = if (append) uiState.discoveredRooms + result.data else result.data,
+                    discoverPage = page,
+                    isLoadingDiscover = false,
+                    discoverError = null
+                )
+                is Resource.Error -> uiState = uiState.copy(
+                    isLoadingDiscover = false,
+                    discoverError = result.error.message
+                )
+                Resource.Loading -> uiState = uiState.copy(isLoadingDiscover = true)
+            }
+        }
+    }
+
+    fun onTagSelected(tag: String?) {
+        uiState = uiState.copy(selectedTag = tag, discoveredRooms = emptyList(), discoverPage = 0)
+        loadDiscover(append = false, tag = tag)
+    }
+
     fun onCreateRoomCommunityChange(communityId: String) {
         uiState = uiState.copy(createRoomCommunityId = communityId, createRoomError = null)
     }
@@ -187,18 +294,35 @@ class CommunityViewModel @Inject constructor(
             return
         }
         val name = uiState.createRoomName
+        val tags = uiState.createRoomTagsText
+            .split(',', ' ', '\n')
+            .map { it.trim().lowercase() }
+            .filter { it.length in 2..24 }
+            .distinct()
+            .take(5)
         uiState = uiState.copy(creatingRoom = true, createRoomError = null)
         viewModelScope.launch {
-            when (val result = createRoomUseCase(name, communityId, uiState.createRoomType)) {
+            when (val result = roomAdminRepository.createRoomWithDetails(
+                name = name,
+                communityId = communityId,
+                roomType = uiState.createRoomType,
+                description = uiState.createRoomDescription.trim().takeIf { it.isNotBlank() },
+                tags = tags,
+                rules = uiState.createRoomRules.trim().takeIf { it.isNotBlank() }
+            )) {
                 is Resource.Success -> {
                     uiState = uiState.copy(
                         creatingRoom = false,
                         createRoomExpanded = false,
                         createRoomName = "",
+                        createRoomDescription = "",
+                        createRoomTagsText = "",
+                        createRoomRules = "",
                         createRoomCommunityId = null,
                         roomsError = null
                     )
                     refreshRooms()
+                    loadDiscover()
                     onCreated(result.data, name.trim())
                 }
                 is Resource.Error -> uiState = uiState.copy(

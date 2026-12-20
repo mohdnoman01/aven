@@ -5,6 +5,7 @@ import com.aven.core.common.result.Resource
 import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.ProfileSuggestionRepository
+import com.aven.core.domain.repository.RoomAdminRepository
 import com.aven.core.domain.usecase.room.CreateRoomUseCase
 import com.aven.core.domain.usecase.room.GetJoinedRoomsUseCase
 import com.aven.core.domain.usecase.room.GetRoomsUseCase
@@ -43,6 +44,7 @@ class CommunityViewModelTest {
     private val createRoomUseCase = mockk<CreateRoomUseCase>()
     private val interestRepository = mockk<InterestRepository>()
     private val profileSuggestionRepository = mockk<ProfileSuggestionRepository>()
+    private val roomAdminRepository = mockk<RoomAdminRepository>()
     private val authRepository = mockk<AuthRepository>()
 
     @Before
@@ -53,6 +55,7 @@ class CommunityViewModelTest {
         every { interestRepository.getAllInterests() } returns flowOf(Resource.Success(emptyList()))
         every { interestRepository.getMyInterestIds() } returns flowOf(Resource.Success(emptyList()))
         coEvery { profileSuggestionRepository.getSuggestions() } returns Resource.Success(emptyList())
+        coEvery { roomAdminRepository.discoverRooms(any(), any(), any(), any(), any()) } returns Resource.Success(emptyList())
         every { authRepository.getCurrentUser() } returns flowOf(User("u1", "me", "me@aven.com"))
     }
 
@@ -154,7 +157,9 @@ class CommunityViewModelTest {
 
     @Test
     fun `creating a room calls back with the new room`() = runTest {
-        coEvery { createRoomUseCase("After hours", "design", RoomType.CALL) } returns Resource.Success("room-2")
+        coEvery {
+            roomAdminRepository.createRoomWithDetails("After hours", "design", RoomType.CALL, null, emptyList(), null)
+        } returns Resource.Success("room-2")
         val viewModel = createViewModel()
         viewModel.showCreateRoom()
         viewModel.onCreateRoomNameChange("After hours")
@@ -173,12 +178,16 @@ class CommunityViewModelTest {
         assertEquals("After hours", createdName)
         assertFalse(viewModel.uiState.creatingRoom)
         assertFalse(viewModel.uiState.createRoomExpanded)
-        coVerify(exactly = 1) { createRoomUseCase("After hours", "design", RoomType.CALL) }
+        coVerify(exactly = 1) {
+            roomAdminRepository.createRoomWithDetails("After hours", "design", RoomType.CALL, null, emptyList(), null)
+        }
     }
 
     @Test
     fun `failed room creation keeps the form open with an error`() = runTest {
-        coEvery { createRoomUseCase("After hours", "design", RoomType.TEXT) } returns Resource.Error(
+        coEvery {
+            roomAdminRepository.createRoomWithDetails("After hours", "design", RoomType.TEXT, null, emptyList(), null)
+        } returns Resource.Error(
             AppError.UnknownError("Could not create room.")
         )
         val viewModel = createViewModel()
@@ -201,6 +210,7 @@ class CommunityViewModelTest {
         createRoomUseCase,
         interestRepository,
         profileSuggestionRepository,
+        roomAdminRepository,
         authRepository
     )
 }

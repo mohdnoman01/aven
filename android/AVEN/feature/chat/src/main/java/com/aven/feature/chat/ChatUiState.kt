@@ -15,5 +15,7 @@ data class ChatUiState(
     val replyingTo: ChatMessage? = null,
     val editingMessageId: String? = null,
     val isLoadingOlder: Boolean = false,
-    val hasMoreOlder: Boolean = true
+    val hasMoreOlder: Boolean = true,
+    val isDirectBlocked: Boolean = false,
+    val blockedUserIds: Set<String> = emptySet()
 )

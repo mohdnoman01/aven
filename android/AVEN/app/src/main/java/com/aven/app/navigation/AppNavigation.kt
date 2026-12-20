@@ -50,6 +50,7 @@ import com.aven.feature.community.CommunityScreen
 import com.aven.feature.discovery.DiscoveryScreen
 import com.aven.feature.home.HomeScreen
 import com.aven.feature.onboarding.WelcomeScreen
+import com.aven.feature.community.RoomInfoScreen
 import com.aven.feature.profile.ProfileScreen
 import com.aven.feature.profile.PublicProfileScreen
 import com.aven.feature.profile.ProfileViewModel
@@ -336,6 +337,30 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                         onBack = { navController.popBackStack() },
                         onOpenCommunity = {
                             navController.navigateToTab(NavigationDestination.Community.route)
+                        },
+                        onOpenRoomInfo = { infoRoomId ->
+                            navController.navigate(
+                                NavigationDestination.RoomInfo.createRoute(infoRoomId)
+                            )
+                        }
+                    )
+                }
+                composable(
+                    route = NavigationDestination.RoomInfo.route,
+                    arguments = listOf(
+                        navArgument(NavigationDestination.RoomInfo.ARG_ROOM_ID) {
+                            type = NavType.StringType
+                        }
+                    )
+                ) { entry ->
+                    RoomInfoScreen(
+                        roomId = entry.arguments
+                            ?.getString(NavigationDestination.RoomInfo.ARG_ROOM_ID).orEmpty(),
+                        onBack = { navController.popBackStack() },
+                        onOpenPublicProfile = { userId ->
+                            navController.navigate(
+                                NavigationDestination.PublicProfile.createRoute(userId)
+                            )
                         }
                     )
                 }

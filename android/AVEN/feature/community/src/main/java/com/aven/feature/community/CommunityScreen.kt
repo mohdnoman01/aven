@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -50,8 +51,10 @@ import com.aven.core.designsystem.theme.AvenViolet
 import com.aven.core.designsystem.theme.AvenVioletSoft
 import com.aven.core.designsystem.theme.MintAccent
 import com.aven.core.designsystem.theme.TextSecondary
+import com.aven.core.model.DiscoverRoom
 import com.aven.core.model.ProfileSuggestion
 import com.aven.core.model.Room
+import com.aven.core.model.RoomSummary
 import com.aven.core.model.RoomType
 
 private val roomColors = listOf(AvenVioletSoft, MintAccent, Color(0xFFF0ABFC))
@@ -166,9 +169,56 @@ fun CommunityScreen(
                         enabled = state.joiningRoomId == null,
                         onClick = {
                             viewModel.joinRoom(room) { onOpenRoom(room.id, room.name) }
-                        }
+                        },
+                        onAbout = { viewModel.loadRoomSummary(room.id) }
                     )
                     Spacer(Modifier.height(10.dp))
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            AvenSectionHeader(title = "DISCOVER ROOMS")
+            Spacer(Modifier.height(12.dp))
+            when {
+                state.isLoadingDiscover && state.discoveredRooms.isEmpty() -> AvenStatePanel(
+                    title = "Finding rooms",
+                    message = "Looking for rooms worth joining."
+                )
+                state.discoverError != null && state.discoveredRooms.isEmpty() -> AvenStatePanel(
+                    title = "Discovery is quiet right now",
+                    message = state.discoverError.orEmpty(),
+                    primaryLabel = "Try again",
+                    onPrimary = { viewModel.loadDiscover() }
+                )
+                state.discoveredRooms.isEmpty() -> AvenStatePanel(
+                    title = "No matching rooms",
+                    message = "Try another interest or start your own room below."
+                )
+                else -> {
+                    state.discoveredRooms.forEachIndexed { index, room ->
+                        DiscoverRoomCard(
+                            room = room,
+                            color = roomColors[index % roomColors.size],
+                            enabled = state.joiningRoomId == null,
+                            onOpen = {
+                                viewModel.joinDiscoveredRoom(room) { onOpenRoom(room.id, room.name) }
+                            },
+                            onAbout = { viewModel.loadRoomSummary(room.id) }
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    if (state.discoverPage < 3) {
+                        TextButton(
+                            onClick = { viewModel.loadDiscover(append = true) },
+                            enabled = !state.isLoadingDiscover,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (state.isLoadingDiscover) "Loading..." else "Show more rooms",
+                                color = MintAccent
+                            )
+                        }
+                    }
                 }
             }
 
@@ -258,6 +308,27 @@ fun CommunityScreen(
                     label = "Room name",
                     placeholder = "What should people talk about?"
                 )
+                Spacer(Modifier.height(12.dp))
+                AvenTextField(
+                    value = state.createRoomDescription,
+                    onValueChange = viewModel::onCreateRoomDescriptionChange,
+                    label = "About this room (optional)",
+                    placeholder = "Who is this room for?"
+                )
+                Spacer(Modifier.height(12.dp))
+                AvenTextField(
+                    value = state.createRoomTagsText,
+                    onValueChange = viewModel::onCreateRoomTagsChange,
+                    label = "Tags (up to 5, optional)",
+                    placeholder = "gaming, chill, late-night"
+                )
+                Spacer(Modifier.height(12.dp))
+                AvenTextField(
+                    value = state.createRoomRules,
+                    onValueChange = viewModel::onCreateRoomRulesChange,
+                    label = "Room rules (optional)",
+                    placeholder = "Be kind. Stay on topic."
+                )
                 Spacer(Modifier.height(18.dp))
                 AvenSectionHeader(title = "ROOM TYPE")
                 Spacer(Modifier.height(12.dp))
@@ -320,6 +391,208 @@ fun CommunityScreen(
             }
         }
     }
+
+    if (state.roomSummary != null || state.isLoadingSummary || state.summaryError != null) {
+        ModalBottomSheet(
+            onDismissRequest = viewModel::dismissRoomSummary,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            RoomSummarySheet(
+                summary = state.roomSummary,
+                isLoading = state.isLoadingSummary,
+                error = state.summaryError,
+                joining = state.joiningRoomId != null,
+                onClose = viewModel::dismissRoomSummary,
+                onRetry = { state.roomSummary?.id?.let(viewModel::loadRoomSummary) },
+                onJoin = {
+                    val summary = state.roomSummary
+                    if (summary != null) {
+                        viewModel.joinDiscoveredRoom(
+                            DiscoverRoom(
+                                id = summary.id,
+                                name = summary.name,
+                                type = summary.type,
+                                communityId = summary.communityId,
+                                description = summary.description,
+                                tags = summary.tags,
+                                memberCount = summary.memberCount,
+                                joined = summary.joined
+                            )
+                        ) {
+                            viewModel.dismissRoomSummary()
+                            onOpenRoom(summary.id, summary.name)
+                        }
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun RoomSummarySheet(
+    summary: RoomSummary?,
+    isLoading: Boolean,
+    error: String?,
+    joining: Boolean,
+    onClose: () -> Unit,
+    onRetry: () -> Unit,
+    onJoin: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        when {
+            isLoading -> Text(
+                text = "Opening room info...",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+            error != null -> {
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+                AvenButton(text = "Try again", onClick = onRetry)
+            }
+            summary == null -> Text(
+                text = "Room info is unavailable right now.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+            else -> {
+                Text(
+                    text = summary.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = AvenLavender
+                )
+                Text(
+                    text = if (summary.joined) "Joined · ${summary.memberCount} members" else "${summary.memberCount} members",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = AvenLavenderMuted
+                )
+                summary.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                }
+                if (summary.tags.isNotEmpty()) {
+                    Text(
+                        text = summary.tags.joinToString(" · ") { "#$it" },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MintAccent
+                    )
+                }
+                summary.rules?.takeIf { it.isNotBlank() }?.let { rules ->
+                    Text(
+                        text = "Rules",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = AvenLavender
+                    )
+                    Text(text = rules, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+                }
+                Spacer(Modifier.height(8.dp))
+                AvenButton(
+                    text = when {
+                        joining -> "Joining..."
+                        summary.joined -> "Open room"
+                        else -> "Join room"
+                    },
+                    enabled = !joining,
+                    onClick = onJoin
+                )
+                Spacer(Modifier.height(4.dp))
+                TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+                    Text("Close", color = AvenLavenderMuted)
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun DiscoverRoomCard(
+    room: DiscoverRoom,
+    color: Color,
+    enabled: Boolean,
+    onOpen: () -> Unit,
+    onAbout: () -> Unit
+) {
+    AvenGlassSurface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onOpen)
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(color.copy(alpha = 0.22f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = room.name.firstOrNull()?.uppercase().orEmpty(),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = AvenLavender
+                    )
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = when (room.type) {
+                            RoomType.VOICE -> "VOICE"
+                            RoomType.CALL -> "CALL"
+                            RoomType.TEXT -> "CHAT"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MintAccent,
+                        letterSpacing = 1.sp
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = room.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = AvenLavender,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                TextButton(onClick = onAbout, enabled = enabled) {
+                    Text("About", color = AvenLavenderMuted)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = room.description?.takeIf { it.isNotBlank() }
+                    ?: room.communityId.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (room.tags.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = room.tags.joinToString(" · ") { "#$it" },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MintAccent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = if (room.joined) "Joined · tap to open" else "${room.memberCount} members · tap to join",
+                style = MaterialTheme.typography.bodySmall,
+                color = if (room.joined) MintAccent else AvenLavenderMuted
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -374,7 +647,8 @@ private fun RoomCard(
     color: Color,
     joined: Boolean,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onAbout: () -> Unit = {}
 ) {
     AvenGlassSurface(
         modifier = Modifier
@@ -413,6 +687,9 @@ private fun RoomCard(
                         style = MaterialTheme.typography.titleLarge,
                         color = AvenLavender
                     )
+                }
+                TextButton(onClick = onAbout, enabled = enabled) {
+                    Text("About", color = AvenLavenderMuted)
                 }
             }
             Spacer(Modifier.height(14.dp))

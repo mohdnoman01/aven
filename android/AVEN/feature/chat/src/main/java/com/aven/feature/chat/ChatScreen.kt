@@ -97,12 +97,13 @@ fun ChatScreen(
     onBack: () -> Unit = {},
     roomId: String? = null,
     roomName: String? = null,
-    currentUserId: String? = null
+    currentUserId: String? = null,
+    onOpenRoomInfo: (String) -> Unit = {}
 ) {
     if (roomId.isNullOrBlank()) {
         ChatHomeScreen(onOpenCommunity = onOpenCommunity, onOpenFriends = onOpenFriends, onOpenChat = onOpenChat)
     } else {
-        ChatThreadScreen(roomId = roomId, roomName = roomName, currentUserId = currentUserId, onBack = onBack)
+        ChatThreadScreen(roomId = roomId, roomName = roomName, currentUserId = currentUserId, onBack = onBack, onOpenRoomInfo = onOpenRoomInfo)
     }
 }
 
@@ -140,7 +141,7 @@ private fun ChatHomeScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUserId: String? = null, onBack: () -> Unit = {}, viewModel: ChatViewModel = hiltViewModel()) {
+fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUserId: String? = null, onBack: () -> Unit = {}, onOpenRoomInfo: (String) -> Unit = {}, viewModel: ChatViewModel = hiltViewModel()) {
     val state by viewModel.uiState
     val context = LocalContext.current
     val listState = rememberLazyListState()
@@ -182,9 +183,26 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            AvenScreenHeader(title = state.roomName, subtitle = "Keep it real.", onBack = onBack)
+            AvenScreenHeader(
+                title = state.roomName,
+                subtitle = "Keep it real.",
+                onBack = onBack,
+                action = {
+                    TextButton(onClick = { roomId?.let(onOpenRoomInfo) }) {
+                        Text("About", color = AvenLavenderMuted)
+                    }
+                }
+            )
             if (state.error != null) {
                 Text(state.error.orEmpty(), color = AvenVioletSoft, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
+            }
+            if (state.isDirectBlocked) {
+                Text(
+                    text = "You blocked this person. Messages are paused here — unblock them from Settings to continue.",
+                    color = TextMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
             }
             LazyColumn(
                 state = listState,
@@ -267,7 +285,7 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
             ComposerBar(
                 draft = state.draft,
                 hasImages = state.selectedImageUris.isNotEmpty(),
-                sending = state.sending,
+                sending = state.sending || state.isDirectBlocked,
                 isEditing = state.editingMessageId != null,
                 onDraftChange = viewModel::onDraftChange,
                 onPickImages = {
@@ -327,6 +345,24 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                 }
                 if (message.isMine && !message.isDeleted) {
                     TextButton(onClick = { viewModel.unsendMessage(message); actionMessage = null }, modifier = Modifier.fillMaxWidth()) { Text("Unsend", color = AvenVioletSoft) }
+                }
+                if (!message.isMine && !message.isDeleted) {
+                    TextButton(
+                        onClick = {
+                            viewModel.reportMessage(message)
+                            actionMessage = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Report this message", color = AvenLavenderMuted) }
+                }
+                if (!message.isDeleted && message.isMine.not()) {
+                    TextButton(
+                        onClick = {
+                            viewModel.deleteMessageForRoom(message)
+                            actionMessage = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Delete for everyone", color = MaterialTheme.colorScheme.error) }
                 }
             }
             Spacer(Modifier.height(20.dp))

@@ -3,6 +3,7 @@
 import android.net.Uri
 import com.aven.core.common.result.Resource
 import com.aven.core.domain.repository.MessageRepository
+import com.aven.core.domain.repository.SafetyRepository
 import com.aven.core.model.Message
 import com.aven.core.model.ViewLimit
 import io.mockk.every
@@ -64,7 +65,17 @@ class ChatViewModelTest {
         override suspend fun unsendMessage(messageId: String): Resource<Message> { unsends += messageId; return Resource.Success(Message(id = messageId, roomId = "r", senderId = "u", senderName = "u", content = "", isDeleted = true)) }
     }
 
-    private fun vm(repo: MessageRepository = FakeRepo()) = ChatViewModel(repo)
+    private class FakeSafety : SafetyRepository {
+        var blocked: List<com.aven.core.model.BlockedUser> = emptyList()
+        override suspend fun blockUser(userId: String): Resource<Unit> = Resource.Success(Unit)
+        override suspend fun unblockUser(userId: String): Resource<Unit> = Resource.Success(Unit)
+        override suspend fun getBlockedUsers(): Resource<List<com.aven.core.model.BlockedUser>> = Resource.Success(blocked)
+        override suspend fun reportContent(targetType: com.aven.core.model.ReportTargetType, targetId: String, reason: com.aven.core.model.ReportReason, details: String?): Resource<Unit> = Resource.Success(Unit)
+        override suspend fun isBlockedBetween(a: String, b: String): Resource<Boolean> = Resource.Success(blocked.any { it.id == a || it.id == b })
+    }
+
+    private fun vm(repo: MessageRepository = FakeRepo(), safety: SafetyRepository = FakeSafety()) =
+        ChatViewModel(repo, safety, io.mockk.mockk())
 
     @Test
     fun `blank text is not sent`() {

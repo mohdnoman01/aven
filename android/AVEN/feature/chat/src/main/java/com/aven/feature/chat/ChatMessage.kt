@@ -19,5 +19,6 @@ data class ChatMessage(
     val replyPreview: String? = null,
     val replySenderName: String? = null,
     val editedAt: Long? = null,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    val senderId: String = ""
 )
