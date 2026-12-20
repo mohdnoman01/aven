@@ -41,6 +41,23 @@
 - App backups are disabled, cleartext traffic stays off in release builds,
   and the build runs security-relevant lint checks in CI.
 
+## Beta 3 controls in place
+
+- Signed-in users who block each other become mutually invisible: profile
+  lookups return nothing, search and suggestions exclude the pair, direct
+  messages cannot be sent, and friendship/follow starts are rejected.
+  Blocking also ends any existing friendship and follows in both directions.
+- Reports cover users, messages and rooms with a fixed reason list; they
+  are reviewed by the owner in the database dashboard. Report targets must
+  be visible to the reporter (for example, a message only from a room the
+  reporter belongs to).
+- Write limits: friend requests, follows, community joins, reports,
+  profile searches and messages all have hourly caps enforced server-side.
+- Community joins require a public community; room joins reject banned
+  users; only room owners/admins can edit room identity or membership.
+- Story reads require a live (unexpired) story and either ownership, a
+  public audience for non-blocked users, or an accepted friendship.
+
 ## Privacy engineering
 
 - Inventory data collected and document purpose/legal basis.

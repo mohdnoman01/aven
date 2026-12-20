@@ -67,3 +67,19 @@ No production schema should be deployed until these questions have explicit answ
   (private, 5 MiB, images) sit alongside `message-media`.
 - **Account deletion:** `delete_my_account()` removes the caller's profile
   and auth user; dependent rows cascade per table lifecycle notes.
+
+## Beta 3 additions (2026-12-18)
+
+- **user_blocks:** blocker/blocked pair (PK), blocker-only reads; writes go
+  through `block_user`/`unblock_user` RPCs only.
+- **reports:** reporter, target type/id (USER/MESSAGE/ROOM), reason enum,
+  optional details, status workflow; no client reads; duplicates within
+  24h are ignored, capped at 20 reports per user per day.
+- **rooms:** `description` (≤280), `tags` (≤5, short lowercase), `rules`
+  (≤600), `calls_enabled` (stored, UI later), `created_by`.
+- **room_members.role:** OWNER/ADMIN/MEMBER; platform rooms have no owner.
+- **room_bans:** per-room ban list consulted by the join policy.
+- **messages:** per-sender limits (30/min, 600/hour) enforced on insert.
+- **search:** `search_profiles` RPC (prefix match, blocked pairs excluded);
+  `follow_state` stays in the public-profile result but is hidden by the
+  client when follows are disabled.

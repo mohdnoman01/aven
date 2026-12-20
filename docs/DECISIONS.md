@@ -2,6 +2,25 @@
 
 Record material product and technical decisions here. Newest decisions go first. Use the template below and link supporting issues/PRs.
 
+## DEC-0008 — Trust and safety before strangers (Beta 3 Part 1)
+
+- **Status:** Accepted
+- **Date:** 2026-12-18
+- **Context:** AVEN is conversation-first with strangers; safety and room
+  identity are launch requirements. The graph is friends-only (follows
+  hidden from the UI in release builds, kept in code/tables, debug flag).
+- **Decision:** Ship blocks (silent, mutual invisibility), reports
+  (user/message/room, dashboard moderation), server-side message/search
+  limits, friends-only story reads, and room identity (description, tags,
+  rules) with owner/admin/member roles and room bans. Platform rooms stay
+  ownerless and read-only. Stories UI, reactions, receipts, stickers, calls
+  and themes stay out of this part. `calls_enabled` is stored but not shown.
+- **Alternatives:** Keep follows visible; ship stories/reaction features
+  first; platform-only moderation.
+- **Consequences:** Blocking hides profiles/search/DMs symmetrically;
+  reports have no client read path; room creators own their rooms.
+- **Review trigger:** Beta 3 release or the first moderation incident review.
+
 ## DEC-0007 — Closed-beta hardening before new social features
 
 - **Status:** Accepted
