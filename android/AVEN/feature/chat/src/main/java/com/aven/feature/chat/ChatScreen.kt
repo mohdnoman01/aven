@@ -117,21 +117,28 @@ private fun ChatHomeScreen(
     viewModel: JoinedRoomsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState
+    // Personal chats only: rooms live in Community/Home now.
+    val directChats = state.rooms.filter { it.isDirect || it.communityId == "dm" }
     AvenGradientBackground {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
-            AvenScreenHeader(title = "Chats", subtitle = "Rooms you joined.")
+            AvenScreenHeader(title = "Chats", subtitle = "Your personal conversations.")
             TextButton(onClick = onOpenFriends) { Text("Find friends", color = AvenVioletSoft) }
             when {
-                state.loading -> AvenStatePanel(title = "Loading", message = "Getting your rooms...")
-                state.error != null -> AvenStatePanel(title = "Could not load rooms", message = state.error.orEmpty(), primaryLabel = "Try again", onPrimary = viewModel::load)
-                state.rooms.isEmpty() -> AvenStatePanel(title = "No chats yet", message = "Find friends to start a direct message, or join a room from Community.", primaryLabel = "Open Community", onPrimary = onOpenCommunity)
+                state.loading -> AvenStatePanel(title = "Loading", message = "Getting your chats...")
+                state.error != null -> AvenStatePanel(title = "Could not load chats", message = state.error.orEmpty(), primaryLabel = "Try again", onPrimary = viewModel::load)
+                directChats.isEmpty() -> AvenStatePanel(title = "No chats yet", message = "Find a friend to start a direct message.", primaryLabel = "Find friends", onPrimary = onOpenFriends)
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                    items(state.rooms, key = { it.id }) { room ->
+                    items(directChats, key = { it.id }) { room ->
                         Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AvenSurface).border(1.dp, AvenBorder, RoundedCornerShape(16.dp)).clickable { onOpenChat(room.id, room.name) }.padding(horizontal = 16.dp, vertical = 14.dp)) {
                             Column {
-                                val direct = room.isDirect || room.communityId == "dm"
-                                Text(room.name.ifBlank { if (direct) "Direct message" else "Room" }, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
-                                Text(if (direct) "Direct message" else "Room", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                                Text(room.name.ifBlank { "Direct message" }, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = room.lastMessagePreview?.takeIf { it.isNotBlank() } ?: "Direct message",
+                                    color = TextMuted,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }

@@ -55,7 +55,8 @@ class SupabaseRoomDataSource @Inject constructor(
             .decodeList<JsonObject>()
             .map { it.string("room_id") }
             .toSet()
-        val rooms = getRooms().filter { it.id in joinedIds }
+        val baseRooms = getRooms().filter { it.id in joinedIds }
+        val rooms = withLastActivity(baseRooms)
         val dmRooms = rooms.filter { it.isDirect }
         val otherIds = dmRooms.mapNotNull { room ->
             room.dmKey?.split(':')?.firstOrNull { it.isNotBlank() && it != me }
@@ -69,7 +70,34 @@ class SupabaseRoomDataSource @Inject constructor(
             val otherId = room.dmKey?.split(':')?.firstOrNull { it.isNotBlank() && it != me }
             val name = otherId?.let { profiles[it] }?.takeIf { it.isNotBlank() } ?: room.name
             room.copy(name = name)
-        }
+        }.sortedByDescending { it.lastActivityAt ?: 0L }
+    }
+
+    // Attach each room's newest message (time + short preview) so lists can
+    // order by recent activity. Best-effort: rooms without messages or on
+    // query failure keep nulls and sort last.
+    private suspend fun withLastActivity(rooms: List<SupabaseRoom>): List<SupabaseRoom> {
+        if (rooms.isEmpty()) return rooms
+        return runCatching {
+            val ids = rooms.map { it.id }
+            val rows = supabaseClient.postgrest["messages"]
+                .select {
+                    filter { isIn("room_id", ids) }
+                    order("created_at", Order.DESCENDING)
+                    limit(500)
+                }
+                .decodeList<JsonObject>()
+            val newest = rows.groupBy { it.string("room_id") }
+                .mapValues { (_, list) -> list.first() }
+            rooms.map { room ->
+                val last = newest[room.id] ?: return@map room
+                val at = last.stringOrNull("created_at")?.let {
+                    runCatching { Instant.parse(it).toEpochMilli() }.getOrNull()
+                }
+                val preview = last.stringOrNull("body")?.trim()?.take(80)
+                room.copy(lastActivityAt = at, lastMessagePreview = preview?.takeIf { it.isNotBlank() })
+            }
+        }.getOrDefault(rooms)
     }
 
     suspend fun joinRoom(roomId: String) = dbCall {

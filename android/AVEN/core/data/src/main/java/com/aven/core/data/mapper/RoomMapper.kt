@@ -9,5 +9,7 @@ fun SupabaseRoom.toDomain(): Room = Room(
     communityId = communityId,
     name = name,
     type = runCatching { RoomType.valueOf(type) }.getOrDefault(RoomType.TEXT),
-    isDirect = isDirect
+    isDirect = isDirect,
+    lastActivityAt = lastActivityAt,
+    lastMessagePreview = lastMessagePreview
 )

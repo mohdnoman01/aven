@@ -10,5 +10,7 @@ data class Room(
     val name: String,
     val type: RoomType = RoomType.TEXT,
     val isDirect: Boolean = false,
-    val activeUserCount: Int = 0
+    val activeUserCount: Int = 0,
+    val lastActivityAt: Long? = null,
+    val lastMessagePreview: String? = null
 )

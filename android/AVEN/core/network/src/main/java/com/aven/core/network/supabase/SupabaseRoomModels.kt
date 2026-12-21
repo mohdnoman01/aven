@@ -6,7 +6,9 @@ data class SupabaseRoom(
     val name: String,
     val type: String,
     val isDirect: Boolean = false,
-    val dmKey: String? = null
+    val dmKey: String? = null,
+    val lastActivityAt: Long? = null,
+    val lastMessagePreview: String? = null
 )
 
 data class SupabaseMessage(
