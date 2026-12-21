@@ -22,7 +22,8 @@ class ProfileRepositoryImpl @Inject constructor(
             email = profile.email.orEmpty(),
             bio = profile.bio,
             avatarUrl = profile.avatarUrl,
-            isPrivate = profile.isPrivate
+            isPrivate = profile.isPrivate,
+            showSeen = profile.showSeen
         )
     }
 
@@ -36,6 +37,10 @@ class ProfileRepositoryImpl @Inject constructor(
 
     override suspend fun updatePrivacy(isPrivate: Boolean): Resource<Unit> = call {
         dataSource.updatePrivacy(isPrivate)
+    }
+
+    override suspend fun updateShowSeen(showSeen: Boolean): Resource<Unit> = call {
+        dataSource.updateShowSeen(showSeen)
     }
 
     override suspend fun uploadAvatar(bytes: ByteArray): Resource<Unit> = call {

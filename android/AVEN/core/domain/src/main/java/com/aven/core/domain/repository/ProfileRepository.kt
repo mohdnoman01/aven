@@ -9,6 +9,7 @@ interface ProfileRepository {
     suspend fun updateUsername(username: String): Resource<Unit>
     suspend fun updateBio(bio: String): Resource<Unit>
     suspend fun updatePrivacy(isPrivate: Boolean): Resource<Unit>
+    suspend fun updateShowSeen(showSeen: Boolean): Resource<Unit>
     suspend fun uploadAvatar(bytes: ByteArray): Resource<Unit>
     suspend fun getPublicProfile(userId: String): Resource<PublicProfile?>
 }

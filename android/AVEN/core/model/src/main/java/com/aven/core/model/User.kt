@@ -7,5 +7,6 @@ data class User(
     val bio: String? = null,
     val avatarUrl: String? = null,
     val isPrivate: Boolean = false,
+    val showSeen: Boolean = true,
     val isOnline: Boolean = false
 )

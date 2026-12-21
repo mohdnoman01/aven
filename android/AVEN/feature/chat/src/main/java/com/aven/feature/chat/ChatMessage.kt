@@ -20,5 +20,7 @@ data class ChatMessage(
     val replySenderName: String? = null,
     val editedAt: Long? = null,
     val isDeleted: Boolean = false,
-    val senderId: String = ""
+    val senderId: String = "",
+    val seenCount: Int = 0,
+    val lastSeenAt: Long? = null
 )

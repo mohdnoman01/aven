@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -157,6 +158,7 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
     var showStickers by remember { mutableStateOf(false) }
     var previewMessage by remember { mutableStateOf<ChatMessage?>(null) }
     var actionMessage by remember { mutableStateOf<ChatMessage?>(null) }
+    var showViewersFor by remember { mutableStateOf<ChatMessage?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val maxPickerItems = remember {
         val limit = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -228,7 +230,15 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                             viewModel.consumeImageView(it)
                         },
                         onLongPress = { actionMessage = it },
-                        onReply = { viewModel.startReply(it) }
+                        onReply = { viewModel.startReply(it) },
+                        onSeenClick = if (message.isMine && message.seenCount > 0) {
+                            {
+                                viewModel.loadViewers(message.id)
+                                previewMessage = null
+                                actionMessage = null
+                                showViewersFor = message
+                            }
+                        } else null
                     )
                 }
                 if (state.isLoadingOlder) {
@@ -382,6 +392,47 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
         }
     }
 
+    showViewersFor?.let { target ->
+        ModalBottomSheet(onDismissRequest = { showViewersFor = null }, sheetState = sheetState) {
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("Seen by", style = MaterialTheme.typography.titleMedium, color = AvenLavender)
+                when {
+                    viewModel.viewersLoading -> Text(
+                        text = "Loading...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted
+                    )
+                    viewModel.viewersForMessage.isEmpty() -> Text(
+                        text = "No one has seen this yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted
+                    )
+                    else -> viewModel.viewersForMessage.forEach { viewer ->
+                        androidx.compose.foundation.layout.Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            com.aven.core.designsystem.components.AvenAvatar(
+                                name = viewer.username,
+                                size = 36.dp,
+                                avatarUrl = viewer.avatarUrl
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(viewer.displayName, style = MaterialTheme.typography.bodyLarge)
+                                Text("@${viewer.username}", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+
     if (showStickers) {
         ModalBottomSheet(onDismissRequest = { showStickers = false }, sheetState = sheetState) {
             AvenStatePanel(
@@ -400,7 +451,8 @@ private fun MessageRow(
     message: ChatMessage,
     onImageClick: (ChatMessage) -> Unit,
     onLongPress: (ChatMessage) -> Unit,
-    onReply: (ChatMessage) -> Unit
+    onReply: (ChatMessage) -> Unit,
+    onSeenClick: (() -> Unit)? = null
 ) {
     val limited = message.type == MessageType.PHOTO && message.viewLimit != com.aven.core.model.ViewLimit.UNLIMITED
     val consumed = limited && message.myViewCount >= message.viewLimit.value
@@ -468,6 +520,14 @@ private fun MessageRow(
                     Text(message.text.orEmpty(), color = if (message.isMine) AvenLavender else AvenLavenderMuted, style = MaterialTheme.typography.bodyMedium)
                     if (message.editedAt != null) {
                         Text("edited", color = TextMuted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 2.dp))
+                    }
+                    if (message.isMine && message.seenCount > 0 && onSeenClick != null) {
+                        Text(
+                            text = if (message.seenCount == 1) "Seen" else "Seen by ${message.seenCount}",
+                            color = TextMuted,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(top = 2.dp).clickable(onClick = onSeenClick)
+                        )
                     }
                 }
             }

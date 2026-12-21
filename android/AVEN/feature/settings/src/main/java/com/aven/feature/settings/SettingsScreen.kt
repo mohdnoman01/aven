@@ -284,6 +284,29 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(20.dp))
+            AvenSectionHeader(title = "Message privacy")
+            Spacer(Modifier.height(10.dp))
+            AvenGlassSurface {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Show when seen", style = MaterialTheme.typography.bodyLarge, color = AvenLavenderMuted)
+                            Text(
+                                text = if (state.user?.showSeen != false) "People can see when you read their messages."
+                                else "Your reads stay private.",
+                                style = MaterialTheme.typography.bodySmall, color = TextSecondary
+                            )
+                        }
+                        Switch(
+                            checked = state.user?.showSeen != false,
+                            onCheckedChange = { viewModel.setShowSeen(it) },
+                            enabled = !state.isSaving && state.user != null
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
             AvenSectionHeader(title = "About")
             Spacer(Modifier.height(10.dp))
             AvenGlassSurface {

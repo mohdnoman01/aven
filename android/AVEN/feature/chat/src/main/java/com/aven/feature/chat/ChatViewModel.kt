@@ -31,6 +31,8 @@ class ChatViewModel @Inject constructor(
     private var observeJob: Job? = null
     private var olderMessages: List<Message> = emptyList()
     private var lastFlowData: List<Message> = emptyList()
+    private val receiptCache = mutableMapOf<String, com.aven.core.model.MessageReceipt>()
+    private var seenMarkedForRoom: String? = null
     private var uiUserId: String? = null
     private var olderExhausted = false
     private var initialWindowSeen = false
@@ -77,6 +79,15 @@ class ChatViewModel @Inject constructor(
                             initialWindowSeen = true
                             if (result.data.size < INITIAL_WINDOW) olderExhausted = true
                         }
+                        if (seenMarkedForRoom != roomId) {
+                            seenMarkedForRoom = roomId
+                            viewModelScope.launch {
+                                messageRepository.markRoomSeen(roomId)
+                                refreshReceipts(roomId)
+                            }
+                        } else {
+                            viewModelScope.launch { refreshReceipts(roomId) }
+                        }
                         renderMessages(error = null)
                     }
                 }
@@ -105,12 +116,44 @@ class ChatViewModel @Inject constructor(
 
     private fun renderMessages(error: String? = uiState.value.error) {
         val combined = (lastFlowData + olderMessages).distinctBy { it.id }
+        val receipts = receiptCache
         uiState.value = uiState.value.copy(
             loading = false,
             error = error,
-            messages = combined.sortedByDescending { it.timestamp }.map { it.toUi(uiUserId, combined) },
+            messages = combined.sortedByDescending { it.timestamp }.map { msg ->
+                val ui = msg.toUi(uiUserId, combined)
+                val receipt = receipts[msg.id]
+                ui.copy(
+                    seenCount = receipt?.seenCount ?: 0,
+                    lastSeenAt = receipt?.lastSeenAt
+                )
+            },
             hasMoreOlder = !olderExhausted
         )
+    }
+
+    private suspend fun refreshReceipts(roomId: String) {
+        val ids = (lastFlowData + olderMessages).map { it.id }
+        if (ids.isEmpty()) return
+        val result = messageRepository.getReceiptSummary(roomId, ids)
+        if (result is Resource.Success) {
+            result.data.forEach { receiptCache[it.messageId] = it }
+            renderMessages()
+        }
+    }
+
+    var viewersForMessage: List<com.aven.core.model.MessageViewer> = emptyList()
+        private set
+    var viewersLoading: Boolean = false
+        private set
+
+    fun loadViewers(messageId: String) {
+        viewModelScope.launch {
+            viewersLoading = true
+            val result = messageRepository.getMessageViewers(messageId)
+            viewersForMessage = (result as? Resource.Success)?.data.orEmpty()
+            viewersLoading = false
+        }
     }
 
     suspend fun refreshBlockedIds() {

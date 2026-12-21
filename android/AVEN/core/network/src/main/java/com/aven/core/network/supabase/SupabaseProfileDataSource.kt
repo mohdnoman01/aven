@@ -22,7 +22,8 @@ data class SupabaseProfile(
     val username: String,
     val bio: String?,
     val avatarUrl: String? = null,
-    val isPrivate: Boolean = false
+    val isPrivate: Boolean = false,
+    val showSeen: Boolean = true
 )
 
 data class SupabasePublicProfile(
@@ -60,7 +61,8 @@ class SupabaseProfileDataSource @Inject constructor(
             username = row.string("username"),
             bio = row.stringOrNull("bio"),
             avatarUrl = row.stringOrNull("avatar_url"),
-            isPrivate = row["is_private"]?.jsonPrimitive?.content?.toBoolean() ?: false
+            isPrivate = row["is_private"]?.jsonPrimitive?.content?.toBoolean() ?: false,
+            showSeen = row["show_seen"]?.jsonPrimitive?.content?.toBoolean() ?: true
         )
     }
 
@@ -91,6 +93,15 @@ class SupabaseProfileDataSource @Inject constructor(
                 put("username", username)
                 put("display_name", username)
             }
+        ) {
+            filter { eq("id", currentUserId()) }
+        }
+        Unit
+    }
+
+    suspend fun updateShowSeen(showSeen: Boolean): Unit = dbCall {
+        supabaseClient.postgrest["profiles"].update(
+            buildJsonObject { put("show_seen", showSeen) }
         ) {
             filter { eq("id", currentUserId()) }
         }

@@ -100,6 +100,10 @@ class ProfileViewModel @Inject constructor(
         save { repository.updatePrivacy(isPrivate) }
     }
 
+    fun setShowSeen(showSeen: Boolean) {
+        save { repository.updateShowSeen(showSeen) }
+    }
+
     fun onAvatarPicked(uri: Uri) {
         viewModelScope.launch {
             uiState = uiState.copy(isSaving = true, error = null, notice = null)

@@ -2,6 +2,8 @@
 
 import com.aven.core.common.result.Resource
 import com.aven.core.model.Message
+import com.aven.core.model.MessageReceipt
+import com.aven.core.model.MessageViewer
 import com.aven.core.model.ViewLimit
 import kotlinx.coroutines.flow.Flow
 
@@ -24,4 +26,7 @@ interface MessageRepository {
     suspend fun uploadMessageMedia(path: String, bytes: ByteArray, contentType: String): Resource<String>
     suspend fun editMessage(messageId: String, content: String): Resource<Message>
     suspend fun unsendMessage(messageId: String): Resource<Message>
+    suspend fun markRoomSeen(roomId: String): Resource<Unit>
+    suspend fun getReceiptSummary(roomId: String, messageIds: List<String>): Resource<List<MessageReceipt>>
+    suspend fun getMessageViewers(messageId: String): Resource<List<MessageViewer>>
 }

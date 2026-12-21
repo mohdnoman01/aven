@@ -152,6 +152,39 @@ class SupabaseRoomDataSource @Inject constructor(
             .takeLast(limit)
     }
 
+    suspend fun markRoomSeen(roomId: String) = dbCall {
+        supabaseClient.postgrest.rpc(
+            function = "mark_room_seen",
+            parameters = buildJsonObject { put("p_room", roomId) }
+        )
+        Unit
+    }
+
+    suspend fun getReceiptSummary(roomId: String, messageIds: List<String>): List<Pair<String, Pair<Int, Long?>>> = dbCall {
+        if (messageIds.isEmpty()) return@dbCall emptyList()
+        supabaseClient.postgrest.rpc(
+            function = "get_receipt_summary",
+            parameters = buildJsonObject {
+                put("p_room", roomId)
+                put("p_message_ids", kotlinx.serialization.json.JsonArray(messageIds.map { kotlinx.serialization.json.JsonPrimitive(it) }))
+            }
+        ).decodeList<JsonObject>().map { row ->
+            val id = row.string("message_id")
+            val count = row["seen_count"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0
+            val last = row.stringOrNull("last_seen_at")?.let {
+                runCatching { Instant.parse(it).toEpochMilli() }.getOrNull()
+            }
+            id to (count to last)
+        }
+    }
+
+    suspend fun getMessageViewers(messageId: String): List<JsonObject> = dbCall {
+        supabaseClient.postgrest.rpc(
+            function = "get_message_receipts",
+            parameters = buildJsonObject { put("p_message", messageId) }
+        ).decodeList<JsonObject>()
+    }
+
     fun observeMessages(roomId: String): Flow<List<SupabaseMessage>> = callbackFlow {
         val channel = supabaseClient.channel("room-messages-$roomId")
         val inserts = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {

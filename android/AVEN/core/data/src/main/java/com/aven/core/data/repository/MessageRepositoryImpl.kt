@@ -5,6 +5,8 @@ import com.aven.core.data.error.toAppError
 import com.aven.core.data.mapper.toDomain
 import com.aven.core.domain.repository.MessageRepository
 import com.aven.core.model.Message
+import com.aven.core.model.MessageReceipt
+import com.aven.core.model.MessageViewer
 import com.aven.core.model.ViewLimit
 import com.aven.core.network.supabase.SupabaseRoomDataSource
 import com.aven.core.network.supabase.SupabaseStorageDataSource
@@ -33,6 +35,32 @@ class MessageRepositoryImpl @Inject constructor(
 
     override suspend fun getMessagePage(roomId: String, before: Long?, limit: Int): Resource<List<Message>> = call {
         dataSource.getMessagesPage(roomId, before, limit).map { it.toDomain().withResolvedMedia() }
+    }
+
+    override suspend fun markRoomSeen(roomId: String): Resource<Unit> = call {
+        dataSource.markRoomSeen(roomId)
+    }
+
+    override suspend fun getReceiptSummary(roomId: String, messageIds: List<String>): Resource<List<MessageReceipt>> = call {
+        dataSource.getReceiptSummary(roomId, messageIds).map { (id, pair) ->
+            MessageReceipt(messageId = id, seenCount = pair.first, lastSeenAt = pair.second)
+        }
+    }
+
+    override suspend fun getMessageViewers(messageId: String): Resource<List<MessageViewer>> = call {
+        dataSource.getMessageViewers(messageId).map { row ->
+            fun str(key: String): String =
+                row[key]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } ?: ""
+            MessageViewer(
+                userId = str("user_id"),
+                username = str("username"),
+                displayName = str("display_name"),
+                avatarUrl = str("avatar_url").takeIf { it.isNotBlank() },
+                seenAt = str("seen_at").let {
+                    runCatching { java.time.Instant.parse(it).toEpochMilli() }.getOrDefault(0L)
+                }
+            )
+        }
     }
 
     private suspend fun Message.withResolvedMedia(): Message {
