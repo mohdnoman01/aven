@@ -38,6 +38,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -293,6 +295,10 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                 },
                 onStickerClick = { showStickers = true },
                 onSend = {
+                    // Ask the IME to restart so it drops its composing text,
+                    // otherwise the keyboard re-sends the just-sent text.
+                    val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                    imm?.restartInput(null)
                     viewModel.sendMessage(
                         readBytes = { uri -> context.contentResolver.openInputStream(uri)?.use { it.readBytes() } },
                         mimeType = { uri -> context.contentResolver.getType(uri) }
@@ -506,6 +512,19 @@ private fun ComposerBar(
     onStickerClick: () -> Unit,
     onSend: () -> Unit
 ) {
+    // TextFieldValue (not a plain String) so the field drops its IME
+    // composing region when the ViewModel clears the draft after send.
+    // The key changes whenever the draft is cleared externally (after send)
+    // so the text field is recreated empty instead of keeping stale IME text.
+    var resetKey by remember { mutableStateOf(0) }
+    var lastDraft by remember { mutableStateOf("") }
+    LaunchedEffect(draft) {
+        if (draft.isEmpty() && lastDraft.isNotEmpty()) {
+            resetKey++
+        }
+        lastDraft = draft
+    }
+    var fieldValue by remember(resetKey) { mutableStateOf(TextFieldValue("")) }
     val canSend = (draft.isNotBlank() || (hasImages && !isEditing)) && !sending
     Row(
         modifier = Modifier
@@ -516,9 +535,13 @@ private fun ComposerBar(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Bottom
     ) {
+        androidx.compose.runtime.key(resetKey) {
         BasicTextField(
-            value = draft,
-            onValueChange = onDraftChange,
+            value = fieldValue,
+            onValueChange = { next ->
+                fieldValue = next
+                onDraftChange(next.text)
+            },
             modifier = Modifier.weight(1f).heightIn(min = 40.dp, max = 120.dp).padding(horizontal = 8.dp, vertical = 10.dp),
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = AvenLavender),
             cursorBrush = SolidColor(AvenVioletSoft),
@@ -530,6 +553,7 @@ private fun ComposerBar(
                 }
             }
         )
+        }
         AnimatedContent(targetState = canSend || sending, label = "composer-action") { showSend ->
             if (showSend) {
                 TextButton(onClick = onSend, enabled = canSend, modifier = Modifier.heightIn(min = 48.dp)) {

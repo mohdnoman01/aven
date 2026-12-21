@@ -237,6 +237,9 @@ class ChatViewModel @Inject constructor(
             return
         }
         val replyToId = state.replyingTo?.id
+        // Clear the draft *before* launching the send: once the IME sees an
+        // empty field it drops its composing region, so the just-sent text
+        // cannot come back from the keyboard.
         uiState.value = state.copy(sending = true, error = null, draft = "", selectedImageUris = emptyList(), replyingTo = null)
         viewModelScope.launch {
             var failed: String? = null
@@ -275,7 +278,15 @@ class ChatViewModel @Inject constructor(
                 if (send is Resource.Error) failed = send.error.message
             }
             uiState.value = if (failed == null) {
-                uiState.value.copy(draft = "", selectedImageUris = emptyList(), selectionHint = null, sending = false, error = null, replyingTo = null)
+                val current = uiState.value.draft
+                uiState.value.copy(
+                    draft = if (current == text) "" else current,
+                    selectedImageUris = emptyList(),
+                    selectionHint = null,
+                    sending = false,
+                    error = null,
+                    replyingTo = null
+                )
             } else {
                 uiState.value.copy(draft = text, selectedImageUris = images, replyingTo = state.replyingTo, sending = false, error = failed)
             }
