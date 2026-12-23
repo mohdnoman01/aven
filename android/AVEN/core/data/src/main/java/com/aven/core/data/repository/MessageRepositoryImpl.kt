@@ -41,6 +41,18 @@ class MessageRepositoryImpl @Inject constructor(
         dataSource.markRoomSeen(roomId)
     }
 
+    override suspend fun markRoomRead(roomId: String, messageId: String): Resource<Unit> = call {
+        dataSource.markRoomRead(roomId, messageId)
+    }
+
+    override suspend fun setMessageReaction(messageId: String, emoji: String?): Resource<Unit> = call {
+        dataSource.setMessageReaction(messageId, emoji)
+    }
+
+    override suspend fun getMessageReactions(messageIds: List<String>): Resource<Map<String, List<Pair<String, String>>>> = call {
+        dataSource.getMessageReactions(messageIds)
+    }
+
     override suspend fun getReceiptSummary(roomId: String, messageIds: List<String>): Resource<List<MessageReceipt>> = call {
         dataSource.getReceiptSummary(roomId, messageIds).map { (id, pair) ->
             MessageReceipt(messageId = id, seenCount = pair.first, lastSeenAt = pair.second)

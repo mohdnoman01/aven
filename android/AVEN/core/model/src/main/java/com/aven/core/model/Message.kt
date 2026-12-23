@@ -1,6 +1,6 @@
 ﻿package com.aven.core.model
 
-enum class MessageType { TEXT, PHOTO, VIDEO, STICKER, GIF }
+enum class MessageType { TEXT, PHOTO, VIDEO, STICKER, GIF, SYSTEM }
 
 enum class ViewLimit(val value: Int) {
     UNLIMITED(0), ONCE(1), TWICE(2);

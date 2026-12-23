@@ -1,6 +1,7 @@
 ﻿package com.aven.core.data.di
 
 import com.aven.core.data.repository.AuthRepositoryImpl
+import com.aven.core.data.repository.ConversationRepositoryImpl
 import com.aven.core.data.repository.CommunityRepositoryImpl
 import com.aven.core.data.repository.FeedbackRepositoryImpl
 import com.aven.core.data.repository.FollowRepositoryImpl
@@ -15,6 +16,7 @@ import com.aven.core.data.repository.SafetyRepositoryImpl
 import com.aven.core.data.repository.SearchRepositoryImpl
 import com.aven.core.data.repository.UserRepositoryImpl
 import com.aven.core.domain.repository.AuthRepository
+import com.aven.core.domain.repository.ConversationRepository
 import com.aven.core.domain.repository.CommunityRepository
 import com.aven.core.domain.repository.FeedbackRepository
 import com.aven.core.domain.repository.FollowRepository
@@ -121,4 +123,10 @@ abstract class RepositoryModule {
     abstract fun bindRoomAdminRepository(
         impl: RoomAdminRepositoryImpl
     ): RoomAdminRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindConversationRepository(
+        impl: ConversationRepositoryImpl
+    ): ConversationRepository
 }

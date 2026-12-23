@@ -185,6 +185,39 @@ class SupabaseRoomDataSource @Inject constructor(
         ).decodeList<JsonObject>()
     }
 
+    suspend fun markRoomRead(roomId: String, messageId: String) = dbCall {
+        supabaseClient.postgrest.rpc(
+            function = "mark_room_read",
+            parameters = buildJsonObject {
+                put("p_room", roomId)
+                put("p_message_id", messageId)
+            }
+        )
+        Unit
+    }
+
+    suspend fun setMessageReaction(messageId: String, emoji: String?) = dbCall {
+        supabaseClient.postgrest.rpc(
+            function = "set_message_reaction",
+            parameters = buildJsonObject {
+                put("p_message", messageId)
+                if (emoji == null) put("p_emoji", JsonNull) else put("p_emoji", emoji)
+            }
+        )
+        Unit
+    }
+
+    suspend fun getMessageReactions(messageIds: List<String>): Map<String, List<Pair<String, String>>> = dbCall {
+        if (messageIds.isEmpty()) return@dbCall emptyMap()
+        supabaseClient.postgrest["message_reactions"]
+            .select { filter { isIn("message_id", messageIds) } }
+            .decodeList<JsonObject>()
+            .groupBy { it.string("message_id") }
+            .mapValues { (_, rows) ->
+                rows.map { it.string("user_id") to it.string("emoji") }
+            }
+    }
+
     fun observeMessages(roomId: String): Flow<List<SupabaseMessage>> = callbackFlow {
         val channel = supabaseClient.channel("room-messages-$roomId")
         val inserts = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {

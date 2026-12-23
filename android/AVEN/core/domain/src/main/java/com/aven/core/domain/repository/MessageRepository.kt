@@ -29,4 +29,7 @@ interface MessageRepository {
     suspend fun markRoomSeen(roomId: String): Resource<Unit>
     suspend fun getReceiptSummary(roomId: String, messageIds: List<String>): Resource<List<MessageReceipt>>
     suspend fun getMessageViewers(messageId: String): Resource<List<MessageViewer>>
+    suspend fun markRoomRead(roomId: String, messageId: String): Resource<Unit>
+    suspend fun setMessageReaction(messageId: String, emoji: String?): Resource<Unit>
+    suspend fun getMessageReactions(messageIds: List<String>): Resource<Map<String, List<Pair<String, String>>>>
 }

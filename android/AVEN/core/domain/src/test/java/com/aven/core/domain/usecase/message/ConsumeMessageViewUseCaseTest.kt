@@ -32,6 +32,9 @@ class ConsumeMessageViewUseCaseTest {
         override suspend fun markRoomSeen(roomId: String): Resource<Unit> = error("unused")
         override suspend fun getReceiptSummary(roomId: String, messageIds: List<String>): Resource<List<com.aven.core.model.MessageReceipt>> = error("unused")
         override suspend fun getMessageViewers(messageId: String): Resource<List<com.aven.core.model.MessageViewer>> = error("unused")
+        override suspend fun getMessageReactions(messageIds: List<String>): Resource<Map<String, List<Pair<String, String>>>> = error("unused")
+        override suspend fun markRoomRead(roomId: String, messageId: String): Resource<Unit> = error("unused")
+        override suspend fun setMessageReaction(messageId: String, emoji: String?): Resource<Unit> = error("unused")
         override suspend fun unsendMessage(messageId: String): Resource<Message> = error("unused")
         override suspend fun sendMediaMessage(roomId: String, messageType: String, body: String, mediaPath: String?, mediaMime: String?, mediaSizeBytes: Long?, mediaDurationMs: Int?, viewLimit: ViewLimit, payloadJson: String): Resource<Message> = error("unused")
         override suspend fun consumeMessageView(messageId: String): Resource<Boolean> {

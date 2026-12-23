@@ -181,6 +181,79 @@ class SupabaseRoomAdminDataSource @Inject constructor(
         }
     }
 
+    suspend fun listInterestCatalog(): List<JsonObject> = dbCall {
+        supabaseClient.postgrest.rpc(
+            function = "list_interest_catalog",
+            parameters = buildJsonObject {}
+        ).decodeList<JsonObject>()
+    }
+
+    suspend fun createRoomV2(
+        name: String, communityId: String, description: String?,
+        interestIds: List<String>, rules: String?
+    ): String = dbCall {
+        supabaseClient.postgrest.rpc(
+            function = "create_room_with_details_v2",
+            parameters = buildJsonObject {
+                put("p_name", name)
+                put("p_community_id", communityId)
+                if (description.isNullOrBlank()) put("p_description", JsonNull) else put("p_description", description)
+                put("p_interest_ids", JsonArray(interestIds.map { JsonPrimitive(it) }))
+                if (rules.isNullOrBlank()) put("p_rules", JsonNull) else put("p_rules", rules)
+                put("p_room_type", "TEXT")
+            }
+        ).decodeAs<String>()
+    }
+
+    suspend fun updateRoomSettingsV2(
+        roomId: String, name: String?, description: String?, interestIds: List<String>?
+    ) = dbCall {
+        supabaseClient.postgrest.rpc(
+            function = "update_room_settings_v2",
+            parameters = buildJsonObject {
+                put("p_room", roomId)
+                if (name == null) put("p_name", JsonNull) else put("p_name", name)
+                if (description == null) put("p_description", JsonNull) else put("p_description", description)
+                if (interestIds == null) put("p_interest_ids", JsonNull)
+                else put("p_interest_ids", JsonArray(interestIds.map { JsonPrimitive(it) }))
+            }
+        )
+        Unit
+    }
+
+    suspend fun setRoomAvatar(roomId: String, path: String) = dbCall {
+        supabaseClient.postgrest.rpc(
+            function = "set_room_avatar",
+            parameters = buildJsonObject {
+                put("p_room", roomId)
+                put("p_path", path)
+            }
+        )
+        Unit
+    }
+
+    suspend fun getRoomSummaryV2(roomId: String): JsonObject? = dbCall {
+        supabaseClient.postgrest.rpc(
+            function = "get_room_summary_v2",
+            parameters = buildJsonObject { put("p_room", roomId) }
+        ).decodeList<JsonObject>().firstOrNull()
+    }
+
+    suspend fun discoverRoomsV2(
+        tag: String?, interest: String?, query: String?, limit: Int, offset: Int
+    ): List<JsonObject> = dbCall {
+        supabaseClient.postgrest.rpc(
+            function = "discover_rooms_v2",
+            parameters = buildJsonObject {
+                if (tag.isNullOrBlank()) put("p_tag", JsonNull) else put("p_tag", tag)
+                if (interest.isNullOrBlank()) put("p_interest", JsonNull) else put("p_interest", interest)
+                if (query.isNullOrBlank()) put("p_query", JsonNull) else put("p_query", query)
+                put("p_limit", limit)
+                put("p_offset", offset)
+            }
+        ).decodeList<JsonObject>()
+    }
+
     suspend fun discoverRooms(
         tag: String?,
         interest: String?,
