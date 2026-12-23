@@ -1,0 +1,880 @@
+category_id,category_label,category_sort,interest_id,interest_label
+gaming,Gaming,1,valorant,Valorant
+gaming,Gaming,1,counter_strike_2,Counter-Strike 2
+gaming,Gaming,1,fortnite,Fortnite
+gaming,Gaming,1,minecraft,Minecraft
+gaming,Gaming,1,roblox,Roblox
+gaming,Gaming,1,gta,GTA
+gaming,Gaming,1,call_of_duty,Call of Duty
+gaming,Gaming,1,bgmi,BGMI
+gaming,Gaming,1,free_fire,Free Fire
+gaming,Gaming,1,apex_legends,Apex Legends
+gaming,Gaming,1,league_of_legends,League of Legends
+gaming,Gaming,1,dota_2,Dota 2
+gaming,Gaming,1,genshin_impact,Genshin Impact
+gaming,Gaming,1,honkai_star_rail,Honkai Star Rail
+gaming,Gaming,1,pokemon,Pokemon
+gaming,Gaming,1,among_us,Among Us
+gaming,Gaming,1,rocket_league,Rocket League
+gaming,Gaming,1,ea_fc_fifa,EA FC / FIFA
+gaming,Gaming,1,clash_of_clans,Clash of Clans
+gaming,Gaming,1,clash_royale,Clash Royale
+gaming,Gaming,1,brawl_stars,Brawl Stars
+gaming,Gaming,1,mobile_legends,Mobile Legends
+gaming,Gaming,1,elden_ring,Elden Ring
+gaming,Gaming,1,zelda,Zelda
+gaming,Gaming,1,mario,Mario
+gaming,Gaming,1,stardew_valley,Stardew Valley
+gaming,Gaming,1,fall_guys,Fall Guys
+gaming,Gaming,1,overwatch_2,Overwatch 2
+gaming,Gaming,1,rainbow_six_siege,Rainbow Six Siege
+gaming,Gaming,1,rust,Rust
+gaming,Gaming,1,terraria,Terraria
+gaming,Gaming,1,cyberpunk_2077,Cyberpunk 2077
+gaming,Gaming,1,red_dead_redemption,Red Dead Redemption
+gaming,Gaming,1,hollow_knight,Hollow Knight
+gaming,Gaming,1,chess,Chess
+gaming,Gaming,1,board_games,Board games
+gaming,Gaming,1,dungeons_and_dragons,Dungeons and Dragons
+gaming,Gaming,1,pokemon_tcg,Pokemon TCG
+gaming,Gaming,1,carrom_and_ludo,Carrom and Ludo
+gaming,Gaming,1,esports,Esports
+gaming,Gaming,1,game_streaming,Game streaming
+gaming,Gaming,1,speedrunning,Speedrunning
+gaming,Gaming,1,retro_gaming,Retro gaming
+gaming,Gaming,1,indie_games,Indie games
+gaming,Gaming,1,mobile_gaming,Mobile gaming
+gaming,Gaming,1,pc_gaming,PC gaming
+gaming,Gaming,1,console_gaming,Console gaming
+gaming,Gaming,1,game_modding,Game modding
+gaming,Gaming,1,game_development,Game development
+gaming,Gaming,1,cozy_games,Cozy games
+gaming,Gaming,1,horror_games,Horror games
+gaming,Gaming,1,strategy_games,Strategy games
+gaming,Gaming,1,rpg_games,RPG games
+gaming,Gaming,1,open_world_games,Open world games
+gaming,Gaming,1,co_op_games,Co-op games
+gaming,Gaming,1,ranked_grind,Ranked grind
+gaming,Gaming,1,looking_for_group,Looking for group
+gaming,Gaming,1,gaming_news,Gaming news
+gaming,Gaming,1,game_soundtracks,Game soundtracks
+gaming,Gaming,1,roblox_creators,Roblox creators
+gaming,Gaming,1,minecraft_builds,Minecraft builds
+gaming,Gaming,1,puzzle_games,Puzzle games
+gaming,Gaming,1,racing_games,Racing games
+gaming,Gaming,1,fighting_games,Fighting games
+gaming,Gaming,1,sandbox_games,Sandbox games
+gaming,Gaming,1,survival_games,Survival games
+gaming,Gaming,1,simulation_games,Simulation games
+gaming,Gaming,1,trivia_nights,Trivia nights
+music,Music,2,singing,Singing
+music,Music,2,rap_and_hip_hop,Rap and hip-hop
+music,Music,2,indian_classical_music,Indian classical music
+music,Music,2,bollywood_music,Bollywood music
+music,Music,2,punjabi_music,Punjabi music
+music,Music,2,indie_music,Indie music
+music,Music,2,pop_music,Pop music
+music,Music,2,rock_music,Rock music
+music,Music,2,metal,Metal
+music,Music,2,edm,EDM
+music,Music,2,lo_fi,Lo-fi
+music,Music,2,k_pop,K-pop
+music,Music,2,j_pop,J-pop
+music,Music,2,jazz,Jazz
+music,Music,2,classical_music,Classical music
+music,Music,2,r_and_b,R and B
+music,Music,2,ghazals_and_sufi,Ghazals and Sufi
+music,Music,2,carnatic_music,Carnatic music
+music,Music,2,regional_folk_music,Regional folk music
+music,Music,2,playlists_and_discovery,Playlists and discovery
+music,Music,2,guitar,Guitar
+music,Music,2,piano_and_keyboard,Piano and keyboard
+music,Music,2,drums,Drums
+music,Music,2,bass_guitar,Bass guitar
+music,Music,2,violin,Violin
+music,Music,2,ukulele,Ukulele
+music,Music,2,tabla,Tabla
+music,Music,2,flute,Flute
+music,Music,2,music_production,Music production
+music,Music,2,beat_making,Beat making
+music,Music,2,djing,DJing
+music,Music,2,songwriting,Songwriting
+music,Music,2,lyrics,Lyrics
+music,Music,2,open_mic,Open mic
+music,Music,2,karaoke,Karaoke
+music,Music,2,concerts_and_festivals,Concerts and festivals
+music,Music,2,vinyl_collecting,Vinyl collecting
+music,Music,2,music_theory,Music theory
+music,Music,2,mixing_and_mastering,Mixing and mastering
+music,Music,2,cover_songs,Cover songs
+music,Music,2,beatboxing,Beatboxing
+music,Music,2,music_podcasts,Music podcasts
+music,Music,2,album_reviews,Album reviews
+music,Music,2,underground_artists,Underground artists
+music,Music,2,soundtracks_and_scores,Soundtracks and scores
+music,Music,2,music_for_studying,Music for studying
+music,Music,2,voice_training,Voice training
+music,Music,2,band_formation,Band formation
+movies_tv,Movies and TV,3,bollywood,Bollywood
+movies_tv,Movies and TV,3,hollywood,Hollywood
+movies_tv,Movies and TV,3,south_indian_cinema,South Indian cinema
+movies_tv,Movies and TV,3,k_dramas,K-dramas
+movies_tv,Movies and TV,3,web_series,Web series
+movies_tv,Movies and TV,3,netflix_and_streaming,Netflix and streaming
+movies_tv,Movies and TV,3,sci_fi_films,Sci-fi films
+movies_tv,Movies and TV,3,horror_films,Horror films
+movies_tv,Movies and TV,3,comedy_films,Comedy films
+movies_tv,Movies and TV,3,thrillers,Thrillers
+movies_tv,Movies and TV,3,documentaries,Documentaries
+movies_tv,Movies and TV,3,marvel,Marvel
+movies_tv,Movies and TV,3,dc_comics,DC Comics
+movies_tv,Movies and TV,3,star_wars,Star Wars
+movies_tv,Movies and TV,3,harry_potter,Harry Potter
+movies_tv,Movies and TV,3,film_making,Film making
+movies_tv,Movies and TV,3,screenwriting,Screenwriting
+movies_tv,Movies and TV,3,movie_reviews,Movie reviews
+movies_tv,Movies and TV,3,classic_cinema,Classic cinema
+movies_tv,Movies and TV,3,indie_films,Indie films
+movies_tv,Movies and TV,3,animated_films,Animated films
+movies_tv,Movies and TV,3,sitcoms,Sitcoms
+movies_tv,Movies and TV,3,cinematography,Cinematography
+movies_tv,Movies and TV,3,movie_trivia,Movie trivia
+movies_tv,Movies and TV,3,film_soundtracks,Film soundtracks
+movies_tv,Movies and TV,3,short_films,Short films
+movies_tv,Movies and TV,3,behind_the_scenes,Behind the scenes
+movies_tv,Movies and TV,3,award_shows,Award shows
+movies_tv,Movies and TV,3,binge_watching,Binge watching
+movies_tv,Movies and TV,3,movie_nights,Movie nights
+movies_tv,Movies and TV,3,fan_theories,Fan theories
+movies_tv,Movies and TV,3,hindi_dubbed_shows,Hindi dubbed shows
+movies_tv,Movies and TV,3,teen_dramas,Teen dramas
+movies_tv,Movies and TV,3,mystery_shows,Mystery shows
+movies_tv,Movies and TV,3,reality_shows,Reality shows
+movies_tv,Movies and TV,3,cartoons,Cartoons
+anime_manga,Anime and Manga,4,anime,Anime
+anime_manga,Anime and Manga,4,manga,Manga
+anime_manga,Anime and Manga,4,shonen,Shonen
+anime_manga,Anime and Manga,4,seinen,Seinen
+anime_manga,Anime and Manga,4,slice_of_life_anime,Slice of life anime
+anime_manga,Anime and Manga,4,isekai,Isekai
+anime_manga,Anime and Manga,4,studio_ghibli,Studio Ghibli
+anime_manga,Anime and Manga,4,one_piece,One Piece
+anime_manga,Anime and Manga,4,naruto,Naruto
+anime_manga,Anime and Manga,4,jujutsu_kaisen,Jujutsu Kaisen
+anime_manga,Anime and Manga,4,demon_slayer,Demon Slayer
+anime_manga,Anime and Manga,4,attack_on_titan,Attack on Titan
+anime_manga,Anime and Manga,4,dragon_ball,Dragon Ball
+anime_manga,Anime and Manga,4,bleach,Bleach
+anime_manga,Anime and Manga,4,chainsaw_man,Chainsaw Man
+anime_manga,Anime and Manga,4,my_hero_academia,My Hero Academia
+anime_manga,Anime and Manga,4,spy_x_family,Spy x Family
+anime_manga,Anime and Manga,4,cosplay,Cosplay
+anime_manga,Anime and Manga,4,anime_art,Anime art
+anime_manga,Anime and Manga,4,light_novels,Light novels
+anime_manga,Anime and Manga,4,webtoons,Webtoons
+anime_manga,Anime and Manga,4,anime_openings,Anime openings
+anime_manga,Anime and Manga,4,mecha_anime,Mecha anime
+anime_manga,Anime and Manga,4,romance_anime,Romance anime
+anime_manga,Anime and Manga,4,sports_anime,Sports anime
+anime_manga,Anime and Manga,4,anime_recommendations,Anime recommendations
+anime_manga,Anime and Manga,4,manga_reading,Manga reading
+anime_manga,Anime and Manga,4,fan_art,Fan art
+anime_manga,Anime and Manga,4,anime_merch,Anime merch
+anime_manga,Anime and Manga,4,anime_conventions,Anime conventions
+anime_manga,Anime and Manga,4,anime_memes,Anime memes
+anime_manga,Anime and Manga,4,retro_anime,Retro anime
+programming,Programming and Software,5,coding,Coding
+programming,Programming and Software,5,debugging,Debugging
+programming,Programming and Software,5,android_development,Android development
+programming,Programming and Software,5,kotlin,Kotlin
+programming,Programming and Software,5,java,Java
+programming,Programming and Software,5,jetpack_compose,Jetpack Compose
+programming,Programming and Software,5,ios_development,iOS development
+programming,Programming and Software,5,swift,Swift
+programming,Programming and Software,5,flutter,Flutter
+programming,Programming and Software,5,react_native,React Native
+programming,Programming and Software,5,web_development,Web development
+programming,Programming and Software,5,frontend,Frontend
+programming,Programming and Software,5,backend,Backend
+programming,Programming and Software,5,javascript,JavaScript
+programming,Programming and Software,5,typescript,TypeScript
+programming,Programming and Software,5,react,React
+programming,Programming and Software,5,next_js,Next.js
+programming,Programming and Software,5,node_js,Node.js
+programming,Programming and Software,5,python,Python
+programming,Programming and Software,5,c_and_cplusplus,C and C++
+programming,Programming and Software,5,go_language,Go language
+programming,Programming and Software,5,php,PHP
+programming,Programming and Software,5,sql_and_databases,SQL and databases
+programming,Programming and Software,5,apis,APIs
+programming,Programming and Software,5,devops,DevOps
+programming,Programming and Software,5,docker,Docker
+programming,Programming and Software,5,git_and_github,Git and GitHub
+programming,Programming and Software,5,linux,Linux
+programming,Programming and Software,5,open_source,Open source
+programming,Programming and Software,5,system_design,System design
+programming,Programming and Software,5,data_structures_and_algorithms,Data structures and algorithms
+programming,Programming and Software,5,competitive_programming,Competitive programming
+programming,Programming and Software,5,leetcode,LeetCode
+programming,Programming and Software,5,code_reviews,Code reviews
+programming,Programming and Software,5,clean_architecture,Clean architecture
+programming,Programming and Software,5,testing_and_qa,Testing and QA
+programming,Programming and Software,5,cybersecurity,Cybersecurity
+programming,Programming and Software,5,ctf_competitions,CTF competitions
+programming,Programming and Software,5,hackathons,Hackathons
+programming,Programming and Software,5,tech_interviews,Tech interviews
+programming,Programming and Software,5,learn_to_code,Learn to code
+programming,Programming and Software,5,raspberry_pi,Raspberry Pi
+programming,Programming and Software,5,arduino_and_electronics,Arduino and electronics
+programming,Programming and Software,5,embedded_systems,Embedded systems
+programming,Programming and Software,5,internet_of_things,Internet of Things
+programming,Programming and Software,5,robotics,Robotics
+programming,Programming and Software,5,3d_printing,3D printing
+programming,Programming and Software,5,software_architecture,Software architecture
+programming,Programming and Software,5,mobile_app_ideas,Mobile app ideas
+programming,Programming and Software,5,supabase_and_firebase,Supabase and Firebase
+programming,Programming and Software,5,cloud_computing,Cloud computing
+programming,Programming and Software,5,build_in_public,Build in public
+programming,Programming and Software,5,side_projects,Side projects
+programming,Programming and Software,5,code_mentoring,Code mentoring
+programming,Programming and Software,5,programming_memes,Programming memes
+programming,Programming and Software,5,developer_tools,Developer tools
+programming,Programming and Software,5,terminal_and_shell,Terminal and shell
+programming,Programming and Software,5,kotlin_multiplatform,Kotlin Multiplatform
+programming,Programming and Software,5,game_dev_code,Game dev code
+ai_data,AI and Data,6,artificial_intelligence,Artificial intelligence
+ai_data,AI and Data,6,machine_learning,Machine learning
+ai_data,AI and Data,6,deep_learning,Deep learning
+ai_data,AI and Data,6,generative_ai,Generative AI
+ai_data,AI and Data,6,prompt_engineering,Prompt engineering
+ai_data,AI and Data,6,llms_and_chatbots,LLMs and chatbots
+ai_data,AI and Data,6,computer_vision,Computer vision
+ai_data,AI and Data,6,natural_language_processing,Natural language processing
+ai_data,AI and Data,6,data_science,Data science
+ai_data,AI and Data,6,data_analysis,Data analysis
+ai_data,AI and Data,6,data_visualization,Data visualization
+ai_data,AI and Data,6,python_for_data,Python for data
+ai_data,AI and Data,6,kaggle,Kaggle
+ai_data,AI and Data,6,ai_tools,AI tools
+ai_data,AI and Data,6,ai_art,AI art
+ai_data,AI and Data,6,ai_research_papers,AI research papers
+ai_data,AI and Data,6,automation,Automation
+ai_data,AI and Data,6,no_code_tools,No-code tools
+ai_data,AI and Data,6,ai_for_students,AI for students
+ai_data,AI and Data,6,ai_startups,AI startups
+ai_data,AI and Data,6,voice_ai,Voice AI
+ai_data,AI and Data,6,ai_ethics,AI ethics
+ai_data,AI and Data,6,open_source_ai_models,Open source AI models
+ai_data,AI and Data,6,excel_and_spreadsheets,Excel and spreadsheets
+ai_data,AI and Data,6,statistics,Statistics
+startups_business,Startups and Business,7,startups,Startups
+startups_business,Startups and Business,7,founders,Founders
+startups_business,Startups and Business,7,building_in_public,Building in public
+startups_business,Startups and Business,7,product_management,Product management
+startups_business,Startups and Business,7,entrepreneurship,Entrepreneurship
+startups_business,Startups and Business,7,side_hustles,Side hustles
+startups_business,Startups and Business,7,freelancing,Freelancing
+startups_business,Startups and Business,7,indie_hacking,Indie hacking
+startups_business,Startups and Business,7,saas,SaaS
+startups_business,Startups and Business,7,marketing,Marketing
+startups_business,Startups and Business,7,growth_hacking,Growth hacking
+startups_business,Startups and Business,7,branding,Branding
+startups_business,Startups and Business,7,sales,Sales
+startups_business,Startups and Business,7,e_commerce,E-commerce
+startups_business,Startups and Business,7,creator_economy,Creator economy
+startups_business,Startups and Business,7,startup_funding,Startup funding
+startups_business,Startups and Business,7,pitching,Pitching
+startups_business,Startups and Business,7,business_ideas,Business ideas
+startups_business,Startups and Business,7,networking,Networking
+startups_business,Startups and Business,7,remote_work,Remote work
+startups_business,Startups and Business,7,productivity,Productivity
+startups_business,Startups and Business,7,career_growth,Career growth
+startups_business,Startups and Business,7,leadership,Leadership
+startups_business,Startups and Business,7,management,Management
+startups_business,Startups and Business,7,small_business,Small business
+startups_business,Startups and Business,7,customer_research,Customer research
+startups_business,Startups and Business,7,startup_india,Startup India
+startups_business,Startups and Business,7,product_design,Product design
+startups_business,Startups and Business,7,business_case_studies,Business case studies
+startups_business,Startups and Business,7,co_founder_search,Co-founder search
+startups_business,Startups and Business,7,operations,Operations
+startups_business,Startups and Business,7,supply_chain,Supply chain
+startups_business,Startups and Business,7,business_books,Business books
+startups_business,Startups and Business,7,marketing_analytics,Marketing analytics
+startups_business,Startups and Business,7,startup_events,Startup events
+finance,Money and Finance,8,personal_finance,Personal finance
+finance,Money and Finance,8,stock_market_basics,Stock market basics
+finance,Money and Finance,8,mutual_funds_and_sip,Mutual funds and SIP
+finance,Money and Finance,8,budgeting,Budgeting
+finance,Money and Finance,8,saving_money,Saving money
+finance,Money and Finance,8,financial_literacy,Financial literacy
+finance,Money and Finance,8,economics,Economics
+finance,Money and Finance,8,fintech,Fintech
+finance,Money and Finance,8,investing_for_beginners,Investing for beginners
+finance,Money and Finance,8,banking_basics,Banking basics
+finance,Money and Finance,8,taxes_basics,Taxes basics
+finance,Money and Finance,8,student_finance,Student finance
+finance,Money and Finance,8,frugal_living,Frugal living
+finance,Money and Finance,8,financial_independence,Financial independence
+finance,Money and Finance,8,money_habits,Money habits
+education,Education and Study,9,study_groups,Study groups
+education,Education and Study,9,jee_preparation,JEE preparation
+education,Education and Study,9,neet_preparation,NEET preparation
+education,Education and Study,9,upsc_preparation,UPSC preparation
+education,Education and Study,9,cat_and_mba_prep,CAT and MBA prep
+education,Education and Study,9,gate,GATE
+education,Education and Study,9,cuet,CUET
+education,Education and Study,9,board_exams,Board exams
+education,Education and Study,9,college_life,College life
+education,Education and Study,9,engineering_students,Engineering students
+education,Education and Study,9,medical_students,Medical students
+education,Education and Study,9,commerce_students,Commerce students
+education,Education and Study,9,study_with_me,Study with me
+education,Education and Study,9,exam_strategy,Exam strategy
+education,Education and Study,9,note_taking,Note-taking
+education,Education and Study,9,scholarships,Scholarships
+education,Education and Study,9,study_abroad,Study abroad
+education,Education and Study,9,ielts_and_toefl,IELTS and TOEFL
+education,Education and Study,9,online_courses,Online courses
+education,Education and Study,9,language_learning,Language learning
+education,Education and Study,9,english_speaking_practice,English speaking practice
+education,Education and Study,9,public_speaking,Public speaking
+education,Education and Study,9,debate,Debate
+education,Education and Study,9,math,Math
+education,Education and Study,9,physics,Physics
+education,Education and Study,9,chemistry,Chemistry
+education,Education and Study,9,biology,Biology
+education,Education and Study,9,history,History
+education,Education and Study,9,geography,Geography
+education,Education and Study,9,philosophy,Philosophy
+education,Education and Study,9,psychology,Psychology
+education,Education and Study,9,sociology,Sociology
+education,Education and Study,9,literature,Literature
+education,Education and Study,9,research_and_academics,Research and academics
+education,Education and Study,9,olympiads,Olympiads
+education,Education and Study,9,internships,Internships
+education,Education and Study,9,campus_placements,Campus placements
+education,Education and Study,9,skill_development,Skill development
+education,Education and Study,9,study_motivation,Study motivation
+education,Education and Study,9,doubt_solving,Doubt solving
+education,Education and Study,9,competitive_exams,Competitive exams
+education,Education and Study,9,coaching_and_self_study,Coaching and self-study
+education,Education and Study,9,class_12_life,Class 12 life
+education,Education and Study,9,gap_year,Gap year
+education,Education and Study,9,student_projects,Student projects
+education,Education and Study,9,model_un,Model UN
+education,Education and Study,9,quiz_bowl,Quiz bowl
+education,Education and Study,9,library_and_reading_rooms,Library and reading rooms
+education,Education and Study,9,exam_results_talk,Exam results talk
+languages,Languages and Culture,10,english_practice,English practice
+languages,Languages and Culture,10,hindi,Hindi
+languages,Languages and Culture,10,urdu_and_shayari,Urdu and shayari
+languages,Languages and Culture,10,punjabi,Punjabi
+languages,Languages and Culture,10,tamil,Tamil
+languages,Languages and Culture,10,telugu,Telugu
+languages,Languages and Culture,10,bengali,Bengali
+languages,Languages and Culture,10,marathi,Marathi
+languages,Languages and Culture,10,gujarati,Gujarati
+languages,Languages and Culture,10,malayalam,Malayalam
+languages,Languages and Culture,10,kannada,Kannada
+languages,Languages and Culture,10,odia,Odia
+languages,Languages and Culture,10,assamese,Assamese
+languages,Languages and Culture,10,spanish,Spanish
+languages,Languages and Culture,10,french,French
+languages,Languages and Culture,10,german,German
+languages,Languages and Culture,10,japanese,Japanese
+languages,Languages and Culture,10,korean,Korean
+languages,Languages and Culture,10,mandarin,Mandarin
+languages,Languages and Culture,10,arabic,Arabic
+languages,Languages and Culture,10,sign_language,Sign language
+languages,Languages and Culture,10,language_exchange,Language exchange
+languages,Languages and Culture,10,hindi_literature,Hindi literature
+languages,Languages and Culture,10,etymology_and_words,Etymology and words
+languages,Languages and Culture,10,regional_culture,Regional culture
+languages,Languages and Culture,10,festivals_and_traditions,Festivals and traditions
+languages,Languages and Culture,10,cultural_exchange,Cultural exchange
+languages,Languages and Culture,10,accent_and_pronunciation,Accent and pronunciation
+languages,Languages and Culture,10,translation,Translation
+science_space,Science and Space,11,space_and_astronomy,Space and astronomy
+science_space,Science and Space,11,isro,ISRO
+science_space,Science and Space,11,physics_talk,Physics talk
+science_space,Science and Space,11,chemistry_talk,Chemistry talk
+science_space,Science and Space,11,biology_talk,Biology talk
+science_space,Science and Space,11,neuroscience,Neuroscience
+science_space,Science and Space,11,climate_and_environment,Climate and environment
+science_space,Science and Space,11,math_puzzles,Math puzzles
+science_space,Science and Space,11,science_experiments,Science experiments
+science_space,Science and Space,11,engineering,Engineering
+science_space,Science and Space,11,electronics,Electronics
+science_space,Science and Space,11,renewable_energy,Renewable energy
+science_space,Science and Space,11,futurism,Futurism
+science_space,Science and Space,11,quantum_computing,Quantum computing
+science_space,Science and Space,11,inventions,Inventions
+science_space,Science and Space,11,geology,Geology
+science_space,Science and Space,11,marine_life,Marine life
+science_space,Science and Space,11,dinosaurs,Dinosaurs
+science_space,Science and Space,11,science_news,Science news
+science_space,Science and Space,11,popular_science,Popular science
+science_space,Science and Space,11,space_missions,Space missions
+science_space,Science and Space,11,telescopes,Telescopes
+science_space,Science and Space,11,weather,Weather
+science_space,Science and Space,11,nature_documentaries,Nature documentaries
+science_space,Science and Space,11,science_fairs,Science fairs
+science_space,Science and Space,11,maker_projects,Maker projects
+science_space,Science and Space,11,medical_science_basics,Medical science basics
+art_design,Art and Design,12,drawing,Drawing
+art_design,Art and Design,12,digital_art,Digital art
+art_design,Art and Design,12,procreate,Procreate
+art_design,Art and Design,12,illustration,Illustration
+art_design,Art and Design,12,sketching,Sketching
+art_design,Art and Design,12,painting,Painting
+art_design,Art and Design,12,watercolor,Watercolor
+art_design,Art and Design,12,calligraphy,Calligraphy
+art_design,Art and Design,12,graphic_design,Graphic design
+art_design,Art and Design,12,ui_and_ux_design,UI and UX design
+art_design,Art and Design,12,figma,Figma
+art_design,Art and Design,12,logo_design,Logo design
+art_design,Art and Design,12,typography,Typography
+art_design,Art and Design,12,motion_graphics,Motion graphics
+art_design,Art and Design,12,3d_modeling,3D modeling
+art_design,Art and Design,12,blender,Blender
+art_design,Art and Design,12,pixel_art,Pixel art
+art_design,Art and Design,12,character_design,Character design
+art_design,Art and Design,12,concept_art,Concept art
+art_design,Art and Design,12,fashion_design,Fashion design
+art_design,Art and Design,12,interior_design,Interior design
+art_design,Art and Design,12,architecture,Architecture
+art_design,Art and Design,12,crafts_and_diy,Crafts and DIY
+art_design,Art and Design,12,origami,Origami
+art_design,Art and Design,12,mehndi_art,Mehndi art
+art_design,Art and Design,12,rangoli,Rangoli
+art_design,Art and Design,12,art_challenges,Art challenges
+art_design,Art and Design,12,art_critique,Art critique
+art_design,Art and Design,12,comics_creation,Comics creation
+art_design,Art and Design,12,tattoo_flash_art,Tattoo flash art
+art_design,Art and Design,12,aesthetic_moodboards,Aesthetic moodboards
+art_design,Art and Design,12,design_systems,Design systems
+art_design,Art and Design,12,brand_identity,Brand identity
+art_design,Art and Design,12,portfolio_reviews,Portfolio reviews
+art_design,Art and Design,12,sculpting,Sculpting
+art_design,Art and Design,12,street_art,Street art
+photo_video,Photography and Video,13,photography,Photography
+photo_video,Photography and Video,13,mobile_photography,Mobile photography
+photo_video,Photography and Video,13,street_photography,Street photography
+photo_video,Photography and Video,13,portrait_photography,Portrait photography
+photo_video,Photography and Video,13,landscape_photography,Landscape photography
+photo_video,Photography and Video,13,film_photography,Film photography
+photo_video,Photography and Video,13,photo_editing,Photo editing
+photo_video,Photography and Video,13,lightroom,Lightroom
+photo_video,Photography and Video,13,videography,Videography
+photo_video,Photography and Video,13,video_editing,Video editing
+photo_video,Photography and Video,13,premiere_pro,Premiere Pro
+photo_video,Photography and Video,13,davinci_resolve,DaVinci Resolve
+photo_video,Photography and Video,13,reels_and_shorts,Reels and shorts
+photo_video,Photography and Video,13,youtube_creators,YouTube creators
+photo_video,Photography and Video,13,vlogging,Vlogging
+photo_video,Photography and Video,13,drone_photography,Drone photography
+photo_video,Photography and Video,13,astrophotography,Astrophotography
+photo_video,Photography and Video,13,photo_walks,Photo walks
+photo_video,Photography and Video,13,camera_gear,Camera gear
+photo_video,Photography and Video,13,photo_critique,Photo critique
+photo_video,Photography and Video,13,color_grading,Color grading
+photo_video,Photography and Video,13,wildlife_photography,Wildlife photography
+photo_video,Photography and Video,13,food_photography,Food photography
+photo_video,Photography and Video,13,travel_photography,Travel photography
+photo_video,Photography and Video,13,stop_motion,Stop motion
+books_writing,Books and Writing,14,reading,Reading
+books_writing,Books and Writing,14,fiction,Fiction
+books_writing,Books and Writing,14,fantasy_books,Fantasy books
+books_writing,Books and Writing,14,sci_fi_books,Sci-fi books
+books_writing,Books and Writing,14,romance_novels,Romance novels
+books_writing,Books and Writing,14,poetry,Poetry
+books_writing,Books and Writing,14,shayari_writing,Shayari writing
+books_writing,Books and Writing,14,creative_writing,Creative writing
+books_writing,Books and Writing,14,blogging,Blogging
+books_writing,Books and Writing,14,journaling,Journaling
+books_writing,Books and Writing,14,book_clubs,Book clubs
+books_writing,Books and Writing,14,wattpad_stories,Wattpad stories
+books_writing,Books and Writing,14,fan_fiction,Fan fiction
+books_writing,Books and Writing,14,self_improvement_books,Self-improvement books
+books_writing,Books and Writing,14,biographies,Biographies
+books_writing,Books and Writing,14,mythology_and_folklore,Mythology and folklore
+books_writing,Books and Writing,14,comics_and_graphic_novels,Comics and graphic novels
+books_writing,Books and Writing,14,writing_prompts,Writing prompts
+books_writing,Books and Writing,14,storytelling,Storytelling
+books_writing,Books and Writing,14,copywriting,Copywriting
+books_writing,Books and Writing,14,poetry_slam,Poetry slam
+books_writing,Books and Writing,14,mystery_novels,Mystery novels
+books_writing,Books and Writing,14,young_adult_books,Young adult books
+books_writing,Books and Writing,14,non_fiction,Non-fiction
+books_writing,Books and Writing,14,book_recommendations,Book recommendations
+books_writing,Books and Writing,14,audiobooks,Audiobooks
+books_writing,Books and Writing,14,writing_feedback,Writing feedback
+books_writing,Books and Writing,14,novel_writing,Novel writing
+books_writing,Books and Writing,14,short_stories,Short stories
+books_writing,Books and Writing,14,newsletter_writing,Newsletter writing
+sports,Sports,15,cricket,Cricket
+sports,Sports,15,ipl,IPL
+sports,Sports,15,football,Football
+sports,Sports,15,basketball,Basketball
+sports,Sports,15,badminton,Badminton
+sports,Sports,15,tennis,Tennis
+sports,Sports,15,table_tennis,Table tennis
+sports,Sports,15,kabaddi,Kabaddi
+sports,Sports,15,hockey,Hockey
+sports,Sports,15,volleyball,Volleyball
+sports,Sports,15,athletics,Athletics
+sports,Sports,15,swimming,Swimming
+sports,Sports,15,cycling,Cycling
+sports,Sports,15,running,Running
+sports,Sports,15,boxing,Boxing
+sports,Sports,15,mma,MMA
+sports,Sports,15,wrestling,Wrestling
+sports,Sports,15,formula_1,Formula 1
+sports,Sports,15,motogp,MotoGP
+sports,Sports,15,skateboarding,Skateboarding
+sports,Sports,15,skating,Skating
+sports,Sports,15,martial_arts,Martial arts
+sports,Sports,15,rock_climbing,Rock climbing
+sports,Sports,15,archery,Archery
+sports,Sports,15,golf,Golf
+sports,Sports,15,rugby,Rugby
+sports,Sports,15,baseball,Baseball
+sports,Sports,15,nba,NBA
+sports,Sports,15,premier_league,Premier League
+sports,Sports,15,la_liga,La Liga
+sports,Sports,15,champions_league,Champions League
+sports,Sports,15,sports_news,Sports news
+sports,Sports,15,sports_analytics,Sports analytics
+sports,Sports,15,gully_cricket,Gully cricket
+sports,Sports,15,local_tournaments,Local tournaments
+sports,Sports,15,indian_football,Indian football
+sports,Sports,15,women_s_cricket,Women's cricket
+sports,Sports,15,olympics,Olympics
+sports,Sports,15,kho_kho,Kho kho
+sports,Sports,15,pickleball,Pickleball
+sports,Sports,15,squash,Squash
+sports,Sports,15,shooting_sports,Shooting sports
+fitness_wellness,Fitness and Wellness,16,gym_and_weightlifting,Gym and weightlifting
+fitness_wellness,Fitness and Wellness,16,calisthenics,Calisthenics
+fitness_wellness,Fitness and Wellness,16,home_workouts,Home workouts
+fitness_wellness,Fitness and Wellness,16,yoga,Yoga
+fitness_wellness,Fitness and Wellness,16,pilates,Pilates
+fitness_wellness,Fitness and Wellness,16,dance_fitness,Dance fitness
+fitness_wellness,Fitness and Wellness,16,meditation,Meditation
+fitness_wellness,Fitness and Wellness,16,mindfulness,Mindfulness
+fitness_wellness,Fitness and Wellness,16,sleep_habits,Sleep habits
+fitness_wellness,Fitness and Wellness,16,healthy_cooking,Healthy cooking
+fitness_wellness,Fitness and Wellness,16,morning_routines,Morning routines
+fitness_wellness,Fitness and Wellness,16,habit_building,Habit building
+fitness_wellness,Fitness and Wellness,16,self_care,Self-care
+fitness_wellness,Fitness and Wellness,16,skincare,Skincare
+fitness_wellness,Fitness and Wellness,16,hair_care,Hair care
+fitness_wellness,Fitness and Wellness,16,grooming,Grooming
+fitness_wellness,Fitness and Wellness,16,gratitude_and_positivity,Gratitude and positivity
+fitness_wellness,Fitness and Wellness,16,strength_training,Strength training
+fitness_wellness,Fitness and Wellness,16,mobility_and_stretching,Mobility and stretching
+fitness_wellness,Fitness and Wellness,16,walking_and_steps,Walking and steps
+fitness_wellness,Fitness and Wellness,16,running_clubs,Running clubs
+fitness_wellness,Fitness and Wellness,16,fitness_challenges,Fitness challenges
+fitness_wellness,Fitness and Wellness,16,workout_buddies,Workout buddies
+fitness_wellness,Fitness and Wellness,16,outdoor_workouts,Outdoor workouts
+fitness_wellness,Fitness and Wellness,16,posture_and_ergonomics,Posture and ergonomics
+fitness_wellness,Fitness and Wellness,16,digital_detox,Digital detox
+fitness_wellness,Fitness and Wellness,16,time_management,Time management
+fitness_wellness,Fitness and Wellness,16,journaling_for_focus,Journaling for focus
+fitness_wellness,Fitness and Wellness,16,cold_showers_and_routines,Cold showers and routines
+fitness_wellness,Fitness and Wellness,16,energy_and_focus,Energy and focus
+food,Food and Cooking,17,cooking,Cooking
+food,Food and Cooking,17,baking,Baking
+food,Food and Cooking,17,street_food,Street food
+food,Food and Cooking,17,indian_cuisine,Indian cuisine
+food,Food and Cooking,17,north_indian_food,North Indian food
+food,Food and Cooking,17,south_indian_food,South Indian food
+food,Food and Cooking,17,biryani_lovers,Biryani lovers
+food,Food and Cooking,17,chai_lovers,Chai lovers
+food,Food and Cooking,17,coffee,Coffee
+food,Food and Cooking,17,desserts,Desserts
+food,Food and Cooking,17,vegan_and_vegetarian_cooking,Vegan and vegetarian cooking
+food,Food and Cooking,17,healthy_recipes,Healthy recipes
+food,Food and Cooking,17,meal_prep,Meal prep
+food,Food and Cooking,17,restaurant_reviews,Restaurant reviews
+food,Food and Cooking,17,foodie_travel,Foodie travel
+food,Food and Cooking,17,snacks,Snacks
+food,Food and Cooking,17,ramen_and_asian_food,Ramen and Asian food
+food,Food and Cooking,17,cafe_hopping,Cafe hopping
+food,Food and Cooking,17,mocktails,Mocktails
+food,Food and Cooking,17,home_chefs,Home chefs
+food,Food and Cooking,17,ice_cream,Ice cream
+food,Food and Cooking,17,hostel_cooking,Hostel cooking
+food,Food and Cooking,17,budget_meals,Budget meals
+food,Food and Cooking,17,regional_recipes,Regional recipes
+food,Food and Cooking,17,pizza_and_burgers,Pizza and burgers
+food,Food and Cooking,17,chocolate_lovers,Chocolate lovers
+food,Food and Cooking,17,tea_varieties,Tea varieties
+food,Food and Cooking,17,cooking_challenges,Cooking challenges
+food,Food and Cooking,17,kitchen_gadgets,Kitchen gadgets
+travel_outdoors,Travel and Outdoors,18,travel,Travel
+travel_outdoors,Travel and Outdoors,18,backpacking,Backpacking
+travel_outdoors,Travel and Outdoors,18,budget_travel,Budget travel
+travel_outdoors,Travel and Outdoors,18,road_trips,Road trips
+travel_outdoors,Travel and Outdoors,18,trekking_and_hiking,Trekking and hiking
+travel_outdoors,Travel and Outdoors,18,camping,Camping
+travel_outdoors,Travel and Outdoors,18,mountains,Mountains
+travel_outdoors,Travel and Outdoors,18,beaches,Beaches
+travel_outdoors,Travel and Outdoors,18,solo_travel,Solo travel
+travel_outdoors,Travel and Outdoors,18,travel_planning,Travel planning
+travel_outdoors,Travel and Outdoors,18,himalayas,Himalayas
+travel_outdoors,Travel and Outdoors,18,goa_trips,Goa trips
+travel_outdoors,Travel and Outdoors,18,wildlife_and_safaris,Wildlife and safaris
+travel_outdoors,Travel and Outdoors,18,nature_walks,Nature walks
+travel_outdoors,Travel and Outdoors,18,cycling_tours,Cycling tours
+travel_outdoors,Travel and Outdoors,18,weekend_getaways,Weekend getaways
+travel_outdoors,Travel and Outdoors,18,travel_vlogs,Travel vlogs
+travel_outdoors,Travel and Outdoors,18,cultures_of_the_world,Cultures of the world
+travel_outdoors,Travel and Outdoors,18,digital_nomads,Digital nomads
+travel_outdoors,Travel and Outdoors,18,city_exploring,City exploring
+travel_outdoors,Travel and Outdoors,18,stargazing,Stargazing
+travel_outdoors,Travel and Outdoors,18,gardening,Gardening
+travel_outdoors,Travel and Outdoors,18,heritage_walks,Heritage walks
+travel_outdoors,Travel and Outdoors,18,hidden_gems,Hidden gems
+travel_outdoors,Travel and Outdoors,18,train_journeys,Train journeys
+travel_outdoors,Travel and Outdoors,18,bike_trips,Bike trips
+travel_outdoors,Travel and Outdoors,18,hostels_and_stays,Hostels and stays
+travel_outdoors,Travel and Outdoors,18,travel_hacks,Travel hacks
+travel_outdoors,Travel and Outdoors,18,travel_buddies,Travel buddies
+travel_outdoors,Travel and Outdoors,18,photography_trips,Photography trips
+travel_outdoors,Travel and Outdoors,18,monsoon_trips,Monsoon trips
+travel_outdoors,Travel and Outdoors,18,winter_trips,Winter trips
+pets_animals,Pets and Animals,19,dogs,Dogs
+pets_animals,Pets and Animals,19,cats,Cats
+pets_animals,Pets and Animals,19,pet_care,Pet care
+pets_animals,Pets and Animals,19,birds,Birds
+pets_animals,Pets and Animals,19,aquariums_and_fish,Aquariums and fish
+pets_animals,Pets and Animals,19,wildlife,Wildlife
+pets_animals,Pets and Animals,19,animal_rescue,Animal rescue
+pets_animals,Pets and Animals,19,horses,Horses
+pets_animals,Pets and Animals,19,pet_photos,Pet photos
+pets_animals,Pets and Animals,19,dog_training,Dog training
+pets_animals,Pets and Animals,19,cat_lovers,Cat lovers
+pets_animals,Pets and Animals,19,rabbits_and_hamsters,Rabbits and hamsters
+pets_animals,Pets and Animals,19,bird_watching,Bird watching
+pets_animals,Pets and Animals,19,animal_facts,Animal facts
+pets_animals,Pets and Animals,19,adopt_dont_shop,Adopt dont shop
+pets_animals,Pets and Animals,19,street_animal_care,Street animal care
+pets_animals,Pets and Animals,19,pet_memes,Pet memes
+fashion_beauty,Fashion and Beauty,20,streetwear,Streetwear
+fashion_beauty,Fashion and Beauty,20,sneakers,Sneakers
+fashion_beauty,Fashion and Beauty,20,thrift_fashion,Thrift fashion
+fashion_beauty,Fashion and Beauty,20,indian_ethnic_wear,Indian ethnic wear
+fashion_beauty,Fashion and Beauty,20,outfit_ideas,Outfit ideas
+fashion_beauty,Fashion and Beauty,20,makeup,Makeup
+fashion_beauty,Fashion and Beauty,20,hairstyles,Hairstyles
+fashion_beauty,Fashion and Beauty,20,perfumes_and_fragrances,Perfumes and fragrances
+fashion_beauty,Fashion and Beauty,20,jewelry,Jewelry
+fashion_beauty,Fashion and Beauty,20,watches,Watches
+fashion_beauty,Fashion and Beauty,20,styling_tips,Styling tips
+fashion_beauty,Fashion and Beauty,20,accessories,Accessories
+fashion_beauty,Fashion and Beauty,20,vintage_fashion,Vintage fashion
+fashion_beauty,Fashion and Beauty,20,sustainable_fashion,Sustainable fashion
+fashion_beauty,Fashion and Beauty,20,beauty_reviews,Beauty reviews
+fashion_beauty,Fashion and Beauty,20,skincare_routines,Skincare routines
+fashion_beauty,Fashion and Beauty,20,nail_art,Nail art
+fashion_beauty,Fashion and Beauty,20,college_outfits,College outfits
+fashion_beauty,Fashion and Beauty,20,budget_fashion,Budget fashion
+fashion_beauty,Fashion and Beauty,20,fashion_trends,Fashion trends
+fashion_beauty,Fashion and Beauty,20,sunglasses_and_eyewear,Sunglasses and eyewear
+fashion_beauty,Fashion and Beauty,20,bags_and_wallets,Bags and wallets
+fashion_beauty,Fashion and Beauty,20,wardrobe_organizing,Wardrobe organizing
+cars_bikes,Cars and Bikes,21,cars,Cars
+cars_bikes,Cars and Bikes,21,bikes_and_motorcycles,Bikes and motorcycles
+cars_bikes,Cars and Bikes,21,royal_enfield,Royal Enfield
+cars_bikes,Cars and Bikes,21,superbikes,Superbikes
+cars_bikes,Cars and Bikes,21,scooters,Scooters
+cars_bikes,Cars and Bikes,21,electric_vehicles,Electric vehicles
+cars_bikes,Cars and Bikes,21,car_modification,Car modification
+cars_bikes,Cars and Bikes,21,car_reviews,Car reviews
+cars_bikes,Cars and Bikes,21,racing,Racing
+cars_bikes,Cars and Bikes,21,off_roading,Off-roading
+cars_bikes,Cars and Bikes,21,bike_touring,Bike touring
+cars_bikes,Cars and Bikes,21,car_detailing,Car detailing
+cars_bikes,Cars and Bikes,21,vintage_cars,Vintage cars
+cars_bikes,Cars and Bikes,21,automobile_engineering,Automobile engineering
+cars_bikes,Cars and Bikes,21,bike_maintenance,Bike maintenance
+cars_bikes,Cars and Bikes,21,riding_gear,Riding gear
+cars_bikes,Cars and Bikes,21,driving_tips,Driving tips
+cars_bikes,Cars and Bikes,21,auto_news,Auto news
+cars_bikes,Cars and Bikes,21,cycling_gear,Cycling gear
+cars_bikes,Cars and Bikes,21,motorsport,Motorsport
+tech_gadgets,Tech and Gadgets,22,smartphones,Smartphones
+tech_gadgets,Tech and Gadgets,22,android_phones,Android phones
+tech_gadgets,Tech and Gadgets,22,iphone_and_ios,iPhone and iOS
+tech_gadgets,Tech and Gadgets,22,laptops,Laptops
+tech_gadgets,Tech and Gadgets,22,pc_building,PC building
+tech_gadgets,Tech and Gadgets,22,gadgets,Gadgets
+tech_gadgets,Tech and Gadgets,22,smartwatches,Smartwatches
+tech_gadgets,Tech and Gadgets,22,headphones_and_audio_gear,Headphones and audio gear
+tech_gadgets,Tech and Gadgets,22,cameras,Cameras
+tech_gadgets,Tech and Gadgets,22,tech_news,Tech news
+tech_gadgets,Tech and Gadgets,22,tech_reviews,Tech reviews
+tech_gadgets,Tech and Gadgets,22,android_customization,Android customization
+tech_gadgets,Tech and Gadgets,22,mechanical_keyboards,Mechanical keyboards
+tech_gadgets,Tech and Gadgets,22,smart_home,Smart home
+tech_gadgets,Tech and Gadgets,22,drones,Drones
+tech_gadgets,Tech and Gadgets,22,vr_and_ar,VR and AR
+tech_gadgets,Tech and Gadgets,22,open_source_hardware,Open source hardware
+tech_gadgets,Tech and Gadgets,22,phone_photography_tips,Phone photography tips
+tech_gadgets,Tech and Gadgets,22,budget_tech,Budget tech
+tech_gadgets,Tech and Gadgets,22,tech_deals,Tech deals
+tech_gadgets,Tech and Gadgets,22,desk_setups,Desk setups
+tech_gadgets,Tech and Gadgets,22,retro_tech,Retro tech
+tech_gadgets,Tech and Gadgets,22,wearable_tech,Wearable tech
+tech_gadgets,Tech and Gadgets,22,tech_support_help,Tech support help
+tech_gadgets,Tech and Gadgets,22,custom_launchers,Custom launchers
+tech_gadgets,Tech and Gadgets,22,productivity_apps,Productivity apps
+humor_social,Fun and Hangouts,23,memes,Memes
+humor_social,Fun and Hangouts,23,comedy_skits,Comedy skits
+humor_social,Fun and Hangouts,23,meme_templates,Meme templates
+humor_social,Fun and Hangouts,23,desi_memes,Desi memes
+humor_social,Fun and Hangouts,23,banter_and_chill,Banter and chill
+humor_social,Fun and Hangouts,23,late_night_chats,Late-night chats
+humor_social,Fun and Hangouts,23,hanging_out,Hanging out
+humor_social,Fun and Hangouts,23,making_new_friends,Making new friends
+humor_social,Fun and Hangouts,23,introverts_corner,Introverts corner
+humor_social,Fun and Hangouts,23,night_owls,Night owls
+humor_social,Fun and Hangouts,23,debates_for_fun,Debates for fun
+humor_social,Fun and Hangouts,23,would_you_rather,Would you rather
+humor_social,Fun and Hangouts,23,life_talk,Life talk
+humor_social,Fun and Hangouts,23,show_and_tell,Show and tell
+humor_social,Fun and Hangouts,23,project_collaborations,Project collaborations
+humor_social,Fun and Hangouts,23,accountability_partners,Accountability partners
+humor_social,Fun and Hangouts,23,study_buddies,Study buddies
+humor_social,Fun and Hangouts,23,gamer_squads,Gamer squads
+humor_social,Fun and Hangouts,23,random_chat,Random chat
+humor_social,Fun and Hangouts,23,icebreakers,Icebreakers
+humor_social,Fun and Hangouts,23,good_vibes,Good vibes
+humor_social,Fun and Hangouts,23,fun_challenges,Fun challenges
+humor_social,Fun and Hangouts,23,storytime,Storytime
+humor_social,Fun and Hangouts,23,rant_and_relax,Rant and relax
+humor_social,Fun and Hangouts,23,weekend_plans,Weekend plans
+humor_social,Fun and Hangouts,23,hostel_life,Hostel life
+humor_social,Fun and Hangouts,23,roommates_and_campus,Roommates and campus
+humor_social,Fun and Hangouts,23,voice_hangouts,Voice hangouts
+humor_social,Fun and Hangouts,23,movie_and_chill_nights,Movie and chill nights
+humor_social,Fun and Hangouts,23,positive_vibes_only,Positive vibes only
+humor_social,Fun and Hangouts,23,q_and_a_sessions,Q and A sessions
+humor_social,Fun and Hangouts,23,fun_polls,Fun polls
+humor_social,Fun and Hangouts,23,trivia_and_quizzes,Trivia and quizzes
+humor_social,Fun and Hangouts,23,riddles_and_brain_teasers,Riddles and brain teasers
+humor_social,Fun and Hangouts,23,nostalgia_and_90s_kids,Nostalgia and 90s kids
+performing_arts,Performing Arts,24,dance,Dance
+performing_arts,Performing Arts,24,bollywood_dance,Bollywood dance
+performing_arts,Performing Arts,24,hip_hop_dance,Hip-hop dance
+performing_arts,Performing Arts,24,classical_dance,Classical dance
+performing_arts,Performing Arts,24,contemporary_dance,Contemporary dance
+performing_arts,Performing Arts,24,freestyle_dance,Freestyle dance
+performing_arts,Performing Arts,24,k_pop_dance_covers,K-pop dance covers
+performing_arts,Performing Arts,24,choreography,Choreography
+performing_arts,Performing Arts,24,acting,Acting
+performing_arts,Performing Arts,24,theatre,Theatre
+performing_arts,Performing Arts,24,stand_up_comedy,Stand-up comedy
+performing_arts,Performing Arts,24,mimicry,Mimicry
+performing_arts,Performing Arts,24,voice_acting,Voice acting
+performing_arts,Performing Arts,24,anchoring_and_hosting,Anchoring and hosting
+performing_arts,Performing Arts,24,poetry_performance,Poetry performance
+performing_arts,Performing Arts,24,magic_tricks,Magic tricks
+performing_arts,Performing Arts,24,improv,Improv
+performing_arts,Performing Arts,24,street_plays,Street plays
+performing_arts,Performing Arts,24,monologues,Monologues
+performing_arts,Performing Arts,24,open_mic_nights,Open mic nights
+performing_arts,Performing Arts,24,stage_fright_help,Stage fright help
+performing_arts,Performing Arts,24,talent_shows,Talent shows
+performing_arts,Performing Arts,24,lip_sync_battles,Lip sync battles
+performing_arts,Performing Arts,24,skits_and_sketches,Skits and sketches
+hobbies,Hobbies and Making,25,diy_projects,DIY projects
+hobbies,Hobbies and Making,25,collecting,Collecting
+hobbies,Hobbies and Making,25,coin_and_stamp_collecting,Coin and stamp collecting
+hobbies,Hobbies and Making,25,trading_cards,Trading cards
+hobbies,Hobbies and Making,25,lego_and_building_sets,Lego and building sets
+hobbies,Hobbies and Making,25,puzzles,Puzzles
+hobbies,Hobbies and Making,25,rubiks_cube,Rubiks cube
+hobbies,Hobbies and Making,25,minimalism,Minimalism
+hobbies,Hobbies and Making,25,thrifting,Thrifting
+hobbies,Hobbies and Making,25,home_decor,Home decor
+hobbies,Hobbies and Making,25,bullet_journaling,Bullet journaling
+hobbies,Hobbies and Making,25,scrapbooking,Scrapbooking
+hobbies,Hobbies and Making,25,knitting_and_crochet,Knitting and crochet
+hobbies,Hobbies and Making,25,embroidery,Embroidery
+hobbies,Hobbies and Making,25,candle_making,Candle making
+hobbies,Hobbies and Making,25,woodworking,Woodworking
+hobbies,Hobbies and Making,25,model_kits,Model kits
+hobbies,Hobbies and Making,25,escape_rooms,Escape rooms
+hobbies,Hobbies and Making,25,trivia,Trivia
+hobbies,Hobbies and Making,25,fishing,Fishing
+hobbies,Hobbies and Making,25,jigsaw_puzzles,Jigsaw puzzles
+hobbies,Hobbies and Making,25,calligraphy_pens,Calligraphy pens
+hobbies,Hobbies and Making,25,stationery,Stationery
+hobbies,Hobbies and Making,25,planners_and_notebooks,Planners and notebooks
+hobbies,Hobbies and Making,25,gift_ideas,Gift ideas
+hobbies,Hobbies and Making,25,upcycling,Upcycling
+hobbies,Hobbies and Making,25,resin_art,Resin art
+hobbies,Hobbies and Making,25,pottery,Pottery
+hobbies,Hobbies and Making,25,miniature_making,Miniature making
+career,Career and Jobs,26,job_hunting,Job hunting
+career,Career and Jobs,26,remote_jobs,Remote jobs
+career,Career and Jobs,26,resume_review,Resume review
+career,Career and Jobs,26,interview_prep,Interview prep
+career,Career and Jobs,26,mock_interviews,Mock interviews
+career,Career and Jobs,26,linkedin_tips,LinkedIn tips
+career,Career and Jobs,26,freelance_gigs,Freelance gigs
+career,Career and Jobs,26,career_switching,Career switching
+career,Career and Jobs,26,upskilling,Upskilling
+career,Career and Jobs,26,government_jobs_prep,Government jobs prep
+career,Career and Jobs,26,tech_careers,Tech careers
+career,Career and Jobs,26,product_design_careers,Product design careers
+career,Career and Jobs,26,career_advice,Career advice
+career,Career and Jobs,26,first_job,First job
+career,Career and Jobs,26,portfolio_building,Portfolio building
+career,Career and Jobs,26,salary_talk_basics,Salary talk basics
+career,Career and Jobs,26,work_life_balance,Work life balance
+career,Career and Jobs,26,offer_comparison,Offer comparison
+career,Career and Jobs,26,career_fairs,Career fairs
+creators,Content Creation,27,content_creation,Content creation
+creators,Content Creation,27,instagram_growth,Instagram growth
+creators,Content Creation,27,youtube_growth,YouTube growth
+creators,Content Creation,27,short_form_video,Short-form video
+creators,Content Creation,27,podcasting,Podcasting
+creators,Content Creation,27,live_streaming,Live streaming
+creators,Content Creation,27,personal_branding,Personal branding
+creators,Content Creation,27,social_media_marketing,Social media marketing
+creators,Content Creation,27,editing_workflows,Editing workflows
+creators,Content Creation,27,thumbnails_and_design,Thumbnails and design
+creators,Content Creation,27,creator_tools,Creator tools
+creators,Content Creation,27,content_ideas,Content ideas
+creators,Content Creation,27,scriptwriting_for_videos,Scriptwriting for videos
+creators,Content Creation,27,collab_requests,Collab requests
+creators,Content Creation,27,creator_burnout_tips,Creator burnout tips
+creators,Content Creation,27,niche_finding,Niche finding
+creators,Content Creation,27,audio_setup,Audio setup
+creators,Content Creation,27,lighting_and_sets,Lighting and sets
+creators,Content Creation,27,analytics_for_creators,Analytics for creators
+society,Society and Impact,28,volunteering,Volunteering
+society,Society and Impact,28,ngos,NGOs
+society,Society and Impact,28,environment_and_sustainability,Environment and sustainability
+society,Society and Impact,28,climate_action,Climate action
+society,Society and Impact,28,community_service,Community service
+society,Society and Impact,28,current_affairs,Current affairs
+society,Society and Impact,28,youth_leadership,Youth leadership
+society,Society and Impact,28,social_entrepreneurship,Social entrepreneurship
+society,Society and Impact,28,charity_drives,Charity drives
+society,Society and Impact,28,cleanliness_drives,Cleanliness drives
+society,Society and Impact,28,tree_planting,Tree planting
+society,Society and Impact,28,student_clubs,Student clubs
+society,Society and Impact,28,civic_tech,Civic tech
+society,Society and Impact,28,digital_literacy,Digital literacy
+society,Society and Impact,28,road_safety,Road safety
+society,Society and Impact,28,waste_reduction,Waste reduction
+society,Society and Impact,28,animal_welfare_drives,Animal welfare drives
+society,Society and Impact,28,blood_donation_drives,Blood donation drives
+society,Society and Impact,28,mentoring_juniors,Mentoring juniors
+society,Society and Impact,28,public_libraries,Public libraries
