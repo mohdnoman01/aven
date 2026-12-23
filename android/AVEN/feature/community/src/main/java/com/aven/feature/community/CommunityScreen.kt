@@ -316,12 +316,29 @@ fun CommunityScreen(
                     placeholder = "Who is this room for?"
                 )
                 Spacer(Modifier.height(12.dp))
-                AvenTextField(
-                    value = state.createRoomTagsText,
-                    onValueChange = viewModel::onCreateRoomTagsChange,
-                    label = "Tags (up to 5, optional)",
-                    placeholder = "gaming, chill, late-night"
-                )
+                AvenSectionHeader(title = "INTERESTS (CHOOSE 3)")
+                Spacer(Modifier.height(12.dp))
+                if (state.interestCatalog.isEmpty()) {
+                    Text(
+                        text = "Loading interests...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                } else {
+                    com.aven.core.designsystem.components.AvenInterestPicker(
+                        options = state.interestCatalog.map {
+                            com.aven.core.designsystem.components.InterestOption(
+                                id = it.interestId,
+                                label = it.interestLabel,
+                                categoryId = it.categoryId,
+                                categoryLabel = it.categoryLabel
+                            )
+                        },
+                        selected = state.createRoomInterestIds,
+                        maxSelected = 3,
+                        onToggle = viewModel::toggleCreateRoomInterest
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 AvenTextField(
                     value = state.createRoomRules,
@@ -384,8 +401,9 @@ fun CommunityScreen(
                 AvenButton(
                     text = if (state.creatingRoom) "Creating..." else "Create room",
                     enabled = !state.creatingRoom &&
-                        state.createRoomName.isNotBlank() &&
-                        state.createRoomCommunityId != null,
+                        state.createRoomName.trim().length in 3..40 &&
+                        state.createRoomCommunityId != null &&
+                        state.createRoomInterestIds.size == 3,
                     onClick = { viewModel.createRoom(onOpenRoom) }
                 )
             }

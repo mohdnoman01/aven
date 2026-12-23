@@ -76,18 +76,17 @@ class RoomInfoViewModel @Inject constructor(
 
     fun saveSettings(
         roomId: String,
+        name: String?,
         description: String?,
-        tags: List<String>,
-        rules: String?,
+        interestIds: List<String>?,
         onDone: (Boolean) -> Unit
     ) {
         runAction(onDone) {
-            roomAdminRepository.updateRoomSettings(
+            roomAdminRepository.updateRoomSettingsV2(
                 roomId = roomId,
+                name = name,
                 description = description,
-                tags = tags,
-                rules = rules,
-                callsEnabled = null
+                interestIds = interestIds
             )
         }
     }

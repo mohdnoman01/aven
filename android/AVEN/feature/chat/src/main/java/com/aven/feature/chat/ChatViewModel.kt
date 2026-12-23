@@ -33,6 +33,8 @@ class ChatViewModel @Inject constructor(
     private var lastFlowData: List<Message> = emptyList()
     private val receiptCache = mutableMapOf<String, com.aven.core.model.MessageReceipt>()
     private var seenMarkedForRoom: String? = null
+    private val reactionCache = mutableMapOf<String, Map<String, Int>>()
+    private val myReactionCache = mutableMapOf<String, String?>()
     private var uiUserId: String? = null
     private var olderExhausted = false
     private var initialWindowSeen = false
@@ -66,7 +68,20 @@ class ChatViewModel @Inject constructor(
         olderExhausted = false
         initialWindowSeen = false
         uiUserId = currentUserId
-        uiState.value = uiState.value.copy(roomId = roomId, roomName = resolvedName, loading = true, error = null, messages = emptyList(), isLoadingOlder = false, hasMoreOlder = true)
+        uiState.value = uiState.value.copy(roomId = roomId, roomName = resolvedName, loading = true, error = null, messages = emptyList(), isLoadingOlder = false, hasMoreOlder = true, lastReadAtOpen = null)
+        viewModelScope.launch {
+            val membersResult = roomAdminRepository.getRoomMembers(roomId, limit = 100)
+            if (membersResult is Resource.Success) {
+                val map = membersResult.data.associate { member ->
+                    member.userId to ChatMemberInfo(
+                        userId = member.userId,
+                        displayName = member.displayName,
+                        avatarUrl = member.avatarUrl
+                    )
+                }
+                uiState.value = uiState.value.copy(members = map)
+            }
+        }
         observeJob = viewModelScope.launch {
             messageRepository.getMessages(roomId).collect { result ->
                 when (result) {
@@ -81,12 +96,28 @@ class ChatViewModel @Inject constructor(
                         }
                         if (seenMarkedForRoom != roomId) {
                             seenMarkedForRoom = roomId
+                            val firstSeen = result.data
+                                .filter { it.senderId != uiUserId }
+                                .minOfOrNull { it.timestamp }
+                            uiState.value = uiState.value.copy(
+                                isDirect = result.data.firstOrNull()?.let { false } ?: uiState.value.isDirect,
+                                lastReadAtOpen = firstSeen?.let { it - 1 }
+                            )
+                            if (uiState.value.lastReadAtOpen == null) {
+                                uiState.value = uiState.value.copy(lastReadAtOpen = Long.MAX_VALUE)
+                            }
                             viewModelScope.launch {
                                 messageRepository.markRoomSeen(roomId)
+                                val newestId = result.data.maxByOrNull { it.timestamp }?.id
+                                if (newestId != null) messageRepository.markRoomRead(roomId, newestId)
                                 refreshReceipts(roomId)
+                                refreshReactions(result.data.map { it.id })
                             }
                         } else {
-                            viewModelScope.launch { refreshReceipts(roomId) }
+                            viewModelScope.launch {
+                                refreshReceipts(roomId)
+                                refreshReactions(result.data.map { it.id })
+                            }
                         }
                         renderMessages(error = null)
                     }
@@ -125,11 +156,54 @@ class ChatViewModel @Inject constructor(
                 val receipt = receipts[msg.id]
                 ui.copy(
                     seenCount = receipt?.seenCount ?: 0,
-                    lastSeenAt = receipt?.lastSeenAt
+                    lastSeenAt = receipt?.lastSeenAt,
+                    reactions = reactionCache[msg.id].orEmpty(),
+                    myReaction = myReactionCache[msg.id]
                 )
             },
             hasMoreOlder = !olderExhausted
         )
+    }
+
+    fun toggleHeartReaction(message: ChatMessage) {
+        val current = myReactionCache[message.id]
+        val next = if (current == "heart") null else "heart"
+        applyReaction(message.id, next)
+    }
+
+    fun setReaction(messageId: String, emoji: String?) {
+        applyReaction(messageId, emoji)
+    }
+
+    private fun applyReaction(messageId: String, emoji: String?) {
+        val previousMine = myReactionCache[messageId]
+        val previousCounts = reactionCache[messageId].orEmpty()
+        // Optimistic update with rollback on failure.
+        val nextCounts = previousCounts.toMutableMap()
+        previousMine?.let { code -> nextCounts[code] = (nextCounts[code] ?: 0) - 1 }
+        if (emoji != null) nextCounts[emoji] = (nextCounts[emoji] ?: 0) + 1
+        myReactionCache[messageId] = emoji
+        reactionCache[messageId] = nextCounts.filterValues { it > 0 }
+        renderMessages()
+        viewModelScope.launch {
+            val result = messageRepository.setMessageReaction(messageId, emoji)
+            if (result is Resource.Error) {
+                myReactionCache[messageId] = previousMine
+                reactionCache[messageId] = previousCounts
+                renderMessages()
+                uiState.value = uiState.value.copy(error = result.error.message)
+            }
+        }
+    }
+
+    private suspend fun refreshReactions(messageIds: List<String>) {
+        val result = messageRepository.getMessageReactions(messageIds)
+        val data = (result as? Resource.Success)?.data ?: return
+        val me = uiUserId ?: return
+        data.forEach { (messageId, pairs) ->
+            reactionCache[messageId] = pairs.groupingBy { it.second }.eachCount()
+            myReactionCache[messageId] = pairs.firstOrNull { it.first == me }?.second
+        }
     }
 
     private suspend fun refreshReceipts(roomId: String) {

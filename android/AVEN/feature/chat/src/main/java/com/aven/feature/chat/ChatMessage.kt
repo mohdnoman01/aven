@@ -22,5 +22,7 @@ data class ChatMessage(
     val isDeleted: Boolean = false,
     val senderId: String = "",
     val seenCount: Int = 0,
-    val lastSeenAt: Long? = null
+    val lastSeenAt: Long? = null,
+    val reactions: Map<String, Int> = emptyMap(),
+    val myReaction: String? = null
 )

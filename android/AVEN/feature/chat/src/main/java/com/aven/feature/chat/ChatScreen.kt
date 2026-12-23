@@ -85,7 +85,9 @@ import com.aven.core.designsystem.theme.AvenBorder
 import com.aven.core.designsystem.theme.AvenLavender
 import com.aven.core.designsystem.theme.AvenLavenderMuted
 import com.aven.core.designsystem.theme.AvenSurface
+import com.aven.core.designsystem.theme.AvenSurfaceElevated
 import com.aven.core.designsystem.theme.AvenViolet
+import com.aven.core.designsystem.theme.MintAccent
 import com.aven.core.designsystem.theme.AvenVioletSoft
 import com.aven.core.designsystem.theme.TextMuted
 import com.aven.core.model.MessageType
@@ -215,31 +217,80 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
+            val chatItems = remember(state.messages, state.members, state.isDirect) {
+                buildChatItems(
+                    messagesNewestFirst = state.messages,
+                    members = state.members,
+                    myId = currentUserId,
+                    isDirect = state.isDirect,
+                    lastReadAtOpen = state.lastReadAtOpen
+                )
+            }
             LazyColumn(
                 state = listState,
                 reverseLayout = true,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom)
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom)
             ) {
-                items(state.messages, key = { it.id }) { message ->
-                    MessageRow(
-                        message = message,
-                        onImageClick = {
-                            previewMessage = it
-                            viewModel.consumeImageView(it)
-                        },
-                        onLongPress = { actionMessage = it },
-                        onReply = { viewModel.startReply(it) },
-                        onSeenClick = if (message.isMine && message.seenCount > 0) {
-                            {
-                                viewModel.loadViewers(message.id)
-                                previewMessage = null
-                                actionMessage = null
-                                showViewersFor = message
-                            }
-                        } else null
-                    )
+                items(chatItems, key = { it.key }) { item ->
+                    when (item) {
+                        is ChatItem.TimeSeparator -> Text(
+                            text = item.label,
+                            color = TextMuted,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        ChatItem.NewMessagesDivider -> Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+                        ) {
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.weight(1f).height(1.dp).background(AvenBorder)
+                            )
+                            Text(
+                                text = "New messages",
+                                color = TextMuted,
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 10.dp)
+                            )
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.weight(1f).height(1.dp).background(AvenBorder)
+                            )
+                        }
+                        is ChatItem.SystemLine -> Text(
+                            text = item.text,
+                            color = TextMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        is ChatItem.MessageItem -> MessageRow(
+                            message = item.message,
+                            isFirstInRun = item.isFirstInRun,
+                            isLastInRun = item.isLastInRun,
+                            showName = item.showName,
+                            showAvatar = item.showAvatar,
+                            memberName = state.members[item.message.senderId]?.displayName ?: item.message.senderName,
+                            memberAvatarUrl = state.members[item.message.senderId]?.avatarUrl,
+                            onImageClick = {
+                                previewMessage = it
+                                viewModel.consumeImageView(it)
+                            },
+                            onLongPress = { actionMessage = it },
+                            onReply = { viewModel.startReply(it) },
+                            onDoubleTap = { viewModel.toggleHeartReaction(it) },
+                            onSeenClick = if (item.message.isMine && item.message.seenCount > 0) {
+                                {
+                                    viewModel.loadViewers(item.message.id)
+                                    previewMessage = null
+                                    actionMessage = null
+                                    showViewersFor = item.message
+                                }
+                            } else null
+                        )
+                    }
                 }
                 if (state.isLoadingOlder) {
                     item(key = "older-loading") {
@@ -360,8 +411,13 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
     }
 
     actionMessage?.let { message ->
-        ModalBottomSheet(onDismissRequest = { actionMessage = null }, sheetState = sheetState) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Centered popup instead of a bottom sheet: every action stays
+        // reachable regardless of navigation-bar style or keyboard state.
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { actionMessage = null },
+            title = { Text("Message options") },
+            text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { viewModel.startReply(message); actionMessage = null }, modifier = Modifier.fillMaxWidth()) { Text("Reply", color = AvenLavender) }
                 if (message.isMine && !message.isDeleted && message.type == MessageType.TEXT) {
                     TextButton(onClick = { viewModel.startEdit(message); actionMessage = null }, modifier = Modifier.fillMaxWidth()) { Text("Edit", color = AvenLavender) }
@@ -388,8 +444,11 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                     ) { Text("Delete for everyone", color = MaterialTheme.colorScheme.error) }
                 }
             }
-            Spacer(Modifier.height(20.dp))
-        }
+            },
+            confirmButton = {
+                TextButton(onClick = { actionMessage = null }) { Text("Close") }
+            }
+        )
     }
 
     showViewersFor?.let { target ->
@@ -449,9 +508,16 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
 @Composable
 private fun MessageRow(
     message: ChatMessage,
+    isFirstInRun: Boolean = true,
+    isLastInRun: Boolean = true,
+    showName: Boolean = false,
+    showAvatar: Boolean = false,
+    memberName: String = "",
+    memberAvatarUrl: String? = null,
     onImageClick: (ChatMessage) -> Unit,
     onLongPress: (ChatMessage) -> Unit,
     onReply: (ChatMessage) -> Unit,
+    onDoubleTap: (ChatMessage) -> Unit = {},
     onSeenClick: (() -> Unit)? = null
 ) {
     val limited = message.type == MessageType.PHOTO && message.viewLimit != com.aven.core.model.ViewLimit.UNLIMITED
@@ -464,6 +530,7 @@ private fun MessageRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(top = if (isFirstInRun) 10.dp else 1.dp)
             .pointerInput(message.id, message.isDeleted) {
                 if (message.isDeleted) return@pointerInput
                 detectHorizontalDragGestures(
@@ -483,6 +550,18 @@ private fun MessageRow(
             },
         horizontalArrangement = if (message.isMine) Arrangement.End else Arrangement.Start
     ) {
+        if (!message.isMine) {
+            if (showAvatar) {
+                com.aven.core.designsystem.components.AvenAvatar(
+                    name = memberName.ifBlank { message.senderName },
+                    size = 30.dp,
+                    avatarUrl = memberAvatarUrl
+                )
+            } else {
+                Spacer(Modifier.width(30.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+        }
         Box(modifier = Modifier.offset { IntOffset(offsetX.value.roundToInt(), 0) }) {
             if (message.isDeleted) {
                 Bubble(message.isMine, onLongPress = { onLongPress(message) }) {
@@ -506,13 +585,22 @@ private fun MessageRow(
                     }
                 }
             } else if (!message.text.isNullOrBlank()) {
-                Bubble(message.isMine, onLongPress = { onLongPress(message) }) {
-                    message.replyPreview?.let {
+                Column {
+                    if (showName) {
                         Text(
-                            text = (message.replySenderName?.let { n -> "$n: " } ?: "") + it,
+                            text = memberName.ifBlank { message.senderName },
                             color = TextMuted,
                             style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 2.dp)
+                        )
+                    }
+                Bubble(message.isMine, onLongPress = { onLongPress(message) }, onDoubleTap = { onDoubleTap(message) }) {
+                    message.replyPreview?.let {
+                        Text(
+                            text = (message.replySenderName?.let { n -> "replied to $n" } ?: "replied to") + "\n" + it,
+                            color = TextMuted,
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(bottom = 4.dp)
                         )
@@ -530,6 +618,28 @@ private fun MessageRow(
                         )
                     }
                 }
+                    if (message.reactions.isNotEmpty()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(top = 4.dp)
+                        ) {
+                            message.reactions.forEach { (emoji, count) ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(AvenSurfaceElevated)
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = "${emojiLabel(emoji)} $count",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (message.myReaction == emoji) MintAccent else AvenLavenderMuted
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -537,7 +647,12 @@ private fun MessageRow(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Bubble(isMine: Boolean, onLongPress: () -> Unit, content: @Composable () -> Unit) {
+private fun Bubble(
+    isMine: Boolean,
+    onLongPress: () -> Unit,
+    onDoubleTap: () -> Unit = {},
+    content: @Composable () -> Unit
+) {
     val shape = RoundedCornerShape(20.dp)
     val bg = if (isMine) AvenViolet else AvenSurface
     val border = if (isMine) null else AvenBorder
@@ -547,11 +662,21 @@ private fun Bubble(isMine: Boolean, onLongPress: () -> Unit, content: @Composabl
             .clip(shape)
             .background(bg)
             .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
-            .combinedClickable(onClick = {}, onLongClick = onLongPress)
+            .combinedClickable(onClick = {}, onLongClick = onLongPress, onDoubleClick = onDoubleTap)
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
         Column { content() }
     }
+}
+
+private fun emojiLabel(code: String): String = when (code) {
+    "heart" -> "♥"
+    "laugh" -> "😂"
+    "surprised" -> "😮"
+    "sad" -> "😢"
+    "angry" -> "😠"
+    "thumbs_up" -> "👍"
+    else -> code
 }
 
 @Composable

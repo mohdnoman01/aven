@@ -61,6 +61,12 @@ class ChatViewModelTest {
             uploads += path
             return Resource.Success("https://signed")
         }
+        override suspend fun markRoomSeen(roomId: String): Resource<Unit> = Resource.Success(Unit)
+        override suspend fun markRoomRead(roomId: String, messageId: String): Resource<Unit> = Resource.Success(Unit)
+        override suspend fun setMessageReaction(messageId: String, emoji: String?): Resource<Unit> = Resource.Success(Unit)
+        override suspend fun getMessageReactions(messageIds: List<String>): Resource<Map<String, List<Pair<String, String>>>> = Resource.Success(emptyMap())
+        override suspend fun getReceiptSummary(roomId: String, messageIds: List<String>): Resource<List<com.aven.core.model.MessageReceipt>> = Resource.Success(emptyList())
+        override suspend fun getMessageViewers(messageId: String): Resource<List<com.aven.core.model.MessageViewer>> = Resource.Success(emptyList())
         override suspend fun editMessage(messageId: String, content: String): Resource<Message> { edits += messageId to content; return Resource.Success(Message(id = messageId, roomId = "r", senderId = "u", senderName = "u", content = content)) }
         override suspend fun unsendMessage(messageId: String): Resource<Message> { unsends += messageId; return Resource.Success(Message(id = messageId, roomId = "r", senderId = "u", senderName = "u", content = "", isDeleted = true)) }
     }

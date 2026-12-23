@@ -17,5 +17,9 @@ data class ChatUiState(
     val isLoadingOlder: Boolean = false,
     val hasMoreOlder: Boolean = true,
     val isDirectBlocked: Boolean = false,
-    val blockedUserIds: Set<String> = emptySet()
+    val blockedUserIds: Set<String> = emptySet(),
+    val isDirect: Boolean = false,
+    val lastReadAtOpen: Long? = null,
+    val mySeenAt: Long? = null,
+    val members: Map<String, ChatMemberInfo> = emptyMap()
 )

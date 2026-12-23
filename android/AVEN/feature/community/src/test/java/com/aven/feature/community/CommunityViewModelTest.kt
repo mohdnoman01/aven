@@ -158,13 +158,14 @@ class CommunityViewModelTest {
     @Test
     fun `creating a room calls back with the new room`() = runTest {
         coEvery {
-            roomAdminRepository.createRoomWithDetails("After hours", "design", RoomType.CALL, null, emptyList(), null)
+            roomAdminRepository.createRoomV2("After hours", "design", null, listOf("a", "b", "c"), null)
         } returns Resource.Success("room-2")
         val viewModel = createViewModel()
         viewModel.showCreateRoom()
         viewModel.onCreateRoomNameChange("After hours")
         viewModel.onCreateRoomCommunityChange("design")
         viewModel.onCreateRoomTypeChange(RoomType.CALL)
+        listOf("a", "b", "c").forEach(viewModel::toggleCreateRoomInterest)
         var createdId: String? = null
         var createdName: String? = null
 
@@ -179,14 +180,14 @@ class CommunityViewModelTest {
         assertFalse(viewModel.uiState.creatingRoom)
         assertFalse(viewModel.uiState.createRoomExpanded)
         coVerify(exactly = 1) {
-            roomAdminRepository.createRoomWithDetails("After hours", "design", RoomType.CALL, null, emptyList(), null)
+            roomAdminRepository.createRoomV2("After hours", "design", null, listOf("a", "b", "c"), null)
         }
     }
 
     @Test
     fun `failed room creation keeps the form open with an error`() = runTest {
         coEvery {
-            roomAdminRepository.createRoomWithDetails("After hours", "design", RoomType.TEXT, null, emptyList(), null)
+            roomAdminRepository.createRoomV2("After hours", "design", null, listOf("a", "b", "c"), null)
         } returns Resource.Error(
             AppError.UnknownError("Could not create room.")
         )
@@ -194,6 +195,7 @@ class CommunityViewModelTest {
         viewModel.showCreateRoom()
         viewModel.onCreateRoomNameChange("After hours")
         viewModel.onCreateRoomCommunityChange("design")
+        listOf("a", "b", "c").forEach(viewModel::toggleCreateRoomInterest)
 
         viewModel.createRoom { _, _ -> }
         advanceUntilIdle()

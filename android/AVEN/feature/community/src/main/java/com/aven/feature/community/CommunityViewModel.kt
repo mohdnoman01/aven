@@ -49,6 +49,8 @@ data class CommunityUiState(
     val createRoomName: String = "",
     val createRoomDescription: String = "",
     val createRoomTagsText: String = "",
+    val createRoomInterestIds: List<String> = emptyList(),
+    val interestCatalog: List<com.aven.core.domain.repository.InterestCatalogEntry> = emptyList(),
     val createRoomRules: String = "",
     val createRoomCommunityId: String? = null,
     val createRoomType: RoomType = RoomType.TEXT,
@@ -194,6 +196,27 @@ class CommunityViewModel @Inject constructor(
         uiState = uiState.copy(createRoomTagsText = value, createRoomError = null)
     }
 
+    fun toggleCreateRoomInterest(interestId: String) {
+        val current = uiState.createRoomInterestIds
+        val next = if (interestId in current) {
+            current - interestId
+        } else if (current.size >= 3) {
+            current
+        } else {
+            current + interestId
+        }
+        uiState = uiState.copy(createRoomInterestIds = next, createRoomError = null)
+    }
+
+    fun loadInterestCatalog() {
+        viewModelScope.launch {
+            val result = roomAdminRepository.listInterestCatalog()
+            if (result is Resource.Success) {
+                uiState = uiState.copy(interestCatalog = result.data)
+            }
+        }
+    }
+
     fun onCreateRoomRulesChange(value: String) {
         uiState = uiState.copy(createRoomRules = value.take(600), createRoomError = null)
     }
@@ -293,21 +316,22 @@ class CommunityViewModel @Inject constructor(
             uiState = uiState.copy(createRoomError = "Choose an interest for this room.")
             return
         }
-        val name = uiState.createRoomName
-        val tags = uiState.createRoomTagsText
-            .split(',', ' ', '\n')
-            .map { it.trim().lowercase() }
-            .filter { it.length in 2..24 }
-            .distinct()
-            .take(5)
+        val name = uiState.createRoomName.trim()
+        if (name.length !in 3..40) {
+            uiState = uiState.copy(createRoomError = "Use a room name between 3 and 40 characters.")
+            return
+        }
+        if (uiState.createRoomInterestIds.size != 3) {
+            uiState = uiState.copy(createRoomError = "Choose exactly 3 interests for this room.")
+            return
+        }
         uiState = uiState.copy(creatingRoom = true, createRoomError = null)
         viewModelScope.launch {
-            when (val result = roomAdminRepository.createRoomWithDetails(
+            when (val result = roomAdminRepository.createRoomV2(
                 name = name,
                 communityId = communityId,
-                roomType = uiState.createRoomType,
                 description = uiState.createRoomDescription.trim().takeIf { it.isNotBlank() },
-                tags = tags,
+                interestIds = uiState.createRoomInterestIds,
                 rules = uiState.createRoomRules.trim().takeIf { it.isNotBlank() }
             )) {
                 is Resource.Success -> {

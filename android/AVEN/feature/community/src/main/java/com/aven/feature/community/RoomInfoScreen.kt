@@ -137,16 +137,16 @@ fun RoomInfoScreen(
                             text = if (state.actionInFlight) "Saving..." else "Save changes",
                             enabled = !state.actionInFlight,
                             onClick = {
-                                val tags = editTags.split(',', ' ', '\n')
+                                val interestIds = editTags.split(',', ' ', '\n')
                                     .map { it.trim().lowercase() }
-                                    .filter { it.length in 2..24 }
+                                    .filter { it.isNotBlank() }
                                     .distinct()
-                                    .take(5)
+                                    .take(3)
                                 viewModel.saveSettings(
                                     roomId = roomId,
+                                    name = null,
                                     description = editDescription.trim().takeIf { it.isNotBlank() },
-                                    tags = tags,
-                                    rules = editRules.trim().takeIf { it.isNotBlank() }
+                                    interestIds = interestIds
                                 ) { done ->
                                     if (done) editing = false
                                 }
