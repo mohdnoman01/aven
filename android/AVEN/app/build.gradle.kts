@@ -5,6 +5,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Firebase is optional: only applied when google-services.json exists locally
+// (owner-placed, never committed). Builds without it still compile and run.
+val hasGoogleServices = file("google-services.json").exists()
+if (hasGoogleServices) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.aven.app"
     compileSdk = 34
@@ -86,6 +93,7 @@ android {
 
 dependencies {
     implementation(projects.core.common)
+    implementation(projects.core.network)
     implementation(projects.core.model)
     implementation(projects.core.designsystem)
     implementation(projects.core.ui)
@@ -117,7 +125,16 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.navigation.compose)
 
+    implementation(libs.supabase.gotrue)
+    implementation(libs.supabase.postgrest)
+    implementation(libs.supabase.realtime)
+    implementation(libs.supabase.storage)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
+
+    if (hasGoogleServices) {
+        implementation(platform(libs.firebase.bom))
+        implementation(libs.firebase.messaging)
+    }
 }
