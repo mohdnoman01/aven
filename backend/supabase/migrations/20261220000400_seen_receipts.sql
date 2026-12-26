@@ -109,8 +109,8 @@ BEGIN
     p.display_name::text,
     p.avatar_url,
     mr.seen_at
-  FROM public.message_receipts mr
-  JOIN public.profiles p ON p.id = mr.user_id
+  FROM public.message_receipts AS mr
+  JOIN public.profiles AS p ON p.id = mr.user_id
   WHERE mr.message_id = p_message
     AND (mr.user_id = me OR coalesce(p.show_seen, true))
     AND NOT public.is_blocked_between(me, mr.user_id)

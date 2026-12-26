@@ -122,7 +122,6 @@ SET search_path TO ''
 AS $$
 DECLARE
   me uuid := auth.uid();
-  v_current uuid;
   v_new_at timestamptz;
 BEGIN
   IF me IS NULL THEN
@@ -144,9 +143,7 @@ BEGIN
     last_read_message_id = EXCLUDED.last_read_message_id,
     last_read_at = EXCLUDED.last_read_at
   WHERE public.room_read_state.last_read_at < EXCLUDED.last_read_at;
-
-  GET DIAGNOSTICS v_new_at = ROW_COUNT;
-  -- row_count is 0 when the cursor would not advance (cheap no-op)
+  -- No row updated means the cursor did not advance (cheap no-op).
 END;
 $$;
 
