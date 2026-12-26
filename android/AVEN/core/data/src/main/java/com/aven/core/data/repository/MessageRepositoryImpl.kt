@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class MessageRepositoryImpl @Inject constructor(
     private val dataSource: SupabaseRoomDataSource,
@@ -31,7 +32,10 @@ class MessageRepositoryImpl @Inject constructor(
                 success
             }
             .onStart { emit(Resource.Loading) }
-            .catch { emit(Resource.Error(it.toAppError())) }
+            .catch { throwable ->
+            if (throwable is CancellationException) throw throwable
+            emit(Resource.Error(throwable.toAppError()))
+        }
 
     override suspend fun getMessagePage(roomId: String, before: Long?, limit: Int): Resource<List<Message>> = call {
         dataSource.getMessagesPage(roomId, before, limit).map { it.toDomain().withResolvedMedia() }
@@ -124,6 +128,26 @@ class MessageRepositoryImpl @Inject constructor(
 
     override suspend fun unsendMessage(messageId: String): Resource<Message> = call {
         dataSource.unsendMessage(messageId).toDomain()
+    }
+
+    override suspend fun broadcastTyping(roomId: String, displayName: String): Resource<Unit> = call {
+        dataSource.broadcastTyping(roomId, displayName)
+    }
+
+    override fun typingEvents(roomId: String): Flow<com.aven.core.model.TypingEvent> =
+        dataSource.typingEvents(roomId)
+            .map { row ->
+                com.aven.core.model.TypingEvent(
+                    userId = row["user_id"]?.jsonPrimitive?.content.orEmpty(),
+                    displayName = row["name"]?.jsonPrimitive?.content.orEmpty()
+                )
+            }
+            .catch { throwable ->
+                if (throwable is CancellationException) throw throwable
+            }
+
+    override suspend fun leaveTyping(roomId: String): Resource<Unit> = call {
+        dataSource.leaveTyping(roomId)
     }
 
     private suspend fun <T> call(block: suspend () -> T): Resource<T> = try {

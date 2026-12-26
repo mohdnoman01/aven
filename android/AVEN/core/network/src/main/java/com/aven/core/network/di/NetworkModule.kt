@@ -12,6 +12,7 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -37,6 +38,11 @@ object NetworkModule {
             install(Postgrest)
             install(Realtime)
             install(Storage)
+            // Bounded requests (TODO 1): explicit ceiling instead of the
+            // library default, sized generously because storage uploads
+            // share this client. Idempotent reads retry transient failures
+            // (see NetworkRetry); writes stay single-attempt.
+            requestTimeout = 60.seconds
         }
     }
 }

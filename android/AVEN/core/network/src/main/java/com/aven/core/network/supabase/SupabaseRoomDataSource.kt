@@ -9,6 +9,9 @@ import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import io.github.jan.supabase.postgrest.rpc
 import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.RealtimeChannel
+import io.github.jan.supabase.realtime.broadcast
+import io.github.jan.supabase.realtime.broadcastFlow
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import java.io.IOException
@@ -124,13 +127,15 @@ class SupabaseRoomDataSource @Inject constructor(
     }
 
     suspend fun getMessages(roomId: String): List<SupabaseMessage> = dbCall {
-        supabaseClient.postgrest.rpc(
-            "get_room_messages",
-            buildJsonObject {
-                put("p_room_id", roomId)
-                put("p_limit", 100)
-            }
-        ).decodeList<JsonObject>().map(::toSupabaseMessage)
+        retryTransientReads {
+            supabaseClient.postgrest.rpc(
+                "get_room_messages",
+                buildJsonObject {
+                    put("p_room_id", roomId)
+                    put("p_limit", 100)
+                }
+            ).decodeList<JsonObject>().map(::toSupabaseMessage)
+        }
     }
 
     suspend fun getMessagesPage(roomId: String, beforeMillis: Long?, limit: Int): List<SupabaseMessage> = try {
@@ -230,6 +235,7 @@ class SupabaseRoomDataSource @Inject constructor(
         }
         var messages = emptyList<SupabaseMessage>()
         val jobs = mutableListOf<Job>()
+
         fun publish(incoming: List<SupabaseMessage>) {
             messages = mergeMessages(messages, incoming)
             trySend(messages)
@@ -244,6 +250,46 @@ class SupabaseRoomDataSource @Inject constructor(
             jobs.forEach { it.cancel() }
             channel.unsubscribe()
         }
+    }
+
+    // Typing indicators: one broadcast channel per room, shared between the
+    // send and receive paths while a thread is open. Payloads carry only the
+    // sender id + display name (no content). Note: Supabase broadcast
+    // channels are not RLS-protected, so any signed-in client that knows the
+    // room id could join — accepted MVP risk for a presence-only signal.
+    private val typingChannels = mutableMapOf<String, RealtimeChannel>()
+
+    private fun typingChannel(roomId: String): RealtimeChannel = synchronized(typingChannels) {
+        typingChannels.getOrPut(roomId) { supabaseClient.channel("typing-$roomId") }
+    }
+
+    suspend fun broadcastTyping(roomId: String, displayName: String) = dbCall {
+        typingChannel(roomId).broadcast(
+            "typing",
+            buildJsonObject {
+                put("user_id", currentUserId())
+                put("name", displayName)
+            }
+        )
+        Unit
+    }
+
+    fun typingEvents(roomId: String): Flow<JsonObject> = callbackFlow {
+        val channel = typingChannel(roomId)
+        val job = channel.broadcastFlow<JsonObject>("typing")
+            .onEach { trySend(it) }
+            .launchIn(this)
+        try {
+            channel.subscribe()
+            awaitClose { job.cancel() }
+        } finally {
+            job.cancel()
+        }
+    }
+
+    suspend fun leaveTyping(roomId: String) {
+        val channel = synchronized(typingChannels) { typingChannels.remove(roomId) }
+        runCatching { channel?.unsubscribe() }
     }
 
     suspend fun sendMessage(roomId: String, content: String, replyToMessageId: String? = null): SupabaseMessage = dbCall {

@@ -21,7 +21,10 @@ class CommunityRepositoryImpl @Inject constructor(
         emit(Resource.Success(dataSource.getCommunities().map { it.toDomain() }))
     }
         .onStart { emit(Resource.Loading) }
-        .catch { emit(Resource.Error(it.toAppError())) }
+        .catch { throwable ->
+            if (throwable is CancellationException) throw throwable
+            emit(Resource.Error(throwable.toAppError()))
+        }
 
     override suspend fun joinCommunity(communityId: String): Resource<Unit> = call {
         dataSource.joinCommunity(communityId)

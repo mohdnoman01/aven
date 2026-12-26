@@ -13,6 +13,7 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.seconds
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -30,6 +31,8 @@ object PushModule {
             install(Postgrest)
             install(Realtime)
             install(Storage)
+            // Same bounded request timeout as the main client (TODO 1).
+            requestTimeout = 60.seconds
         }
         return PushNotifier(context, client)
     }
