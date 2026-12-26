@@ -1,7 +1,7 @@
 -- Room identity v2 + catalog (Beta 3 Part 2 T5). CSV seed is owner-placed;
 -- this file uses only the legacy seeded interests. Local stack only.
 begin;
-select plan(10);
+select plan(11);
 
 create or replace function pg_temp.act_as(p_user uuid) returns void
 language plpgsql as $$

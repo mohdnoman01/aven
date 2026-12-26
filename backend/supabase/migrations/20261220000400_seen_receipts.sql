@@ -94,8 +94,8 @@ BEGIN
     RETURN;
   END IF;
   IF me <> v_sender AND NOT EXISTS (
-    SELECT 1 FROM public.message_receipts
-    WHERE message_id = p_message AND user_id = me
+    SELECT 1 FROM public.message_receipts AS mr
+    WHERE mr.message_id = p_message AND mr.user_id = me
   ) THEN
     RETURN;
   END IF;
