@@ -20,12 +20,14 @@ class SupabaseAuthDataSource @Inject constructor(
 ) {
     val session: Flow<SupabaseSession> = supabaseClient.authSessionFlow()
 
-    suspend fun signIn(email: String, password: String): SupabaseUser = authCall {
-        supabaseClient.auth.signInWith(Email) {
-            this.email = email
-            this.password = password
+    suspend fun signIn(email: String, password: String): SupabaseUser = withOpLog("auth.sign_in") {
+        authCall {
+            supabaseClient.auth.signInWith(Email) {
+                this.email = email
+                this.password = password
+            }
+            currentUser()
         }
-        currentUser()
     }
 
     suspend fun signUp(email: String, password: String, username: String): SupabaseUser = authCall {

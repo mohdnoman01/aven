@@ -126,15 +126,17 @@ class SupabaseRoomDataSource @Inject constructor(
         ).decodeAs<String>()
     }
 
-    suspend fun getMessages(roomId: String): List<SupabaseMessage> = dbCall {
-        retryTransientReads {
-            supabaseClient.postgrest.rpc(
-                "get_room_messages",
-                buildJsonObject {
-                    put("p_room_id", roomId)
-                    put("p_limit", 100)
-                }
-            ).decodeList<JsonObject>().map(::toSupabaseMessage)
+    suspend fun getMessages(roomId: String): List<SupabaseMessage> = withOpLog("messages.fetch") {
+        dbCall {
+            retryTransientReads {
+                supabaseClient.postgrest.rpc(
+                    "get_room_messages",
+                    buildJsonObject {
+                        put("p_room_id", roomId)
+                        put("p_limit", 100)
+                    }
+                ).decodeList<JsonObject>().map(::toSupabaseMessage)
+            }
         }
     }
 

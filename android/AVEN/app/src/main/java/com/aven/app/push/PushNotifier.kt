@@ -33,6 +33,13 @@ class PushNotifier(
     @ApplicationContext private val context: Context,
     private val supabaseClient: SupabaseClient
 ) {
+    // Structured op logging (TODO 2): shared format, redacted by design.
+    private fun logOp(op: String, result: String, errType: String? = null) {
+        com.aven.core.network.supabase.AvenLog.emit(
+            com.aven.core.network.supabase.AvenLog.format(op, com.aven.core.network.supabase.AvenLog.newCorrelationId(), result, 0, errType)
+        )
+    }
+
     private val scope = CoroutineScope(Dispatchers.IO)
 
     fun registerToken(token: String, appVersion: String) {
@@ -47,7 +54,8 @@ class PushNotifier(
                         put("p_app_version", appVersion)
                     }
                 )
-            }
+            }.onSuccess { logOp("push.register_token", "ok") }
+                .onFailure { logOp("push.register_token", "error", it.javaClass.simpleName) }
         }
     }
 
