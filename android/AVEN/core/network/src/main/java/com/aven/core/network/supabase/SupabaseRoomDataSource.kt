@@ -140,7 +140,7 @@ class SupabaseRoomDataSource @Inject constructor(
         }
     }
 
-    suspend fun getMessagesPage(roomId: String, beforeMillis: Long?, limit: Int): List<SupabaseMessage> = try {
+    suspend fun getMessagesPage(roomId: String, beforeMillis: Long?, limit: Int): List<SupabaseMessage> = withOpLog("messages.fetch_page") { try {
         dbCall {
             supabaseClient.postgrest.rpc(
                 "get_room_messages_page",
@@ -157,7 +157,7 @@ class SupabaseRoomDataSource @Inject constructor(
         getMessages(roomId)
             .filter { beforeMillis == null || it.createdAt < beforeMillis }
             .takeLast(limit)
-    }
+    } }
 
     suspend fun markRoomSeen(roomId: String) = dbCall {
         supabaseClient.postgrest.rpc(

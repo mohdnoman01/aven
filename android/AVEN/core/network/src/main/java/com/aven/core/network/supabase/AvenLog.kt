@@ -52,18 +52,19 @@ object AvenLog {
  */
 internal suspend fun <T> withOpLog(op: String, block: suspend () -> T): T {
     val corr = AvenLog.newCorrelationId()
-    var errorType: String? = null
-    try {
-        val started = System.nanoTime()
+    val started = System.nanoTime()
+    fun elapsedMs() = (System.nanoTime() - started) / 1_000_000
+    return try {
         val result = block()
-        val ms = (System.nanoTime() - started) / 1_000_000
+        val ms = elapsedMs()
+        OpLatencyRecorder.record(op, ms, OpLatencyRecorder.Outcome.OK)
         AvenLog.emit(AvenLog.format(op, corr, "ok", ms, null))
-        return result
+        result
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        errorType = e.javaClass.simpleName
-        AvenLog.emit(AvenLog.format(op, corr, "error", 0, errorType))
+        OpLatencyRecorder.record(op, elapsedMs(), OpLatencyRecorder.Outcome.ERROR)
+        AvenLog.emit(AvenLog.format(op, corr, "error", elapsedMs(), e.javaClass.simpleName))
         throw e
     }
 }

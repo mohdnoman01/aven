@@ -101,9 +101,11 @@ class SupabaseAuthDataSource @Inject constructor(
         }
     }
 
-    suspend fun restoreSession(): Unit = authCall {
-        if (!supabaseClient.auth.loadFromStorage()) {
-            supabaseClient.auth.clearSession()
+    suspend fun restoreSession(): Unit = withOpLog("auth.restore") {
+        authCall {
+            if (!supabaseClient.auth.loadFromStorage()) {
+                supabaseClient.auth.clearSession()
+            }
         }
     }
 
