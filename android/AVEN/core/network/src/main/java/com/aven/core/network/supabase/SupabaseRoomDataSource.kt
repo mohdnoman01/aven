@@ -37,7 +37,10 @@ class SupabaseRoomDataSource @Inject constructor(
 ) {
     suspend fun getRooms(): List<SupabaseRoom> = dbCall {
         supabaseClient.postgrest["rooms"]
-            .select { order("name", Order.ASCENDING) }
+            .select {
+                order("name", Order.ASCENDING)
+                limit(500)
+            }
             .decodeList<JsonObject>()
             .map { row ->
                 SupabaseRoom(
@@ -54,11 +57,30 @@ class SupabaseRoomDataSource @Inject constructor(
     suspend fun getJoinedRooms(): List<SupabaseRoom> = dbCall {
         val me = currentUserId()
         val joinedIds = supabaseClient.postgrest["room_members"]
-            .select { filter { eq("user_id", me) } }
+            .select {
+                filter { eq("user_id", me) }
+                limit(500)
+            }
             .decodeList<JsonObject>()
             .map { it.string("room_id") }
             .toSet()
-        val baseRooms = getRooms().filter { it.id in joinedIds }
+        // Fetch only joined rooms (was: full catalog then filter client-side).
+        val baseRooms = if (joinedIds.isEmpty()) emptyList() else supabaseClient.postgrest["rooms"]
+            .select {
+                filter { isIn("id", joinedIds.toList()) }
+                order("name", Order.ASCENDING)
+            }
+            .decodeList<JsonObject>()
+            .map { row ->
+                SupabaseRoom(
+                    id = row.string("id"),
+                    communityId = row.string("community_id"),
+                    name = row.string("name"),
+                    type = row.string("room_type"),
+                    isDirect = row.booleanOrFalse("is_direct"),
+                    dmKey = row.stringOrNull("dm_key")
+                )
+            }
         val rooms = withLastActivity(baseRooms)
         val dmRooms = rooms.filter { it.isDirect }
         val otherIds = dmRooms.mapNotNull { room ->

@@ -27,7 +27,10 @@ class SupabaseCommunityDataSource @Inject constructor(
 ) {
     suspend fun getCommunities(): List<SupabaseCommunity> = dbCall {
         supabaseClient.postgrest["communities"]
-            .select { order("name", Order.ASCENDING) }
+            .select {
+                order("name", Order.ASCENDING)
+                limit(200)
+            }
             .decodeList<JsonObject>()
             .map { row ->
                 SupabaseCommunity(

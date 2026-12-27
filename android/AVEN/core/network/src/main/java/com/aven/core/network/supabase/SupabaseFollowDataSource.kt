@@ -48,7 +48,10 @@ class SupabaseFollowDataSource @Inject constructor(
     suspend fun getFollowingIds(): Set<String> = dbCall {
         val me = currentUserId()
         supabaseClient.postgrest["follows"]
-            .select { filter { eq("follower_id", me); eq("status", "accepted") } }
+            .select {
+                filter { eq("follower_id", me); eq("status", "accepted") }
+                limit(1000)
+            }
             .decodeList<JsonObject>()
             .mapNotNull { it["following_id"]?.jsonPrimitive?.content }
             .toSet()
@@ -76,7 +79,10 @@ class SupabaseFollowDataSource @Inject constructor(
     suspend fun getPendingFollowerIds(): Set<String> = dbCall {
         val me = currentUserId()
         supabaseClient.postgrest["follows"]
-            .select { filter { eq("following_id", me); eq("status", "pending") } }
+            .select {
+                filter { eq("following_id", me); eq("status", "pending") }
+                limit(200)
+            }
             .decodeList<JsonObject>()
             .mapNotNull { it["follower_id"]?.jsonPrimitive?.content }
             .toSet()

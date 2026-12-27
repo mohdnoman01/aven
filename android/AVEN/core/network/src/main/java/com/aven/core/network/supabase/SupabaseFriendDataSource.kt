@@ -116,6 +116,7 @@ class SupabaseFriendDataSource @Inject constructor(
                 }
             }
             order("created_at", Order.DESCENDING)
+            limit(if (status == "ACCEPTED") 500 else 200)
         }
         .decodeList<JsonObject>()
 

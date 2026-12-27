@@ -36,7 +36,10 @@ class SupabaseInterestDataSource @Inject constructor(
 ) {
     suspend fun getInterests(): List<SupabaseInterest> = dbCall {
         supabaseClient.postgrest["interests"]
-            .select { order("label", Order.ASCENDING) }
+            .select {
+                order("label", Order.ASCENDING)
+                limit(500)
+            }
             .decodeList<JsonObject>()
             .map { row ->
                 SupabaseInterest(
