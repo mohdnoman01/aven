@@ -4,8 +4,10 @@ import com.aven.core.common.result.Resource
 import com.aven.core.model.Message
 import com.aven.core.model.MessageReceipt
 import com.aven.core.model.MessageViewer
+import com.aven.core.model.TypingEvent
 import com.aven.core.model.ViewLimit
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 interface MessageRepository {
     fun getMessages(roomId: String): Flow<Resource<List<Message>>>
@@ -32,4 +34,9 @@ interface MessageRepository {
     suspend fun markRoomRead(roomId: String, messageId: String): Resource<Unit>
     suspend fun setMessageReaction(messageId: String, emoji: String?): Resource<Unit>
     suspend fun getMessageReactions(messageIds: List<String>): Resource<Map<String, List<Pair<String, String>>>>
+
+    // Typing indicators (default no-ops so existing fakes/impls keep compiling).
+    suspend fun broadcastTyping(roomId: String, displayName: String): Resource<Unit> = Resource.Success(Unit)
+    fun typingEvents(roomId: String): Flow<TypingEvent> = emptyFlow()
+    suspend fun leaveTyping(roomId: String): Resource<Unit> = Resource.Success(Unit)
 }

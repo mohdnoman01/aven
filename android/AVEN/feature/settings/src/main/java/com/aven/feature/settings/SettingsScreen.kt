@@ -45,11 +45,13 @@ fun SettingsScreen(
     user: User?,
     onBack: () -> Unit,
     onLogout: () -> Unit,
+    onOpenInsights: () -> Unit = {},
     appVersion: String = "1.0.0-beta.1",
     viewModel: ProfileViewModel = hiltViewModel(),
     feedbackViewModel: FeedbackViewModel = hiltViewModel(),
     updateViewModel: UpdateViewModel = hiltViewModel(),
-    deleteViewModel: DeleteAccountViewModel = hiltViewModel()
+    deleteViewModel: DeleteAccountViewModel = hiltViewModel(),
+    notificationPrefsViewModel: NotificationPrefsViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
     val feedback = feedbackViewModel.uiState
@@ -307,6 +309,14 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(20.dp))
+            AvenSectionHeader(title = "Notifications & quiet time")
+            Spacer(Modifier.height(10.dp))
+            QuietHoursSection(viewModel = notificationPrefsViewModel)
+
+            Spacer(Modifier.height(16.dp))
+            AvenButton(text = "Your activity", onClick = onOpenInsights)
+
+            Spacer(Modifier.height(20.dp))
             AvenSectionHeader(title = "About")
             Spacer(Modifier.height(10.dp))
             AvenGlassSurface {
@@ -347,5 +357,83 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+@Composable
+private fun QuietHoursSection(viewModel: NotificationPrefsViewModel) {
+    val state = viewModel.uiState
+    AvenGlassSurface {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Quiet hours", style = MaterialTheme.typography.bodyLarge, color = AvenLavenderMuted)
+                    Text(
+                        text = if (state.quietEnabled) {
+                            "Message notifications pause ${formatMinutesOfDay(state.quietStartMinLocal)} – ${formatMinutesOfDay(state.quietEndMinLocal)}."
+                        } else {
+                            "Off. Notifications arrive as usual."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
+                Switch(
+                    checked = state.quietEnabled,
+                    onCheckedChange = viewModel::onQuietEnabledChange,
+                    enabled = !state.loading && !state.saving
+                )
+            }
+            if (state.quietEnabled) {
+                Spacer(Modifier.height(12.dp))
+                QuietTimeRow(
+                    label = "From",
+                    minutes = state.quietStartMinLocal,
+                    onStep = viewModel::stepStart
+                )
+                QuietTimeRow(
+                    label = "Until",
+                    minutes = state.quietEndMinLocal,
+                    onStep = viewModel::stepEnd
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Daily community digest", style = MaterialTheme.typography.bodyLarge, color = AvenLavenderMuted)
+                    Text(
+                        text = "One quiet summary of your communities. Turn it off any time.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
+                Switch(
+                    checked = state.digestEnabled,
+                    onCheckedChange = viewModel::onDigestEnabledChange,
+                    enabled = !state.loading && !state.saving
+                )
+            }
+            state.error?.let { message ->
+                Spacer(Modifier.height(10.dp))
+                Text(text = message, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            }
+            if (state.saving) {
+                Spacer(Modifier.height(8.dp))
+                Text(text = "Saving...", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuietTimeRow(label: String, minutes: Int, onStep: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = TextSecondary, modifier = Modifier.weight(1f))
+        TextButton(onClick = { onStep(-60) }) { Text("−", color = MintAccent) }
+        Text(formatMinutesOfDay(minutes), style = MaterialTheme.typography.bodyLarge, color = AvenLavenderMuted)
+        TextButton(onClick = { onStep(60) }) { Text("+", color = MintAccent) }
     }
 }

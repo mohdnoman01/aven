@@ -17,9 +17,11 @@ AVEN is an early-stage, conversation-first social platform concept. It is design
 
 ## Current status
 
-**Stage:** Product definition and foundation (Phase 0).
+**Stage:** Working Android app in active development toward the 2027-01-10 MVP milestone (see `docs/PROJECT_STATUS.md` for the live tracker and `docs/AVEN_MASTER_AUDIT.md` for the 2026-12-28 feature-by-feature audit).
 
-This repository currently contains the product brief, technical direction, architecture decisions, roadmap and working agreements. It is not yet a production application. Technical choices are provisional until validated during implementation.
+Implemented in code (unit-tested, builds green; remote/device verification pending): auth, mutual friends, rooms with roles/moderation, community discussions (posts/comments), realtime chat for DMs/groups/rooms with reply/edit/unsend/reactions/receipts/pagination/typing, photos, voice notes, stickers, blocks/reports, persistent notification center, quiet hours, and premium architecture (all flags off, no billing).
+
+Screenshots will land with the beta build; store listing assets are owner work.
 
 ## Planned surfaces
 
@@ -57,7 +59,16 @@ See [the roadmap](docs/ROADMAP.md) for details. Phase gates must be met before m
 
 ## Getting started
 
-There is no runnable application in this initial documentation commit. Implementation setup instructions will be added alongside the first Android/backend/web code.
+```powershell
+cd android/AVEN
+.\gradlew.bat testDebugUnitTest assembleDebug lintDebug --console=plain
+```
+
+Backend: Supabase migrations in `backend/supabase/migrations/` are
+owner-deployed (`supabase db push`); see `docs/AVEN_MASTER_AUDIT.md` and
+`docs/AI_CONTEXT.md` for setup, conventions and current status. Firebase
+Messaging is optional at compile time (applies only when a local,
+never-committed `google-services.json` exists).
 
 ## Naming note
 

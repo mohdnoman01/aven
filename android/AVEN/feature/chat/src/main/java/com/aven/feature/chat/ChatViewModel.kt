@@ -38,6 +38,23 @@ class ChatViewModel @Inject constructor(
     private var uiUserId: String? = null
     private var olderExhausted = false
     private var initialWindowSeen = false
+    private var typingJob: Job? = null
+    private var typingClearJob: Job? = null
+    private var lastTypingSentAt = 0L
+    private val voicePlayer = VoicePlayer()
+    private var playbackJob: Job? = null
+    private var playerMessageId: String? = null
+
+    init {
+        voicePlayer.onCompletion = {
+            playbackJob?.cancel()
+            playerMessageId = null
+            uiState.value = uiState.value.copy(
+                playingMessageId = null,
+                playbackPositionMs = 0L
+            )
+        }
+    }
 
     companion object {
         const val OLDER_PAGE_SIZE = 50
@@ -47,8 +64,11 @@ class ChatViewModel @Inject constructor(
     fun bindRoom(roomId: String?, roomName: String?, currentUserId: String?) {
         val resolvedName = roomName?.takeIf { it.isNotBlank() } ?: "Messages"
         if (roomId.isNullOrBlank()) {
+            boundRoomId?.let { previous -> viewModelScope.launch { messageRepository.leaveTyping(previous) } }
             boundRoomId = null
             observeJob?.cancel()
+            typingJob?.cancel()
+            stopPlayback()
             olderMessages = emptyList()
             lastFlowData = emptyList()
             olderExhausted = false
@@ -62,6 +82,8 @@ class ChatViewModel @Inject constructor(
         }
         boundRoomId = roomId
         observeJob?.cancel()
+        typingJob?.cancel()
+        stopPlayback()
         viewModelScope.launch { refreshBlockedIds() }
         olderMessages = emptyList()
         lastFlowData = emptyList()
@@ -124,6 +146,40 @@ class ChatViewModel @Inject constructor(
                 }
             }
         }
+        startTypingObserver(roomId)
+    }
+
+    private fun startTypingObserver(roomId: String) {
+        typingJob?.cancel()
+        typingClearJob?.cancel()
+        lastTypingSentAt = 0L
+        typingJob = viewModelScope.launch {
+            messageRepository.typingEvents(roomId).collect { event ->
+                if (event.userId == uiUserId || event.userId.isBlank()) return@collect
+                uiState.value = uiState.value.copy(
+                    typingName = event.displayName.ifBlank { "Someone" }
+                )
+                typingClearJob?.cancel()
+                typingClearJob = viewModelScope.launch {
+                    kotlinx.coroutines.delay(4_000L)
+                    uiState.value = uiState.value.copy(typingName = null)
+                }
+            }
+        }
+    }
+
+    fun leaveTyping() {
+        val roomId = boundRoomId ?: return
+        typingJob?.cancel()
+        typingClearJob?.cancel()
+        uiState.value = uiState.value.copy(typingName = null)
+        viewModelScope.launch { messageRepository.leaveTyping(roomId) }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        voicePlayer.release()
+        playbackJob?.cancel()
     }
 
     fun loadOlder() {
@@ -249,6 +305,16 @@ class ChatViewModel @Inject constructor(
 
     fun onDraftChange(value: String) {
         uiState.value = uiState.value.copy(draft = value, error = null)
+        val roomId = boundRoomId
+        if (value.isNotEmpty() && roomId != null) {
+            val now = System.currentTimeMillis()
+            if (now - lastTypingSentAt >= 2_500L) {
+                lastTypingSentAt = now
+                val myName = uiUserId?.let { uiState.value.members[it]?.displayName }
+                    ?.takeIf { it.isNotBlank() } ?: "Someone"
+                viewModelScope.launch { messageRepository.broadcastTyping(roomId, myName) }
+            }
+        }
     }
 
     fun addImages(uris: List<Uri>, maxItems: Int) {
@@ -368,7 +434,14 @@ class ChatViewModel @Inject constructor(
                 }
                 val mime = mimeType(uri)?.takeIf { it.isNotBlank() } ?: "image/jpeg"
                 val ext = mime.substringAfter('/', "jpg").takeIf { it.length in 2..5 } ?: "jpg"
-                val path = "rooms//--."
+                // Storage + RPC contract: <roomId>/<senderId>/<file> (was a
+                // hardcoded placeholder path that the server always rejected).
+                val senderId = uiUserId
+                if (senderId.isNullOrBlank()) {
+                    failed = "Your session isn't ready yet. Try again in a moment."
+                    break
+                }
+                val path = "$roomId/$senderId/${UUID.randomUUID()}.$ext"
                 val upload = messageRepository.uploadMessageMedia(path, bytes, mime)
                 if (upload is Resource.Error) {
                     failed = upload.error.message
@@ -410,6 +483,148 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** First-party sticker pack: glyph stickers sent as STICKER messages. */
+    fun sendSticker(stickerId: String, glyph: String) {
+        val state = uiState.value
+        val roomId = state.roomId
+        if (roomId.isNullOrBlank() || state.sending || state.isDirectBlocked) return
+        // Built by hand (ids/glyphs are first-party constants) so unit tests
+        // on the JVM never touch android.jar's org.json stubs.
+        fun esc(value: String) = value.replace("\\", "\\\\").replace("\"", "\\\"")
+        val payload = "{\"sticker_id\":\"${esc(stickerId)}\",\"glyph\":\"${esc(glyph)}\"}"
+        uiState.value = state.copy(sending = true, error = null)
+        viewModelScope.launch {
+            val result = messageRepository.sendMediaMessage(
+                roomId = roomId,
+                messageType = "STICKER",
+                body = "",
+                mediaPath = null,
+                mediaMime = null,
+                mediaSizeBytes = null,
+                mediaDurationMs = null,
+                viewLimit = ViewLimit.UNLIMITED,
+                payloadJson = payload
+            )
+            uiState.value = when (result) {
+                is Resource.Success -> uiState.value.copy(sending = false, error = null)
+                is Resource.Error -> uiState.value.copy(sending = false, error = result.error.message)
+                Resource.Loading -> uiState.value.copy(sending = false)
+            }
+        }
+    }
+
+    fun sendVoiceNote(bytes: ByteArray, durationMs: Int, onDone: (Boolean) -> Unit) {
+        val state = uiState.value
+        val roomId = state.roomId
+        if (roomId.isNullOrBlank() || state.voiceUploading || bytes.isEmpty()) {
+            onDone(false)
+            return
+        }
+        val senderId = uiUserId
+        if (senderId.isNullOrBlank()) {
+            uiState.value = state.copy(error = "Your session isn't ready yet. Try again in a moment.")
+            onDone(false)
+            return
+        }
+        uiState.value = state.copy(voiceUploading = true, sending = true, error = null)
+        viewModelScope.launch {
+            val path = "$roomId/$senderId/${UUID.randomUUID()}.m4a"
+            val upload = messageRepository.uploadMessageMedia(path, bytes, "audio/mp4")
+            val sendResult = if (upload is Resource.Success) {
+                messageRepository.sendMediaMessage(
+                    roomId = roomId,
+                    messageType = "AUDIO",
+                    body = "",
+                    mediaPath = path,
+                    mediaMime = "audio/mp4",
+                    mediaSizeBytes = bytes.size.toLong(),
+                    mediaDurationMs = durationMs.coerceIn(1, 300_000),
+                    viewLimit = ViewLimit.UNLIMITED,
+                    payloadJson = "{}"
+                )
+            } else upload
+            val ok = sendResult is Resource.Success
+            uiState.value = uiState.value.copy(
+                voiceUploading = false,
+                sending = false,
+                error = (sendResult as? Resource.Error)?.error?.message
+            )
+            onDone(ok)
+        }
+    }
+
+    fun toggleVoicePlayback(message: ChatMessage) {
+        val url = message.mediaUrl ?: return
+        if (playerMessageId == message.id && voicePlayer.isPlaying()) {
+            voicePlayer.pause()
+            playbackJob?.cancel()
+            uiState.value = uiState.value.copy(playingMessageId = null)
+            return
+        }
+        if (playerMessageId == message.id) {
+            voicePlayer.play()
+            uiState.value = uiState.value.copy(playingMessageId = message.id)
+            startPlaybackTicker()
+            return
+        }
+        stopPlayback()
+        playerMessageId = message.id
+        voicePlayer.load(url)
+        voicePlayer.setSpeed(uiState.value.playbackSpeed)
+        voicePlayer.play()
+        uiState.value = uiState.value.copy(
+            playingMessageId = message.id,
+            playbackDurationMs = message.mediaDurationMs?.toLong() ?: voicePlayer.durationMs(),
+            playbackPositionMs = 0L
+        )
+        startPlaybackTicker()
+    }
+
+    fun seekVoicePlayback(message: ChatMessage, positionMs: Long) {
+        if (playerMessageId != message.id) return
+        voicePlayer.seekTo(positionMs)
+        uiState.value = uiState.value.copy(playbackPositionMs = positionMs)
+    }
+
+    fun cyclePlaybackSpeed() {
+        val current = uiState.value.playbackSpeed
+        val next = when (current) {
+            1f -> 1.5f
+            1.5f -> 2f
+            2f -> 0.5f
+            else -> 1f
+        }
+        voicePlayer.setSpeed(next)
+        uiState.value = uiState.value.copy(playbackSpeed = next)
+    }
+
+    fun stopPlayback() {
+        playbackJob?.cancel()
+        playbackJob = null
+        if (playerMessageId != null) {
+            runCatching { voicePlayer.pause() }
+            playerMessageId = null
+        }
+        if (uiState.value.playingMessageId != null) {
+            uiState.value = uiState.value.copy(playingMessageId = null, playbackPositionMs = 0L)
+        }
+    }
+
+    private fun startPlaybackTicker() {
+        playbackJob?.cancel()
+        playbackJob = viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(250L)
+                if (playerMessageId == null) break
+                uiState.value = uiState.value.copy(
+                    playbackPositionMs = voicePlayer.positionMs(),
+                    playbackDurationMs = uiState.value.playbackDurationMs
+                        .takeIf { it > 0L } ?: voicePlayer.durationMs()
+                )
+            }
+        }
+    }
+
     fun consumeImageView(message: ChatMessage) {
         if (uiState.value.roomId.isNullOrBlank()) return
         if (message.isMine || message.type != MessageType.PHOTO || message.viewLimit == ViewLimit.UNLIMITED) return
@@ -440,6 +655,11 @@ private fun Message.toUi(currentUserId: String?, all: List<Message>): ChatMessag
         timestamp = timestamp,
         senderName = senderName,
         mediaUrl = mediaUrl,
+        mediaDurationMs = mediaDurationMs,
+        stickerGlyph = if (type == MessageType.STICKER) {
+            runCatching { org.json.JSONObject(payloadJson).optString("glyph") }.getOrDefault("")
+                .takeIf { it.isNotBlank() }
+        } else null,
         type = type,
         viewLimit = viewLimit,
         myViewCount = myViewCount,
@@ -456,6 +676,8 @@ private fun Message.previewText(): String = when {
     isDeleted -> "Message unsent"
     type == MessageType.PHOTO -> "Photo"
     type == MessageType.VIDEO -> "Video"
+    type == MessageType.AUDIO -> "Voice message"
+    type == MessageType.STICKER -> "Sticker"
     content.isNotBlank() -> content
     else -> "Message"
 }

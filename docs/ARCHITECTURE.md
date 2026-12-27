@@ -55,3 +55,44 @@ Start with a modular managed backend. Split services only when a measured bottle
 - Realtime channel strategy and message fan-out.
 - LiveKit hosting/region and moderation design.
 - Whether message expiry is appropriate after user validation.
+
+## Implemented architecture (2026-12-28)
+
+The proposal above is now largely built. Current reality:
+
+- **Android** (`android/AVEN/`): Kotlin + Compose + Hilt, clean layering
+  feature → domain repository → data impl → network datasource (Supabase
+  postgrest/storage/realtime with manual JsonObject decoding) → Postgres
+  RPCs/RLS. Repositories return `Resource<T>`; single-`uiState` ViewModels.
+  Chat uses reverse-layout lists with cursor pagination
+  (`get_room_messages_page`), dedupe-on-merge, and `imePadding()`.
+  Typing indicators use per-room `typing-<roomId>` broadcast channels
+  (presence-only payloads; broadcast channels are not RLS-protected —
+  accepted MVP risk, documented in `SupabaseRoomDataSource`).
+- **Communities vs rooms**: `communities`/`community_members` hold
+  persistent discussion data (`community_posts`, `post_comments`,
+  `community_discussion_starters` since 2026-12-28); `rooms` remain live
+  conversation spaces. The two are never merged; see ADR 001.
+- **Media**: private `message-media` bucket; object path contract
+  `<roomId>/<senderId>/<file>` enforced by CHECK + RPC + storage policies;
+  signed URLs; photos compressed client-side (1600px JPEG), voice notes
+  m4a/AAC ≤120 s. Metadata lives on `messages` (incl. `AUDIO` type since
+  `20261228000200`).
+- **Notifications**: persistent `notifications` table written by triggers
+  (friendships, messages, comments, announcements) through a single
+  `create_notification` helper honoring blocks and quiet hours (stored as
+  UTC minutes-of-day). FCM push remains message-scoped via the
+  `push-new-message` Edge Function with data-only payloads; targeting
+  (`get_notification_targets`) also honors quiet hours. Push deep links
+  (`aven://room/<id>`) are parsed in `AppNavigation`.
+- **Premium (disabled)**: `user_entitlements` + `premium_*` app_settings
+  flags (all false) + `has_entitlement` server check + compile-time
+  `FeatureFlags` constants. No billing code exists. See
+  `docs/PREMIUM_ROADMAP.md`.
+- **Release**: tag-triggered signed AAB (+APK) via CI secrets; the
+  workflow refuses to run without signing secrets; local release builds
+  warn when falling back to debug signing. App targetSdk/compileSdk 35
+  (libraries still 34 under AGP 8.3.1).
+- Migrations `20261228000100`–`20261228000300` are written but
+  **owner-deployed**; until applied, the new tables/RPCs do not exist
+  remotely and related screens show mapped errors rather than stale data.

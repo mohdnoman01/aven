@@ -6,31 +6,28 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aven.core.common.result.Resource
-import com.aven.core.domain.repository.FollowRepository
 import com.aven.core.domain.repository.FriendRepository
+import com.aven.core.domain.repository.NotificationRepository
+import com.aven.core.model.AppNotification
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
 import javax.inject.Inject
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-data class NotificationItem(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val kind: String,
-    val actionId: String
-)
-
 data class NotificationsUiState(
-    val items: List<NotificationItem> = emptyList(),
+    val items: List<AppNotification> = emptyList(),
     val isLoading: Boolean = true,
-    val error: String? = null
-)
+    val error: String? = null,
+    val loadingMore: Boolean = false,
+    val hasMore: Boolean = true
+) {
+    val unreadCount: Int get() = items.count { !it.isRead }
+}
 
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(
-    private val friendRepository: FriendRepository,
-    private val followRepository: FollowRepository
+    private val notificationRepository: NotificationRepository,
+    private val friendRepository: FriendRepository
 ) : ViewModel() {
 
     var uiState by mutableStateOf(NotificationsUiState())
@@ -41,44 +38,68 @@ class NotificationsViewModel @Inject constructor(
     fun load() {
         viewModelScope.launch {
             uiState = uiState.copy(isLoading = true, error = null)
-            val friends = (friendRepository.getIncomingRequests().first { it !is Resource.Loading } as? Resource.Success)?.data.orEmpty()
-            val pendingIds = if (com.aven.core.common.BuildConfig.FOLLOWS_ENABLED) {
-                (followRepository.getPendingFollowerIds() as? Resource.Success)?.data.orEmpty()
-            } else emptySet()
-            val items = friends.map { f ->
-                NotificationItem(
-                    id = "friend-${f.friendshipId ?: f.user.id}",
-                    title = f.user.username,
-                    subtitle = "sent you a friend request",
-                    kind = "friend",
-                    actionId = f.friendshipId.orEmpty()
+            uiState = when (val result = notificationRepository.getNotifications(limit = PAGE_SIZE)) {
+                is Resource.Success -> NotificationsUiState(
+                    items = result.data,
+                    isLoading = false,
+                    hasMore = result.data.size >= PAGE_SIZE
                 )
-            } + pendingIds.map { id ->
-                NotificationItem(
-                    id = "follow-$id",
-                    title = "New follow request",
-                    subtitle = "Someone wants to follow your private account.",
-                    kind = "follow",
-                    actionId = id
-                )
+                is Resource.Error -> uiState.copy(isLoading = false, error = result.error.message)
+                Resource.Loading -> uiState
             }
-            uiState = NotificationsUiState(items = items, isLoading = false)
         }
     }
 
-    fun accept(item: NotificationItem) {
+    fun loadMore() {
+        val state = uiState
+        if (state.loadingMore || !state.hasMore || state.items.isEmpty()) return
+        val beforeIso = Instant.ofEpochMilli(state.items.last().createdAt).toString()
         viewModelScope.launch {
-            if (item.kind == "friend") friendRepository.acceptFriendRequest(item.actionId)
-            else followRepository.respondToFollowRequest(item.actionId, accept = true)
+            uiState = state.copy(loadingMore = true)
+            when (val result = notificationRepository.getNotifications(PAGE_SIZE, beforeIso)) {
+                is Resource.Success -> uiState = uiState.copy(
+                    loadingMore = false,
+                    items = (state.items + result.data).distinctBy { it.id },
+                    hasMore = result.data.size >= PAGE_SIZE
+                )
+                is Resource.Error -> uiState = state.copy(loadingMore = false, error = result.error.message)
+                Resource.Loading -> uiState = state.copy(loadingMore = false)
+            }
+        }
+    }
+
+    fun markRead(item: AppNotification) {
+        if (item.isRead) return
+        uiState = uiState.copy(items = uiState.items.map {
+            if (it.id == item.id) it.copy(isRead = true) else it
+        })
+        viewModelScope.launch { notificationRepository.markRead(item.id) }
+    }
+
+    fun markAllRead() {
+        uiState = uiState.copy(items = uiState.items.map { it.copy(isRead = true) })
+        viewModelScope.launch { notificationRepository.markAllRead() }
+    }
+
+    fun acceptFriendRequest(item: AppNotification) {
+        val friendshipId = item.entityId ?: return
+        viewModelScope.launch {
+            friendRepository.acceptFriendRequest(friendshipId)
+            markRead(item)
             load()
         }
     }
 
-    fun decline(item: NotificationItem) {
+    fun declineFriendRequest(item: AppNotification) {
+        val friendshipId = item.entityId ?: return
         viewModelScope.launch {
-            if (item.kind == "friend") friendRepository.declineFriendRequest(item.actionId)
-            else followRepository.respondToFollowRequest(item.actionId, accept = false)
+            friendRepository.declineFriendRequest(friendshipId)
+            markRead(item)
             load()
         }
+    }
+
+    companion object {
+        const val PAGE_SIZE = 50
     }
 }

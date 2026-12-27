@@ -12,6 +12,8 @@ data class ChatMessage(
     val timestamp: Long,
     val senderName: String = "",
     val mediaUrl: String? = null,
+    val mediaDurationMs: Int? = null,
+    val stickerGlyph: String? = null,
     val type: MessageType = MessageType.TEXT,
     val viewLimit: ViewLimit = ViewLimit.UNLIMITED,
     val myViewCount: Int = 0,

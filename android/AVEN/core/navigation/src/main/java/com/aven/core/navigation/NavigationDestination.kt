@@ -38,4 +38,12 @@ sealed class NavigationDestination(val route: String) {
     }
     data object Settings : NavigationDestination("settings")
     data object Notifications : NavigationDestination("notifications")
+    data object CommunityDiscussions : NavigationDestination("community-discussions")
+    data object CommunityPosts : NavigationDestination("community-posts/{communityId}?name={name}") {
+        const val ARG_COMMUNITY_ID = "communityId"
+        const val ARG_NAME = "name"
+        fun createRoute(communityId: String, name: String): String =
+            "community-posts/$communityId?name=${Uri.encode(name)}"
+    }
+    data object Insights : NavigationDestination("insights")
 }

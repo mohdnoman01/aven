@@ -14,4 +14,16 @@ data class Conversation(
     val unreadCount: Int = 0,
     val muted: Boolean = false,
     val notifyLevel: String = "REPLIES"
-)
+) {
+    /** DM rows are titled by the peer; group/room rows by the room name. */
+    val displayTitle: String
+        get() = when {
+            kind == "DM" -> peerDisplayName?.takeIf { it.isNotBlank() }
+                ?: peerUsername?.takeIf { it.isNotBlank() }
+                ?: name.ifBlank { "Direct message" }
+            else -> name.ifBlank { "Conversation" }
+        }
+
+    val avatarUrl: String?
+        get() = if (kind == "DM") peerAvatarUrl else avatarPath?.takeIf { it.isNotBlank() }
+}

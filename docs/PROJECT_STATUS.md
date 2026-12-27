@@ -5,9 +5,9 @@
 ## Current snapshot
 
 - **Working name:** AVEN (legal clearance pending)
-- **Current phase:** Phase 2 — Core experience (Auth V1 + Community/Chat slices in progress); Beta 2 shipped (`1.0.0-beta.4`), hardening merged to `main`
+- **Current phase:** Master-spec execution (2026-12-28): Phases 1–10 code-complete and build-verified locally; remote migration + device verification pending owner steps (below)
 - **Overall status:** In progress
-- **Last updated:** 2026-12-18
+- **Last updated:** 2026-12-28
 
 ## Phase tracker
 
@@ -88,6 +88,31 @@ These are proposals, not irreversible commitments.
 11. Manual git staging remains blocked by tool permission; the index was unchanged and no commit was made.
 
 ## Change log
+
+### 2026-12-28
+
+- Master specification executed end-to-end (audit: `docs/AVEN_MASTER_AUDIT.md`).
+  IMPLEMENTED (local build/tests/lint green, NOT device/remote-verified):
+  community discussions (posts/comments/starters + member moderation RPCs,
+  migration `20261228000100`, pgtap 12); voice notes (AUDIO type + bucket
+  mimes + recorder/player UI, migration `20261228000200`, pgtap 13); stickers
+  pack, emoji insertion, camera capture, photo compression, and a fix for
+  the broken photo upload path (`rooms//--.` → `<roomId>/<senderId>/<file>`);
+  chat list rewired to `get_my_conversations` (search, time, unread, avatars);
+  typing indicators via broadcast channels; persistent notifications +
+  triggers + quiet hours + premium entitlements/flags-off (migration
+  `20261228000300`, pgtap 14); report POST/COMMENT/COMMUNITY; insights screen;
+  push deep links now navigate; release workflow builds signed AAB and
+  refuses unsigned builds; app targetSdk/compileSdk 35.
+- New tests: `DiscussionsViewModelTest`, extended `ChatViewModelTest`
+  (photo path, sticker, voice). Verification: `testDebugUnitTest
+  assembleDebug lintDebug` + `:app:bundleRelease` all pass locally.
+- Owner steps remaining: review/apply migrations 20261228000100–00300
+  (`supabase db push`), run pgtap 12–14, deploy `push-new-message` +
+  webhook, two-device QA per spec §16. Nothing is VERIFIED remotely yet.
+- Note: `docs/PROJECT_REPORT_FOR_CLAUDE.md`, `whatifind.md`, `yourtask.md`
+  disappeared from the working tree during the session (not by agent
+  action) — owner should check `git status` before committing.
 
 ### 2026-12-14
 

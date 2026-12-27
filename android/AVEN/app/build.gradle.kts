@@ -14,12 +14,12 @@ if (hasGoogleServices) {
 
 android {
     namespace = "com.aven.app"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.aven.app"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 5
         versionName = "1.0.0-beta.4"
 
@@ -69,6 +69,13 @@ android {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
+    // Never silently ship a debug-signed release: warn loudly when the CI
+    // signing env vars are absent during a release task.
+    val releaseTaskRequested = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+    if (releaseTaskRequested && signingConfigs.findByName("release") == null) {
+        logger.warn("WARNING: no release signing config (KEYSTORE_PATH unset); release artifacts will be DEBUG-signed. Do not ship to Play.")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

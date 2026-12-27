@@ -1,6 +1,7 @@
 ﻿package com.aven.core.data.di
 
 import com.aven.core.data.repository.AuthRepositoryImpl
+import com.aven.core.data.repository.CommunityDiscussionRepositoryImpl
 import com.aven.core.data.repository.ConversationRepositoryImpl
 import com.aven.core.data.repository.CommunityRepositoryImpl
 import com.aven.core.data.repository.FeedbackRepositoryImpl
@@ -8,6 +9,8 @@ import com.aven.core.data.repository.FollowRepositoryImpl
 import com.aven.core.data.repository.FriendRepositoryImpl
 import com.aven.core.data.repository.InterestRepositoryImpl
 import com.aven.core.data.repository.MessageRepositoryImpl
+import com.aven.core.data.repository.NotificationRepositoryImpl
+import com.aven.core.data.repository.PremiumRepositoryImpl
 import com.aven.core.data.repository.ProfileRepositoryImpl
 import com.aven.core.data.repository.ProfileSuggestionRepositoryImpl
 import com.aven.core.data.repository.RoomAdminRepositoryImpl
@@ -16,6 +19,7 @@ import com.aven.core.data.repository.SafetyRepositoryImpl
 import com.aven.core.data.repository.SearchRepositoryImpl
 import com.aven.core.data.repository.UserRepositoryImpl
 import com.aven.core.domain.repository.AuthRepository
+import com.aven.core.domain.repository.CommunityDiscussionRepository
 import com.aven.core.domain.repository.ConversationRepository
 import com.aven.core.domain.repository.CommunityRepository
 import com.aven.core.domain.repository.FeedbackRepository
@@ -23,6 +27,8 @@ import com.aven.core.domain.repository.FollowRepository
 import com.aven.core.domain.repository.FriendRepository
 import com.aven.core.domain.repository.InterestRepository
 import com.aven.core.domain.repository.MessageRepository
+import com.aven.core.domain.repository.NotificationRepository
+import com.aven.core.domain.repository.PremiumRepository
 import com.aven.core.domain.repository.ProfileRepository
 import com.aven.core.domain.repository.ProfileSuggestionRepository
 import com.aven.core.domain.repository.RoomAdminRepository
@@ -123,6 +129,24 @@ abstract class RepositoryModule {
     abstract fun bindRoomAdminRepository(
         impl: RoomAdminRepositoryImpl
     ): RoomAdminRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindCommunityDiscussionRepository(
+        impl: CommunityDiscussionRepositoryImpl
+    ): CommunityDiscussionRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindNotificationRepository(
+        impl: NotificationRepositoryImpl
+    ): NotificationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindPremiumRepository(
+        impl: PremiumRepositoryImpl
+    ): PremiumRepository
 
     @Binds
     @Singleton

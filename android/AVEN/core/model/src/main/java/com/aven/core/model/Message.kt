@@ -1,6 +1,6 @@
 ﻿package com.aven.core.model
 
-enum class MessageType { TEXT, PHOTO, VIDEO, STICKER, GIF, SYSTEM }
+enum class MessageType { TEXT, PHOTO, VIDEO, AUDIO, STICKER, GIF, SYSTEM }
 
 enum class ViewLimit(val value: Int) {
     UNLIMITED(0), ONCE(1), TWICE(2);
@@ -28,4 +28,10 @@ data class Message(
     val replyToMessageId: String? = null,
     val editedAt: Long? = null,
     val isDeleted: Boolean = false
+)
+
+/** Ephemeral "someone is typing" signal (broadcast channel, never persisted). */
+data class TypingEvent(
+    val userId: String,
+    val displayName: String
 )

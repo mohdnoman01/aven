@@ -34,6 +34,12 @@ jobs:
       - name: Set up Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Ensure Android 35 platform
+        run: |
+          if command -v sdkmanager >/dev/null 2>&1; then
+            yes | sdkmanager "platforms;android-35" >/dev/null 2>&1 || true
+          fi
+
       - name: Assemble, test and lint
         working-directory: android/AVEN
         run: ./gradlew :app:assembleDebug testDebugUnitTest lintDebug --console=plain

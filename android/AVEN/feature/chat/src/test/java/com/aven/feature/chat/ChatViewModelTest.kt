@@ -40,6 +40,9 @@ class ChatViewModelTest {
         val sentTexts = mutableListOf<String>()
         val sentReplies = mutableListOf<String?>()
         val uploads = mutableListOf<String>()
+        val mediaSends = mutableListOf<Pair<String, String?>>()
+        val mediaPayloads = mutableListOf<String>()
+        val mediaDurations = mutableListOf<Int?>()
         val edits = mutableListOf<Pair<String, String>>()
         val unsends = mutableListOf<String>()
         val messagesFlow = MutableStateFlow<Resource<List<Message>>>(Resource.Success(initial))
@@ -55,7 +58,12 @@ class ChatViewModelTest {
             sentReplies += replyToMessageId
             return Resource.Success(Message(id = "m", roomId = roomId, senderId = "u", senderName = "u", content = content, replyToMessageId = replyToMessageId))
         }
-        override suspend fun sendMediaMessage(roomId: String, messageType: String, body: String, mediaPath: String?, mediaMime: String?, mediaSizeBytes: Long?, mediaDurationMs: Int?, viewLimit: ViewLimit, payloadJson: String): Resource<Message> = Resource.Success(Message(id = "m2", roomId = roomId, senderId = "u", senderName = "u", content = body))
+        override suspend fun sendMediaMessage(roomId: String, messageType: String, body: String, mediaPath: String?, mediaMime: String?, mediaSizeBytes: Long?, mediaDurationMs: Int?, viewLimit: ViewLimit, payloadJson: String): Resource<Message> {
+            mediaSends += messageType to mediaPath
+            mediaPayloads += payloadJson
+            mediaDurations += mediaDurationMs
+            return Resource.Success(Message(id = "m2", roomId = roomId, senderId = "u", senderName = "u", content = body))
+        }
         override suspend fun consumeMessageView(messageId: String): Resource<Boolean> = Resource.Success(true)
         override suspend fun uploadMessageMedia(path: String, bytes: ByteArray, contentType: String): Resource<String> {
             uploads += path
@@ -260,5 +268,46 @@ class ChatViewModelTest {
         vm.bindRoom("room-1", "Room", "u1")
         vm.unsendMessage(ChatMessage("m1", "old", null, true, 1L))
         assertEquals(listOf("m1"), repo.unsends)
+    }
+
+    @Test
+    fun `photo upload path follows room-user-file contract`() {
+        val repo = FakeRepo()
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+        vm.addImages(listOf(uri("content://img/1")), maxItems = 10)
+        vm.sendMessage(now = 1_000L, readBytes = { byteArrayOf(1) }, mimeType = { "image/jpeg" })
+        assertEquals(1, repo.uploads.size)
+        val path = repo.uploads.single()
+        assertTrue("path must be room/user/file, was: $path", path.startsWith("room-1/u1/"))
+        assertTrue("path must end .jpeg/.jpg, was: $path", path.endsWith(".jpeg") || path.endsWith(".jpg"))
+        assertEquals(listOf("PHOTO" to path), repo.mediaSends)
+    }
+
+    @Test
+    fun `sticker send delegates with glyph payload`() {
+        val repo = FakeRepo()
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+        vm.sendSticker("wave", "WAVEGLYPH")
+        assertEquals(listOf("STICKER" to null), repo.mediaSends)
+        // org.json must not be touched on the JVM path: assert on the raw string.
+        assertTrue(repo.mediaPayloads.single().contains("WAVEGLYPH"))
+        assertTrue(repo.mediaPayloads.single().contains("wave"))
+    }
+
+    @Test
+    fun `voice note uploads then sends AUDIO with duration`() {
+        val repo = FakeRepo()
+        val vm = vm(repo)
+        vm.bindRoom("room-1", "Room", "u1")
+        var done: Boolean? = null
+        vm.sendVoiceNote(byteArrayOf(1, 2, 3), 12_000) { done = it }
+        assertEquals(true, done)
+        assertEquals(1, repo.uploads.size)
+        assertTrue(repo.uploads.single().startsWith("room-1/u1/"))
+        assertTrue(repo.uploads.single().endsWith(".m4a"))
+        assertEquals(listOf("AUDIO" to repo.uploads.single()), repo.mediaSends)
+        assertEquals(listOf(12_000), repo.mediaDurations)
     }
 }

@@ -64,6 +64,7 @@ private val roomColors = listOf(AvenVioletSoft, MintAccent, Color(0xFFF0ABFC))
 fun CommunityScreen(
     onOpenDiscovery: () -> Unit,
     onOpenRoom: (String, String) -> Unit,
+    onOpenDiscussions: () -> Unit = {},
     viewModel: CommunityViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
@@ -91,6 +92,27 @@ fun CommunityScreen(
                 style = MaterialTheme.typography.bodyLarge,
                 color = TextSecondary
             )
+
+            Spacer(Modifier.height(16.dp))
+            AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenDiscussions() }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Community discussions", color = AvenLavender, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Posts that stay — questions, resources, announcements.",
+                            color = TextSecondary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Text("Open", color = AvenVioletSoft, style = MaterialTheme.typography.labelLarge)
+                }
+            }
 
             Spacer(Modifier.height(18.dp))
             AvenSectionHeader(title = "MY INTERESTS")

@@ -1,8 +1,17 @@
 ﻿package com.aven.feature.chat
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.ByteArrayOutputStream
+import java.io.File
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +28,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +58,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -70,6 +82,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -117,31 +130,83 @@ private fun ChatHomeScreen(
     onOpenCommunity: () -> Unit,
     onOpenFriends: () -> Unit,
     onOpenChat: (String, String) -> Unit,
-    viewModel: JoinedRoomsViewModel = hiltViewModel()
+    viewModel: ChatListViewModel = hiltViewModel()
 ) {
-    val state by viewModel.uiState
-    // Personal chats only: rooms live in Community/Home now.
-    val directChats = state.rooms.filter { it.isDirect || it.communityId == "dm" }
+    val state = viewModel.uiState
     AvenGradientBackground {
         Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
             AvenScreenHeader(title = "Chats", subtitle = "Your personal conversations.")
-            TextButton(onClick = onOpenFriends) { Text("Find friends", color = AvenVioletSoft) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onOpenFriends) { Text("Find friends", color = AvenVioletSoft) }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = viewModel::load) { Text("Refresh", color = AvenLavenderMuted) }
+            }
+            com.aven.core.designsystem.components.AvenTextField(
+                value = state.query,
+                onValueChange = viewModel::onQueryChange,
+                label = "Search chats",
+                placeholder = "Name or username"
+            )
+            Spacer(Modifier.height(10.dp))
             when {
                 state.loading -> AvenStatePanel(title = "Loading", message = "Getting your chats...")
                 state.error != null -> AvenStatePanel(title = "Could not load chats", message = state.error.orEmpty(), primaryLabel = "Try again", onPrimary = viewModel::load)
-                directChats.isEmpty() -> AvenStatePanel(title = "No chats yet", message = "Find a friend to start a direct message.", primaryLabel = "Find friends", onPrimary = onOpenFriends)
+                state.conversations.isEmpty() -> AvenStatePanel(title = "No chats yet", message = "Find a friend to start a direct message.", primaryLabel = "Find friends", onPrimary = onOpenFriends)
+                state.visible.isEmpty() -> AvenStatePanel(title = "No matches", message = "Nobody matches that search yet.")
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-                    items(directChats, key = { it.id }) { room ->
-                        Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AvenSurface).border(1.dp, AvenBorder, RoundedCornerShape(16.dp)).clickable { onOpenChat(room.id, room.name) }.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                            Column {
-                                Text(room.name.ifBlank { "Direct message" }, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
+                    items(state.visible, key = { it.roomId }) { conv ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(AvenSurface)
+                                .border(1.dp, AvenBorder, RoundedCornerShape(16.dp))
+                                .clickable { onOpenChat(conv.roomId, conv.displayTitle) }
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            com.aven.core.designsystem.components.AvenAvatar(
+                                name = conv.displayTitle,
+                                size = 48.dp,
+                                avatarUrl = conv.avatarUrl
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = room.lastMessagePreview?.takeIf { it.isNotBlank() } ?: "Direct message",
-                                    color = TextMuted,
+                                    conv.displayTitle,
+                                    color = if (conv.unreadCount > 0) AvenLavender else AvenLavender,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = conv.lastMessagePreview?.takeIf { it.isNotBlank() } ?: "Direct message",
+                                    color = if (conv.unreadCount > 0) AvenLavenderMuted else TextMuted,
                                     style = MaterialTheme.typography.bodySmall,
                                     maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                conv.lastMessageAt?.let { at ->
+                                    Text(formatListTime(at), color = TextMuted, style = MaterialTheme.typography.labelSmall)
+                                }
+                                if (conv.muted) {
+                                    Text("Muted", color = TextMuted, style = MaterialTheme.typography.labelSmall)
+                                }
+                                if (conv.unreadCount > 0) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Box(
+                                        modifier = Modifier.size(22.dp).clip(CircleShape).background(AvenViolet),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            if (conv.unreadCount > 99) "99+" else conv.unreadCount.toString(),
+                                            color = androidx.compose.ui.graphics.Color.White,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -151,12 +216,24 @@ private fun ChatHomeScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private fun formatListTime(epochMs: Long): String {
+    val zone = java.time.ZoneId.systemDefault()
+    val date = java.time.Instant.ofEpochMilli(epochMs).atZone(zone)
+    val today = java.time.LocalDate.now(zone)
+    return when (date.toLocalDate()) {
+        today -> java.time.format.DateTimeFormatter.ofPattern("h:mm a", java.util.Locale.US).format(date)
+        today.minusDays(1) -> "Yesterday"
+        else -> java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.US).format(date)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUserId: String? = null, onBack: () -> Unit = {}, onOpenRoomInfo: (String) -> Unit = {}, viewModel: ChatViewModel = hiltViewModel()) {
     val state by viewModel.uiState
     val context = LocalContext.current
     val listState = rememberLazyListState()
+    val scrollScope = rememberCoroutineScope()
     var showStickers by remember { mutableStateOf(false) }
     var previewMessage by remember { mutableStateOf<ChatMessage?>(null) }
     var actionMessage by remember { mutableStateOf<ChatMessage?>(null) }
@@ -172,6 +249,103 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(maxPickerItems)) { uris ->
         if (uris.isNotEmpty()) viewModel.addImages(uris, 10)
+    }
+
+    // Voice notes: recorder + permission + 2-minute ticker with auto-send.
+    val recorder = remember { VoiceRecorder(context) }
+    var isRecording by remember { mutableStateOf(false) }
+    var recordingSeconds by remember { mutableStateOf(0) }
+    var recordingLevel by remember { mutableStateOf(0f) }
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val uri = pendingCameraUri
+        pendingCameraUri = null
+        if (success && uri != null) viewModel.addImages(listOf(uri), 10)
+    }
+    val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            if (recorder.start()) {
+                isRecording = true
+                recordingSeconds = 0
+            }
+        } else {
+            Toast.makeText(context, "Microphone permission is needed for voice notes.", Toast.LENGTH_SHORT).show()
+        }
+    }
+    fun startRecording() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            if (recorder.start()) {
+                isRecording = true
+                recordingSeconds = 0
+            } else {
+                Toast.makeText(context, "Could not start recording.", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    fun stopRecording(send: Boolean) {
+        if (!isRecording) return
+        val elapsed = recorder.elapsedMs()
+        val file = recorder.stop()
+        isRecording = false
+        recordingSeconds = 0
+        recordingLevel = 0f
+        if (!send) {
+            runCatching { file?.delete() }
+            return
+        }
+        if (file == null || elapsed < 1_000L) {
+            runCatching { file?.delete() }
+            Toast.makeText(context, "Recording was too short.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val bytes = runCatching { file.readBytes() }.getOrNull()
+        if (bytes == null || bytes.isEmpty()) {
+            Toast.makeText(context, "Could not read that recording.", Toast.LENGTH_SHORT).show()
+            runCatching { file.delete() }
+            return
+        }
+        viewModel.sendVoiceNote(bytes, elapsed.toInt()) { ok ->
+            if (ok) runCatching { file.delete() }
+        }
+    }
+    LaunchedEffect(isRecording) {
+        if (isRecording) {
+            while (true) {
+                val ms = recorder.elapsedMs()
+                recordingSeconds = (ms / 1000L).toInt()
+                recordingLevel = (recorder.amplitude() / 32767f).coerceIn(0f, 1f)
+                if (ms >= 120_000L) {
+                    stopRecording(send = true)
+                    break
+                }
+                kotlinx.coroutines.delay(200L)
+            }
+        }
+    }
+    androidx.compose.runtime.DisposableEffect(roomId) {
+        onDispose {
+            viewModel.leaveTyping()
+            if (isRecording) recorder.cancel()
+        }
+    }
+    fun launchCamera() {
+        val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val file = File(dir, "photo_${System.currentTimeMillis()}.jpg")
+        val uri = runCatching {
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        }.getOrNull()
+        if (uri == null) {
+            Toast.makeText(context, "Camera is unavailable right now.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        pendingCameraUri = uri
+        runCatching { cameraLauncher.launch(uri) }
+            .onFailure {
+                pendingCameraUri = null
+                Toast.makeText(context, "Camera is unavailable right now.", Toast.LENGTH_SHORT).show()
+            }
     }
 
     LaunchedEffect(roomId, roomName, currentUserId) { viewModel.bindRoom(roomId, roomName, currentUserId) }
@@ -281,6 +455,22 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                             onLongPress = { actionMessage = it },
                             onReply = { viewModel.startReply(it) },
                             onDoubleTap = { viewModel.toggleHeartReaction(it) },
+                            onVoiceToggle = { viewModel.toggleVoicePlayback(it) },
+                            onVoiceSeek = { msg, pos -> viewModel.seekVoicePlayback(msg, pos) },
+                            onSpeedCycle = { viewModel.cyclePlaybackSpeed() },
+                            isPlayingThis = state.playingMessageId == item.message.id,
+                            playbackPositionMs = if (state.playingMessageId == item.message.id) state.playbackPositionMs else 0L,
+                            playbackDurationMs = item.message.mediaDurationMs?.toLong() ?: 0L,
+                            playbackSpeed = state.playbackSpeed,
+                            onReplyPreviewClick = { targetId ->
+                                val index = chatItems.indexOfFirst {
+                                    it is ChatItem.MessageItem && it.message.id == targetId
+                                }
+                                if (index >= 0) {
+                                    // listState is captured from the thread scope.
+                                    scrollScope.launch { listState.animateScrollToItem(index) }
+                                }
+                            },
                             onSeenClick = if (item.message.isMine && item.message.seenCount > 0) {
                                 {
                                     viewModel.loadViewers(item.message.id)
@@ -352,27 +542,47 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                 }
             }
 
-            ComposerBar(
-                draft = state.draft,
-                hasImages = state.selectedImageUris.isNotEmpty(),
-                sending = state.sending || state.isDirectBlocked,
-                isEditing = state.editingMessageId != null,
-                onDraftChange = viewModel::onDraftChange,
-                onPickImages = {
-                    picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                },
-                onStickerClick = { showStickers = true },
-                onSend = {
-                    // Ask the IME to restart so it drops its composing text,
-                    // otherwise the keyboard re-sends the just-sent text.
-                    val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
-                    imm?.restartInput(null)
-                    viewModel.sendMessage(
-                        readBytes = { uri -> context.contentResolver.openInputStream(uri)?.use { it.readBytes() } },
-                        mimeType = { uri -> context.contentResolver.getType(uri) }
-                    )
-                }
-            )
+            state.typingName?.let { name ->
+                Text(
+                    text = "$name is typing...",
+                    color = TextMuted,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+            }
+
+            if (isRecording) {
+                RecordingBar(
+                    seconds = recordingSeconds,
+                    level = recordingLevel,
+                    onCancel = { stopRecording(send = false) },
+                    onSend = { stopRecording(send = true) }
+                )
+            } else {
+                ComposerBar(
+                    draft = state.draft,
+                    hasImages = state.selectedImageUris.isNotEmpty(),
+                    sending = state.sending || state.isDirectBlocked || state.voiceUploading,
+                    isEditing = state.editingMessageId != null,
+                    onDraftChange = viewModel::onDraftChange,
+                    onPickImages = {
+                        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    },
+                    onPickCamera = { launchCamera() },
+                    onMicClick = { startRecording() },
+                    onStickerClick = { showStickers = true },
+                    onSend = {
+                        // Ask the IME to restart so it drops its composing text,
+                        // otherwise the keyboard re-sends the just-sent text.
+                        val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                        imm?.restartInput(null)
+                        viewModel.sendMessage(
+                            readBytes = { uri -> compressImageBytes(context, uri) },
+                            mimeType = { uri -> context.contentResolver.getType(uri) }
+                        )
+                    }
+                )
+            }
         }
     }
 
@@ -419,6 +629,16 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
             text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { viewModel.startReply(message); actionMessage = null }, modifier = Modifier.fillMaxWidth()) { Text("Reply", color = AvenLavender) }
+                if (!message.isDeleted && !message.text.isNullOrBlank()) {
+                    TextButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                            clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("message", message.text))
+                            actionMessage = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Copy", color = AvenLavender) }
+                }
                 if (message.isMine && !message.isDeleted && message.type == MessageType.TEXT) {
                     TextButton(onClick = { viewModel.startEdit(message); actionMessage = null }, modifier = Modifier.fillMaxWidth()) { Text("Edit", color = AvenLavender) }
                 }
@@ -494,11 +714,34 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
 
     if (showStickers) {
         ModalBottomSheet(onDismissRequest = { showStickers = false }, sheetState = sheetState) {
-            AvenStatePanel(
-                title = "Stickers coming soon",
-                message = "Sticker packs are on the way.",
-                modifier = Modifier.padding(20.dp)
-            )
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("AVEN stickers", style = MaterialTheme.typography.titleMedium, color = AvenLavender)
+                Text("Tap one to send it.", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AVEN_STICKERS.forEach { (id, glyph) ->
+                        Box(
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(AvenSurface)
+                                .border(1.dp, AvenBorder, RoundedCornerShape(16.dp))
+                                .clickable {
+                                    showStickers = false
+                                    viewModel.sendSticker(id, glyph)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(glyph, fontSize = 40.sp)
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(20.dp))
         }
     }
@@ -518,6 +761,14 @@ private fun MessageRow(
     onLongPress: (ChatMessage) -> Unit,
     onReply: (ChatMessage) -> Unit,
     onDoubleTap: (ChatMessage) -> Unit = {},
+    onVoiceToggle: (ChatMessage) -> Unit = {},
+    onVoiceSeek: (ChatMessage, Long) -> Unit = { _, _ -> },
+    onSpeedCycle: () -> Unit = {},
+    isPlayingThis: Boolean = false,
+    playbackPositionMs: Long = 0L,
+    playbackDurationMs: Long = 0L,
+    playbackSpeed: Float = 1f,
+    onReplyPreviewClick: (String) -> Unit = {},
     onSeenClick: (() -> Unit)? = null
 ) {
     val limited = message.type == MessageType.PHOTO && message.viewLimit != com.aven.core.model.ViewLimit.UNLIMITED
@@ -584,6 +835,35 @@ private fun MessageRow(
                         }
                     }
                 }
+            } else if (message.type == MessageType.STICKER) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .combinedClickable(onClick = {}, onLongClick = { onLongPress(message) }, onDoubleClick = { onDoubleTap(message) })
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = message.stickerGlyph?.takeIf { it.isNotBlank() } ?: "★",
+                        fontSize = 64.sp
+                    )
+                }
+            } else if (message.type == MessageType.AUDIO) {
+                Bubble(message.isMine, onLongPress = { onLongPress(message) }, onDoubleTap = { onDoubleTap(message) }) {
+                    VoiceNoteContent(
+                        message = message,
+                        isPlaying = isPlayingThis,
+                        positionMs = playbackPositionMs,
+                        durationMs = playbackDurationMs.takeIf { it > 0L } ?: message.mediaDurationMs?.toLong() ?: 0L,
+                        speed = playbackSpeed,
+                        onToggle = { onVoiceToggle(message) },
+                        onSeek = { pos -> onVoiceSeek(message, pos) },
+                        onSpeedCycle = onSpeedCycle
+                    )
+                }
+                if (message.reactions.isNotEmpty()) {
+                    ReactionChips(message)
+                }
             } else if (!message.text.isNullOrBlank()) {
                 Column {
                     if (showName) {
@@ -602,7 +882,11 @@ private fun MessageRow(
                             style = MaterialTheme.typography.labelSmall,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(bottom = 4.dp)
+                            modifier = Modifier
+                                .padding(bottom = 4.dp)
+                                .clickable {
+                                    message.replyToMessageId?.let(onReplyPreviewClick)
+                                }
                         )
                     }
                     Text(message.text.orEmpty(), color = if (message.isMine) AvenLavender else AvenLavenderMuted, style = MaterialTheme.typography.bodyMedium)
@@ -693,6 +977,7 @@ private fun ComposerContextBar(label: String, body: String, onClose: () -> Unit)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ComposerBar(
     draft: String,
@@ -701,6 +986,8 @@ private fun ComposerBar(
     isEditing: Boolean,
     onDraftChange: (String) -> Unit,
     onPickImages: () -> Unit,
+    onPickCamera: () -> Unit,
+    onMicClick: () -> Unit,
     onStickerClick: () -> Unit,
     onSend: () -> Unit
 ) {
@@ -717,16 +1004,24 @@ private fun ComposerBar(
         lastDraft = draft
     }
     var fieldValue by remember(resetKey) { mutableStateOf(TextFieldValue("")) }
+    var emojiOpen by remember { mutableStateOf(false) }
     val canSend = (draft.isNotBlank() || (hasImages && !isEditing)) && !sending
+    Column(modifier = Modifier.fillMaxWidth()) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(28.dp))
             .background(AvenSurface)
             .border(1.dp, AvenBorder, RoundedCornerShape(28.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Bottom
     ) {
+        TextButton(
+            onClick = { emojiOpen = !emojiOpen },
+            modifier = Modifier.heightIn(min = 48.dp)
+        ) {
+            Text("\uD83D\uDE0A", fontSize = 22.sp)
+        }
         androidx.compose.runtime.key(resetKey) {
         BasicTextField(
             value = fieldValue,
@@ -754,10 +1049,50 @@ private fun ComposerBar(
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     StickerButton(onClick = onStickerClick)
+                    TextButton(onClick = onPickCamera, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("\uD83D\uDCF7", fontSize = 20.sp)
+                    }
                     AvenIconButton(icon = AvenIcons.Add, contentDescription = "Add photos", onClick = onPickImages, tint = AvenLavenderMuted)
+                    TextButton(onClick = onMicClick, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("\uD83C\uDF99\uFE0F", fontSize = 20.sp)
+                    }
                 }
             }
         }
+    }
+    if (emojiOpen) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(AvenSurface)
+                .border(1.dp, AvenBorder, RoundedCornerShape(20.dp))
+                .padding(horizontal = 10.dp, vertical = 10.dp)
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                EMOJI_INSERTS.forEach { emoji ->
+                    TextButton(
+                        onClick = {
+                            val sel = fieldValue.selection
+                            val start = minOf(sel.start, sel.end).coerceIn(0, fieldValue.text.length)
+                            val end = maxOf(sel.start, sel.end).coerceIn(start, fieldValue.text.length)
+                            val inserted = fieldValue.text.replaceRange(start, end, emoji)
+                            fieldValue = TextFieldValue(inserted, TextRange(start + emoji.length))
+                            onDraftChange(inserted)
+                        },
+                        modifier = Modifier.size(52.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text(emoji, fontSize = 26.sp)
+                    }
+                }
+            }
+        }
+    }
     }
 }
 
@@ -780,7 +1115,203 @@ private fun StickerButton(onClick: () -> Unit) {
 private fun ChatMessage.preview(): String = when {
     isDeleted -> "Message unsent"
     type == MessageType.PHOTO -> "Photo"
+    type == MessageType.VIDEO -> "Video"
+    type == MessageType.AUDIO -> "Voice message"
+    type == MessageType.STICKER -> stickerGlyph?.takeIf { it.isNotBlank() } ?: "Sticker"
     !text.isNullOrBlank() -> text
     else -> "Message"
+}
+
+/** First-party sticker pack (glyph stickers; ids are stored in payloadJson). */
+private val AVEN_STICKERS: List<Pair<String, String>> = listOf(
+    "wave" to "\uD83D\uDC4B",
+    "heart" to "❤️",
+    "laugh" to "\uD83D\uDE02",
+    "fire" to "\uD83D\uDD25",
+    "clap" to "\uD83D\uDC4F",
+    "star" to "⭐",
+    "coffee" to "☕",
+    "music" to "\uD83C\uDFB5",
+    "ok" to "\uD83D\uDC4C",
+    "love" to "\uD83D\uDC95",
+    "wow" to "\uD83D\uDE2E",
+    "party" to "\uD83C\uDF89"
+)
+
+private val EMOJI_INSERTS: List<String> = listOf(
+    "\uD83D\uDE00", "\uD83D\uDE02", "\u2764\uFE0F", "\uD83D\uDE0D", "\uD83D\uDE0E",
+    "\uD83D\uDE22", "\uD83D\uDE33", "\uD83D\uDE34", "\uD83D\uDE21", "\uD83D\uDE0A",
+    "\uD83D\uDE07", "\uD83E\uDD14", "\uD83D\uDE4F", "\uD83D\uDC4D", "\uD83D\uDC4E",
+    "\uD83D\uDC4F", "\uD83D\uDD25", "\uD83C\uDF89", "\uD83C\uDF88", "\uD83C\uDFB5",
+    "\uD83D\uDCA1", "\u2615", "\u2764", "\uD83D\uDE80", "\uD83D\uDC4B"
+)
+
+@Composable
+private fun ReactionChips(message: ChatMessage) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(top = 4.dp)
+    ) {
+        message.reactions.forEach { (emoji, count) ->
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(AvenSurfaceElevated)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "${emojiLabel(emoji)} $count",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (message.myReaction == emoji) MintAccent else AvenLavenderMuted
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceNoteContent(
+    message: ChatMessage,
+    isPlaying: Boolean,
+    positionMs: Long,
+    durationMs: Long,
+    speed: Float,
+    onToggle: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onSpeedCycle: () -> Unit
+) {
+    val bars = remember(message.id) {
+        val rnd = kotlin.random.Random(message.id.hashCode().toLong())
+        List(18) { 0.35f + rnd.nextFloat() * 0.65f }
+    }
+    val safeDuration = durationMs.coerceAtLeast(1L)
+    val fraction = (positionMs.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
+    var sliderValue by remember(message.id, isPlaying) { mutableStateOf(fraction) }
+    LaunchedEffect(positionMs) {
+        if (isPlaying) sliderValue = fraction
+    }
+    Column(modifier = Modifier.widthIn(min = 200.dp, max = 260.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onToggle) {
+                Text(if (isPlaying) "❚❚" else "▶", color = AvenVioletSoft)
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                bars.forEachIndexed { index, height ->
+                    val played = index <= (fraction * bars.lastIndex).toInt()
+                    Box(
+                        modifier = Modifier
+                            .width(3.dp)
+                            .height((6 + height * 16).dp)
+                            .background(if (played) AvenVioletSoft else AvenLavenderMuted, RoundedCornerShape(999.dp))
+                    )
+                }
+            }
+            if (isPlaying) {
+                TextButton(onClick = onSpeedCycle) {
+                    Text("${speed}×", color = AvenVioletSoft, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+        Slider(
+            value = sliderValue,
+            onValueChange = { sliderValue = it },
+            onValueChangeFinished = { onSeek((sliderValue * safeDuration).toLong()) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = if (isPlaying) "${formatClock(positionMs)} / ${formatClock(safeDuration)}" else formatClock(safeDuration),
+            color = TextMuted,
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
+@Composable
+private fun RecordingBar(
+    seconds: Int,
+    level: Float,
+    onCancel: () -> Unit,
+    onSend: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(AvenSurface)
+            .border(1.dp, AvenBorder, RoundedCornerShape(28.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(12.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color.Red)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(formatClock(seconds * 1000L), color = AvenLavender, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.width(12.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            val bars = remember(level) { List(14) { i -> ((level.coerceAtLeast(0.12f)) * (0.5f + 0.5f * kotlin.math.sin(i * 1.7f + level * 20f))).coerceIn(0.08f, 1f) } }
+            bars.forEach { h ->
+                Box(
+                    modifier = Modifier
+                        .width(3.dp)
+                        .height((4 + h * 20).dp)
+                        .background(AvenVioletSoft, RoundedCornerShape(999.dp))
+                )
+            }
+        }
+        TextButton(onClick = onCancel) { Text("Cancel", color = MaterialTheme.colorScheme.error) }
+        TextButton(onClick = onSend) { Text("Send voice", color = AvenVioletSoft) }
+    }
+}
+
+private fun formatClock(ms: Long): String {
+    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return "%d:%02d".format(minutes, seconds)
+}
+
+/**
+ * Downscales picked photos (longest edge 1600px, JPEG q80) before upload.
+ * Falls back to the raw bytes when decoding fails — never destroys the
+ * original; worst case the server size limit rejects it with a retry.
+ */
+private fun compressImageBytes(context: android.content.Context, uri: Uri): ByteArray? {
+    val raw = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+    return runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
+        val longest = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+        var sample = 1
+        while (longest / (sample * 2) >= 1600) sample *= 2
+        val decoded = BitmapFactory.decodeByteArray(
+            raw, 0, raw.size,
+            BitmapFactory.Options().apply { inSampleSize = sample }
+        ) ?: return raw
+        val scale = if (maxOf(decoded.width, decoded.height) > 1600) {
+            1600f / maxOf(decoded.width, decoded.height)
+        } else 1f
+        val bitmap = if (scale < 1f) {
+            Bitmap.createScaledBitmap(
+                decoded,
+                (decoded.width * scale).toInt().coerceAtLeast(1),
+                (decoded.height * scale).toInt().coerceAtLeast(1),
+                true
+            )
+        } else decoded
+        val out = ByteArrayOutputStream()
+        val ok = bitmap.compress(Bitmap.CompressFormat.JPEG, 80, out)
+        if (bitmap !== decoded) bitmap.recycle()
+        decoded.recycle()
+        if (ok) out.toByteArray() else raw
+    }.getOrDefault(raw)
 }
 

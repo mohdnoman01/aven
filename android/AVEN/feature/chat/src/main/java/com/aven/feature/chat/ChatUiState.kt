@@ -21,5 +21,11 @@ data class ChatUiState(
     val isDirect: Boolean = false,
     val lastReadAtOpen: Long? = null,
     val mySeenAt: Long? = null,
-    val members: Map<String, ChatMemberInfo> = emptyMap()
+    val members: Map<String, ChatMemberInfo> = emptyMap(),
+    val typingName: String? = null,
+    val playingMessageId: String? = null,
+    val playbackPositionMs: Long = 0L,
+    val playbackDurationMs: Long = 0L,
+    val playbackSpeed: Float = 1f,
+    val voiceUploading: Boolean = false
 )

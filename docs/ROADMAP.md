@@ -105,3 +105,24 @@ Deliverables:
 ## Scope discipline
 
 A phase is not complete because code exists. It is complete when its exit criteria are demonstrated and documented.
+
+## Master specification phases (2026-12-28 execution)
+
+Status vocabulary: IMPLEMENTED = code + local tests/build pass; VERIFIED =
+exercised against a real backend/device. Nothing below is VERIFIED yet.
+
+| Master phase | Scope | Status |
+| --- | --- | --- |
+| 1 | Audit + documentation governance (`AGENTS.md`, `AVEN_MASTER_AUDIT.md`, `AI_CONTEXT.md`) | IMPLEMENTED |
+| 2 | Community posts/comments/discussions | IMPLEMENTED (migration owner-deployed pending) |
+| 3 | Chat UX: conversations list, typing, emoji/copy, IME/pagination (pre-existing) | IMPLEMENTED |
+| 4 | Voice notes (record/play/seek/speed) | IMPLEMENTED (device check pending) |
+| 5 | Images (fix/compress/camera) + stickers/emoji | IMPLEMENTED (device check pending) |
+| 6 | Notifications center + push targeting/deep links | IMPLEMENTED (device/push check pending) |
+| 7 | Moderation: report POST/COMMENT/COMMUNITY, community member moderation | IMPLEMENTED |
+| 8 | Quiet mode, insights; digest preference (generation job DEFERRED) | IMPLEMENTED / DEFERRED (digest job) |
+| 9 | Premium architecture, all flags false, no billing | IMPLEMENTED (architecture only) |
+| 10 | Release: signed AAB workflow, targetSdk 35, signing guard | IMPLEMENTED (store assets/legal owner work) |
+
+Next: owner migration deploy + pgtap run, two-device verification pass,
+then closed-beta instrumentation per Phase 4 above.

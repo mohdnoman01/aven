@@ -1,5 +1,6 @@
 package com.aven.app.navigation
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -66,6 +68,23 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     var splashFinished by rememberSaveable { mutableStateOf(false) }
 
+    // Push deep links (aven://room/<id>) arrive as activity intents; route
+    // them once the session is authenticated.
+    val deepLinkUri = (LocalContext.current as? Activity)?.intent?.data
+    var deepLinkHandled by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(deepLinkUri, authState, splashFinished) {
+        val uri = deepLinkUri ?: return@LaunchedEffect
+        if (deepLinkHandled || !splashFinished) return@LaunchedEffect
+        if (authState !is AuthState.Authenticated) return@LaunchedEffect
+        if (uri.host == "room") {
+            val roomId = uri.lastPathSegment ?: return@LaunchedEffect
+            navController.navigate(
+                NavigationDestination.ChatRoom.createRoute(roomId, "Messages")
+            ) { launchSingleTop = true }
+            deepLinkHandled = true
+        }
+    }
+
     LaunchedEffect(splashFinished, authState, currentRoute, hasSeenWelcome) {
         if (!splashFinished) return@LaunchedEffect
         val route = currentRoute ?: return@LaunchedEffect
@@ -104,6 +123,10 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                     NavigationDestination.Settings.route,
                     NavigationDestination.FindFriends.route,
                     NavigationDestination.ChatRoom.route,
+                    NavigationDestination.Notifications.route,
+                    NavigationDestination.CommunityDiscussions.route,
+                    NavigationDestination.CommunityPosts.route,
+                    NavigationDestination.Insights.route,
                     in mainRoutes -> navController.navigateClearingStack(
                         if (hasSeenWelcome) {
                             NavigationDestination.Login.route
@@ -266,6 +289,9 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                             navController.navigate(
                                 NavigationDestination.ChatRoom.createRoute(roomId, roomName)
                             )
+                        },
+                        onOpenDiscussions = {
+                            navController.navigate(NavigationDestination.CommunityDiscussions.route)
                         }
                     )
                 }
@@ -378,12 +404,73 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                         user = (authState as? AuthState.Authenticated)?.user,
                         onBack = { navController.popBackStack() },
                         onLogout = viewModel::logout,
+                        onOpenInsights = {
+                            navController.navigate(NavigationDestination.Insights.route)
+                        },
                         appVersion = BuildConfig.VERSION_NAME,
                         viewModel = profileViewModel
                     )
                 }
                 composable(NavigationDestination.Notifications.route) {
                     NotificationsScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenNotification = { item ->
+                            val roomId = item.roomId
+                            val communityId = item.communityId
+                            when {
+                                roomId != null -> navController.navigate(
+                                    NavigationDestination.ChatRoom.createRoute(
+                                        roomId,
+                                        item.roomName?.takeIf { it.isNotBlank() } ?: "Messages"
+                                    )
+                                ) { launchSingleTop = true }
+                                communityId != null -> navController.navigate(
+                                    NavigationDestination.CommunityPosts.createRoute(
+                                        communityId,
+                                        ""
+                                    )
+                                ) { launchSingleTop = true }
+                                item.notificationType == "FRIEND_REQUEST" ||
+                                    item.notificationType == "FRIEND_ACCEPTED" ->
+                                    navController.navigate(NavigationDestination.FindFriends.route) {
+                                        launchSingleTop = true
+                                    }
+                            }
+                        }
+                    )
+                }
+                composable(NavigationDestination.CommunityDiscussions.route) {
+                    com.aven.feature.community.CommunityDiscussionsListScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenCommunity = { communityId, communityName ->
+                            navController.navigate(
+                                NavigationDestination.CommunityPosts.createRoute(communityId, communityName)
+                            )
+                        }
+                    )
+                }
+                composable(
+                    route = NavigationDestination.CommunityPosts.route,
+                    arguments = listOf(
+                        navArgument(NavigationDestination.CommunityPosts.ARG_COMMUNITY_ID) {
+                            type = NavType.StringType
+                        },
+                        navArgument(NavigationDestination.CommunityPosts.ARG_NAME) {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        }
+                    )
+                ) { entry ->
+                    com.aven.feature.community.CommunityPostsScreen(
+                        communityId = entry.arguments
+                            ?.getString(NavigationDestination.CommunityPosts.ARG_COMMUNITY_ID).orEmpty(),
+                        communityName = entry.arguments
+                            ?.getString(NavigationDestination.CommunityPosts.ARG_NAME).orEmpty(),
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable(NavigationDestination.Insights.route) {
+                    com.aven.feature.settings.InsightsScreen(
                         onBack = { navController.popBackStack() }
                     )
                 }
