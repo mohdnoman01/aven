@@ -28,9 +28,20 @@ jobs:
       - name: Require signing secrets
         env:
           HAS_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' && 'yes' || 'no' }}
+          HAS_STORE_PW: ${{ secrets.KEYSTORE_PASSWORD != '' && 'yes' || 'no' }}
+          HAS_ALIAS: ${{ secrets.KEY_ALIAS != '' && 'yes' || 'no' }}
+          HAS_KEY_PW: ${{ secrets.KEY_PASSWORD != '' && 'yes' || 'no' }}
         run: |
-          if [ "$HAS_KEYSTORE" != "yes" ]; then
-            echo "::error::Release signing secrets are not configured (KEYSTORE_BASE64 missing). Refusing to build an unsigned/debug-signed release."
+          # ALL four secrets are required: Gradle only creates the release
+          # signing config when path+password+alias are present, otherwise
+          # it silently falls back to debug signing (TODO 10 HIGH fix).
+          missing=""
+          [ "$HAS_KEYSTORE" != "yes" ] && missing="$missing KEYSTORE_BASE64"
+          [ "$HAS_STORE_PW" != "yes" ] && missing="$missing KEYSTORE_PASSWORD"
+          [ "$HAS_ALIAS" != "yes" ] && missing="$missing KEY_ALIAS"
+          [ "$HAS_KEY_PW" != "yes" ] && missing="$missing KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Release signing secrets are not configured:$missing. Refusing to build an unsigned/debug-signed release."
             exit 1
           fi
       - name: Decode keystore
@@ -39,6 +50,9 @@ jobs:
         run: |
           mkdir -p android/AVEN/keystore
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > android/AVEN/keystore/release.jks
+      - name: Run tests and lint (release gate)
+        working-directory: android/AVEN
+        run: ./gradlew testDebugUnitTest lintDebug --console=plain
       - name: Build release AAB and APK
         working-directory: android/AVEN
         env:
