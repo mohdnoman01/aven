@@ -40,7 +40,8 @@ class PushNotifier(
         )
     }
 
-    private val scope = CoroutineScope(Dispatchers.IO)
+    // SupervisorJob: one failed launch must not cancel all future pushes.
+    private val scope = CoroutineScope(Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
 
     fun registerToken(token: String, appVersion: String) {
         if (token.isBlank()) return

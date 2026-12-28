@@ -18,6 +18,22 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
+// Bounded fetch with one retry on transient failures (TODO 8).
+async function fetchBounded(url: string, init: RequestInit): Promise<Response> {
+  const attempt = () =>
+    fetch(url, { ...init, signal: AbortSignal.timeout(8000) });
+  let res = await attempt().catch((e) => e as Error);
+  if (res instanceof Error) {
+    res = await attempt();
+  } else if (res.status === 429 || res.status >= 500) {
+    await new Promise((r) => setTimeout(r, 300));
+    const retry = await attempt().catch(() => null);
+    if (retry && retry.status < 500 && retry.status !== 429) res = retry;
+  }
+  if (res instanceof Error) throw res;
+  return res as Response;
+}
+
 async function getFcmAccessToken(serviceAccount: Record<string, unknown>): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: "RS256", typ: "JWT" };
@@ -49,7 +65,7 @@ async function getFcmAccessToken(serviceAccount: Record<string, unknown>): Promi
     .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
   const jwt = `${unsigned}.${sigB64}`;
 
-  const res = await fetch("https://oauth2.googleapis.com/token", {
+  const res = await fetchBounded("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -109,45 +125,61 @@ Deno.serve(async (req: Request) => {
   const projectId = String(serviceAccount.project_id ?? "");
   if (!projectId) return json({ error: "service account invalid" }, 500);
 
-  const accessToken = await getFcmAccessToken(serviceAccount);
+  let accessToken: string;
+  try {
+    accessToken = await getFcmAccessToken(serviceAccount);
+  } catch {
+    return json({ error: "token exchange failed" }, 502);
+  }
   const deadTokens: string[] = [];
+  let sent = 0;
 
   for (const target of rows) {
-    const res = await fetch(
-      `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message: {
-            token: target.token,
-            data: {
-              room_id: roomId,
-              message_id: messageId,
-              kind: "message",
-            },
-            android: {
-              priority: "high",
-              collapse_key: `room-${roomId}`,
-            },
+    try {
+      const res = await fetchBounded(
+        `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
           },
-        }),
-      },
-    );
-    if (res.status === 404 || res.status === 400) {
-      const body = await res.text();
-      if (body.includes("UNREGISTERED") || body.includes("INVALID_ARGUMENT")) {
-        deadTokens.push(target.token);
+          body: JSON.stringify({
+            message: {
+              token: target.token,
+              data: {
+                room_id: roomId,
+                message_id: messageId,
+                kind: "message",
+              },
+              android: {
+                priority: "high",
+                collapse_key: `room-${roomId}`,
+              },
+            },
+          }),
+        },
+      );
+      if (res.ok) {
+        sent++;
+      } else if (res.status === 404 || res.status === 400) {
+        const body = await res.text().catch(() => "");
+        if (body.includes("UNREGISTERED") || body.includes("INVALID_ARGUMENT")) {
+          deadTokens.push(target.token);
+        }
       }
+    } catch {
+      // Per-target isolation: one bad token/network blip must not abort
+      // the remaining targets (TODO 8).
     }
   }
 
   if (deadTokens.length > 0) {
-    await supabase.from("push_tokens").delete().in("token", deadTokens);
+    await supabase.from("push_tokens").delete().in("token", deadTokens).then(
+      () => undefined,
+      () => undefined,
+    );
   }
 
-  return json({ ok: true, sent: rows.length - deadTokens.length, removed: deadTokens.length });
+  return json({ ok: true, sent, removed: deadTokens.length });
 });
