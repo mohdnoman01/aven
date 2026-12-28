@@ -22,6 +22,43 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Secret scan (TODO 7 gate)
+        run: |
+          # Fail CI if a privileged secret pattern lands in tracked files.
+          # The Supabase anon/publishable key is public-by-design and NOT
+          # flagged; service-role keys, JWTs and private keys are.
+          python3 - <<'PY'
+          import subprocess, re, sys
+          files = subprocess.run(['git','ls-files'], capture_output=True, text=True).stdout.splitlines()
+          pats = [
+              (r'eyJ[A-Za-z0-9_-]{40,}', 'jwt-like token'),
+              (r'PRIVATE KEY-----', 'private key'),
+              (r'sk-[A-Za-z0-9]{32,}', 'api key'),
+          ]
+          bad = []
+          for f in files:
+              if 'test' in f.lower() or 'example' in f.lower():
+                  continue
+              try:
+                  t = open(f, encoding='utf-8', errors='ignore').read()
+              except Exception:
+                  continue
+              for p, label in pats:
+                  if re.search(p, t):
+                      bad.append((f, label))
+          # Forbidden tracked filenames regardless of content
+          for f in files:
+              base = f.rsplit('/', 1)[-1]
+              if base in ('local.properties', 'google-services.json') or base.endswith(('.jks', '.keystore', '.p12')) or base.startswith('.env') and base != '.env.example':
+                  bad.append((f, 'forbidden tracked secret file'))
+          if bad:
+              print('SECRET SCAN FAILED:')
+              for f, label in bad:
+                  print(f'  {f}: {label}')
+              sys.exit(1)
+          print('Secret scan clean over', len(files), 'tracked files')
+          PY
+
       - name: Make Gradle wrapper executable
         run: chmod +x android/AVEN/gradlew
 
