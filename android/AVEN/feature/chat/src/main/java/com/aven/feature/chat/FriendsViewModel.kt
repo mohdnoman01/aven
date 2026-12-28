@@ -93,6 +93,7 @@ class FriendsViewModel @Inject constructor(
             return
         }
         searchJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(300) // debounce like Discovery (TODO 9)
             uiState = uiState.copy(isSearching = true, error = null)
             when (val result = repository.searchUsers(query)) {
                 is Resource.Success -> if (uiState.query.trim() == query) uiState = uiState.copy(results = result.data, isSearching = false)

@@ -36,6 +36,9 @@ class NotificationPrefsViewModel @Inject constructor(
     var uiState by mutableStateOf(NotificationPrefsUiState())
         private set
 
+    /** Last successfully persisted snapshot — rollback target (TODO 9). */
+    private var lastSaved: NotificationPrefsUiState? = null
+
     init { load() }
 
     fun load() {
@@ -51,6 +54,7 @@ class NotificationPrefsViewModel @Inject constructor(
                         quietEndMinLocal = prefs.quietEndMinUtc?.let { utcToLocal(it) } ?: 7 * 60,
                         digestEnabled = prefs.digestEnabled
                     )
+                    lastSaved = uiState
                 }
                 is Resource.Error -> uiState = uiState.copy(loading = false, error = result.error.message)
                 Resource.Loading -> Unit
@@ -80,6 +84,7 @@ class NotificationPrefsViewModel @Inject constructor(
 
     private fun save() {
         val state = uiState
+        val previous = lastSaved // snapshot for rollback (TODO 9)
         val prefs = NotificationPreferences(
             quietStartMinUtc = if (state.quietEnabled) localToUtc(state.quietStartMinLocal) else null,
             quietEndMinUtc = if (state.quietEnabled) localToUtc(state.quietEndMinLocal) else null,
@@ -88,10 +93,24 @@ class NotificationPrefsViewModel @Inject constructor(
         viewModelScope.launch {
             uiState = uiState.copy(saving = true)
             val result = notificationRepository.savePreferences(prefs)
-            uiState = uiState.copy(
-                saving = false,
-                error = (result as? Resource.Error)?.error?.message
-            )
+            uiState = when (result) {
+                is Resource.Success -> {
+                    lastSaved = state
+                    uiState.copy(saving = false, error = null)
+                }
+                is Resource.Error -> previous?.let { prev ->
+                    // Rollback: optimistic toggle/step must not lie on failure.
+                    uiState.copy(
+                        saving = false,
+                        error = result.error.message,
+                        quietEnabled = prev.quietEnabled,
+                        quietStartMinLocal = prev.quietStartMinLocal,
+                        quietEndMinLocal = prev.quietEndMinLocal,
+                        digestEnabled = prev.digestEnabled
+                    )
+                } ?: uiState.copy(saving = false, error = result.error.message)
+                Resource.Loading -> uiState
+            }
         }
     }
 

@@ -72,6 +72,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -400,7 +402,19 @@ fun ChatThreadScreen(roomId: String? = null, roomName: String? = null, currentUs
                     lastReadAtOpen = state.lastReadAtOpen
                 )
             }
-            LazyColumn(
+            if (state.loading) {
+                AvenStatePanel(
+                    title = "Loading",
+                    message = "Getting messages...",
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                )
+            } else if (chatItems.isEmpty()) {
+                AvenStatePanel(
+                    title = "No messages yet",
+                    message = "Say hello to start the conversation.",
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                )
+            } else LazyColumn(
                 state = listState,
                 reverseLayout = true,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -1099,7 +1113,9 @@ private fun ComposerBar(
 @Composable
 private fun StickerButton(onClick: () -> Unit) {
     Box(
-        modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick),
+        modifier = Modifier.size(48.dp).clip(CircleShape)
+            .semantics { contentDescription = "Send a sticker" }
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(24.dp)) {
