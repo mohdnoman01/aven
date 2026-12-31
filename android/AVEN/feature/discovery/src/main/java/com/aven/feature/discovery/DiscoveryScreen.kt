@@ -68,7 +68,47 @@ fun DiscoveryScreen(
             }
             Spacer(Modifier.height(16.dp))
             when {
-                !hasQuery -> AvenStatePanel(title = "Start searching", message = "Type at least 2 characters to find people, communities, and rooms.")
+                !hasQuery -> {
+                    when {
+                        state.discoverLoading -> AvenStatePanel(title = "Finding communities", message = "Looking around AVEN.")
+                        state.discoverError != null -> AvenStatePanel(
+                            title = "Couldn't load discovery",
+                            message = state.discoverError.orEmpty(),
+                            primaryLabel = "Try again",
+                            onPrimary = viewModel::loadDiscover
+                        )
+                        state.discoverCommunities.isEmpty() && state.discoverRooms.isEmpty() ->
+                            AvenStatePanel(title = "Start searching", message = "Type at least 2 characters to find people, communities, and rooms.")
+                        else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (state.discoverCommunities.isNotEmpty()) {
+                                item { SectionLabel("Suggested communities") }
+                                items(state.discoverCommunities, key = { "dc-${it.id}" }) { community ->
+                                    AvenGlassSurface(modifier = Modifier.fillMaxWidth()) {
+                                        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(community.name, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
+                                                if (community.description.isNotBlank()) Text(community.description, color = TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                                            }
+                                            TextButton(onClick = { viewModel.joinCommunity(community.id) }) { Text("Join", color = MintAccent) }
+                                        }
+                                    }
+                                }
+                            }
+                            if (state.discoverRooms.isNotEmpty()) {
+                                item { SectionLabel("Rooms to explore") }
+                                items(state.discoverRooms, key = { "dr-${it.id}" }) { room ->
+                                    AvenGlassSurface(modifier = Modifier.fillMaxWidth(), onClick = { onOpenRoom(room.id, room.name) }) {
+                                        Column(modifier = Modifier.padding(16.dp)) {
+                                            Text(room.name, color = AvenLavender, style = MaterialTheme.typography.titleMedium)
+                                            Text(if (room.type.name == "VOICE") "Voice room" else "Text room", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                }
+                            }
+                            item { Spacer(Modifier.height(12.dp)) }
+                        }
+                    }
+                }
                 state.isLoading -> AvenStatePanel(title = "Searching", message = "Looking around AVEN.")
                 empty -> AvenStatePanel(title = "Nothing found", message = "Try a different name.")
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {

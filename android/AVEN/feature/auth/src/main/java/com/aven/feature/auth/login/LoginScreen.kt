@@ -35,7 +35,8 @@ fun LoginScreen(
             onValueChange = viewModel::onEmailChange,
             label = "Email",
             placeholder = "you@example.com",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            autofillHint = "Email address"
         )
         Spacer(modifier = Modifier.height(12.dp))
         PasswordTextField(

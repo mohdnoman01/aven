@@ -22,7 +22,8 @@ fun PasswordTextField(
     onValueChange: (String) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    isNewPassword: Boolean = false
 ) {
     var isVisible by rememberSaveable { mutableStateOf(false) }
 
@@ -32,6 +33,7 @@ fun PasswordTextField(
         label = label,
         modifier = modifier,
         keyboardOptions = keyboardOptions,
+        autofillHint = if (isNewPassword) "New password" else "Password",
         visualTransformation = if (isVisible) {
             VisualTransformation.None
         } else {

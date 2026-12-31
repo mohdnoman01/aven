@@ -165,7 +165,7 @@ fun CommunityScreen(
                     message = "Finding rooms with conversations worth joining."
                 )
                 state.roomsError != null -> AvenStatePanel(
-                    title = "Rooms are quiet right now",
+                    title = "Couldn't load rooms",
                     message = state.roomsError.orEmpty(),
                     primaryLabel = "Try again",
                     onPrimary = viewModel::load
@@ -207,7 +207,7 @@ fun CommunityScreen(
                     message = "Looking for rooms worth joining."
                 )
                 state.discoverError != null && state.discoveredRooms.isEmpty() -> AvenStatePanel(
-                    title = "Discovery is quiet right now",
+                    title = "Couldn't load discovery",
                     message = state.discoverError.orEmpty(),
                     primaryLabel = "Try again",
                     onPrimary = { viewModel.loadDiscover() }

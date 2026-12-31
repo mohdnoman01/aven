@@ -69,12 +69,20 @@ fun ProfileScreen(
                 }
             )
 
+            if (state.isLoading && account == null) {
+                Spacer(Modifier.height(24.dp))
+                AvenStatePanel(title = "Loading profile", message = "Getting your space ready.")
+                return@Column
+            }
+
             if (account == null) {
                 Spacer(Modifier.height(24.dp))
                 AvenStatePanel(
                     eyebrow = "Nothing here yet",
                     title = "Make this space yours.",
-                    message = state.error ?: "Your profile will show up here when you sign in."
+                    message = state.error ?: "Your profile will show up here when you sign in.",
+                    primaryLabel = if (state.error != null) "Try again" else null,
+                    onPrimary = { viewModel.load() }
                 )
                 return@Column
             }

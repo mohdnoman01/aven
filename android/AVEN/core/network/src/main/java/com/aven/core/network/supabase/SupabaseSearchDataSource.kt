@@ -84,6 +84,40 @@ class SupabaseSearchDataSource @Inject constructor(
             }
     }
 
+    suspend fun getDiscoverCommunities(limit: Int): List<SupabaseCommunityRow> = dbCall {
+        supabaseClient.postgrest["communities"]
+            .select {
+                order("name", Order.ASCENDING)
+                limit(limit.coerceIn(1, 20).toLong())
+            }
+            .decodeList<JsonObject>()
+            .map { row ->
+                SupabaseCommunityRow(
+                    id = row.string("id"),
+                    name = row.string("name"),
+                    description = row.stringOrNull("description").orEmpty()
+                )
+            }
+    }
+
+    suspend fun getDiscoverRooms(limit: Int): List<SupabaseRoomRow> = dbCall {
+        supabaseClient.postgrest["rooms"]
+            .select {
+                filter { eq("is_direct", false) }
+                order("name", Order.ASCENDING)
+                limit(limit.coerceIn(1, 20).toLong())
+            }
+            .decodeList<JsonObject>()
+            .map { row ->
+                SupabaseRoomRow(
+                    id = row.string("id"),
+                    communityId = row.string("community_id"),
+                    name = row.string("name"),
+                    type = row.string("room_type")
+                )
+            }
+    }
+
     suspend fun joinCommunity(communityId: String) = dbCall {
         supabaseClient.postgrest.rpc(
             function = "join_community",

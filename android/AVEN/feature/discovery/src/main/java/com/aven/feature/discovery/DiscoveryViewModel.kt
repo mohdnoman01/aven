@@ -21,7 +21,11 @@ data class DiscoveryUiState(
     val result: GlobalSearchResult = GlobalSearchResult(),
     val followingIds: Set<String> = emptySet(),
     val notice: String? = null,
-    val error: String? = null
+    val error: String? = null,
+    val discoverCommunities: List<com.aven.core.model.Community> = emptyList(),
+    val discoverRooms: List<com.aven.core.model.Room> = emptyList(),
+    val discoverLoading: Boolean = true,
+    val discoverError: String? = null
 )
 
 @HiltViewModel
@@ -32,6 +36,32 @@ class DiscoveryViewModel @Inject constructor(
     var uiState by mutableStateOf(DiscoveryUiState())
         private set
     private var searchJob: Job? = null
+
+    init { loadDiscover() }
+
+    fun loadDiscover() {
+        viewModelScope.launch {
+            uiState = uiState.copy(discoverLoading = true, discoverError = null)
+            val communities = repository.getDiscoverCommunities()
+            val rooms = repository.getDiscoverRooms()
+            uiState = when {
+                communities is Resource.Success && rooms is Resource.Success -> uiState.copy(
+                    discoverCommunities = communities.data,
+                    discoverRooms = rooms.data,
+                    discoverLoading = false
+                )
+                communities is Resource.Error -> uiState.copy(
+                    discoverLoading = false,
+                    discoverError = communities.error.message
+                )
+                rooms is Resource.Error -> uiState.copy(
+                    discoverLoading = false,
+                    discoverError = rooms.error.message
+                )
+                else -> uiState.copy(discoverLoading = false)
+            }
+        }
+    }
 
     fun onQueryChange(value: String) {
         uiState = uiState.copy(query = value, error = null, notice = null)

@@ -28,6 +28,34 @@ class SearchRepositoryImpl @Inject constructor(
         Resource.Error(e.toAppError())
     }
 
+    override suspend fun getDiscoverCommunities(limit: Int): Resource<List<Community>> = try {
+        Resource.Success(
+            dataSource.getDiscoverCommunities(limit)
+                .map { Community(id = it.id, name = it.name, description = it.description) }
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Resource.Error(e.toAppError())
+    }
+
+    override suspend fun getDiscoverRooms(limit: Int): Resource<List<Room>> = try {
+        Resource.Success(
+            dataSource.getDiscoverRooms(limit).map {
+                Room(
+                    id = it.id,
+                    communityId = it.communityId,
+                    name = it.name,
+                    type = runCatching { RoomType.valueOf(it.type) }.getOrDefault(RoomType.TEXT)
+                )
+            }
+        )
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Resource.Error(e.toAppError())
+    }
+
     override suspend fun joinCommunity(communityId: String): Resource<Unit> = try {
         dataSource.joinCommunity(communityId)
         Resource.Success(Unit)

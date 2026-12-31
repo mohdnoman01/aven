@@ -48,21 +48,24 @@ fun SignUpScreen(
             onValueChange = viewModel::onEmailChange,
             label = "Email",
             placeholder = "you@example.com",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            autofillHint = "Email address"
         )
         Spacer(modifier = Modifier.height(12.dp))
         PasswordTextField(
             value = state.password,
             onValueChange = viewModel::onPasswordChange,
             label = "Password",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            isNewPassword = true
         )
         Spacer(modifier = Modifier.height(12.dp))
         PasswordTextField(
             value = state.confirmPassword,
             onValueChange = viewModel::onConfirmPasswordChange,
             label = "Confirm password",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            isNewPassword = true
         )
         AuthError(state.error)
         Spacer(modifier = Modifier.height(8.dp))
