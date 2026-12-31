@@ -36,6 +36,7 @@ class SupabaseConversationDataSource @Inject constructor(
     private val supabaseClient: SupabaseClient
 ) {
     suspend fun getConversations(kind: String?, limit: Int): List<SupabaseConversation> = dbCall {
+        retryTransientReads {
         supabaseClient.postgrest.rpc(
             function = "get_my_conversations",
             parameters = buildJsonObject {
@@ -60,6 +61,7 @@ class SupabaseConversationDataSource @Inject constructor(
                 muted = row["muted"]?.jsonPrimitive?.content?.toBoolean() ?: false,
                 notifyLevel = row.stringOrNull("notify_level") ?: "REPLIES"
             )
+        }
         }
     }
 

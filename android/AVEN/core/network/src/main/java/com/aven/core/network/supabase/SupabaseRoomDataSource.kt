@@ -36,6 +36,7 @@ class SupabaseRoomDataSource @Inject constructor(
     private val supabaseClient: SupabaseClient
 ) {
     suspend fun getRooms(): List<SupabaseRoom> = dbCall {
+        retryTransientReads {
         supabaseClient.postgrest["rooms"]
             .select {
                 order("name", Order.ASCENDING)
@@ -52,6 +53,7 @@ class SupabaseRoomDataSource @Inject constructor(
                     dmKey = row.stringOrNull("dm_key")
                 )
             }
+        }
     }
 
     suspend fun getJoinedRooms(): List<SupabaseRoom> = dbCall {
