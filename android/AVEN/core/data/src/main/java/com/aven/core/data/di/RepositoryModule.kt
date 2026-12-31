@@ -17,6 +17,7 @@ import com.aven.core.data.repository.RoomAdminRepositoryImpl
 import com.aven.core.data.repository.RoomRepositoryImpl
 import com.aven.core.data.repository.SafetyRepositoryImpl
 import com.aven.core.data.repository.SearchRepositoryImpl
+import com.aven.core.data.repository.StoryRepositoryImpl
 import com.aven.core.data.repository.UserRepositoryImpl
 import com.aven.core.domain.repository.AuthRepository
 import com.aven.core.domain.repository.CommunityDiscussionRepository
@@ -35,6 +36,7 @@ import com.aven.core.domain.repository.RoomAdminRepository
 import com.aven.core.domain.repository.RoomRepository
 import com.aven.core.domain.repository.SafetyRepository
 import com.aven.core.domain.repository.SearchRepository
+import com.aven.core.domain.repository.StoryRepository
 import com.aven.core.domain.repository.UserRepository
 import dagger.Binds
 import dagger.Module
@@ -153,4 +155,10 @@ abstract class RepositoryModule {
     abstract fun bindConversationRepository(
         impl: ConversationRepositoryImpl
     ): ConversationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindStoryRepository(
+        impl: StoryRepositoryImpl
+    ): StoryRepository
 }

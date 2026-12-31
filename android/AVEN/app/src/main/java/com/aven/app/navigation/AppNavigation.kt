@@ -250,6 +250,14 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                 }
                 composable(NavigationDestination.Home.route) {
                     HomeScreen(
+                        onOpenDiscussions = {
+                            navController.navigate(NavigationDestination.CommunityDiscussions.route)
+                        },
+                        onOpenCommunityPosts = { communityId, name ->
+                            navController.navigate(
+                                NavigationDestination.CommunityPosts.createRoute(communityId, name)
+                            )
+                        },
                         onOpenCommunity = {
                             navController.navigateToTab(NavigationDestination.Community.route)
                         },
