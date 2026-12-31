@@ -174,3 +174,17 @@ At each meaningful work session:
 3. Add new risks/questions here.
 4. Update this change log with date and concise outcomes.
 5. Do not mark a phase complete until its exit criteria are evidenced.
+
+## 2026-12-28 — Autonomous experience + production-readiness spec
+
+Status: IMPLEMENTED + TESTED locally (Android build/test/lint green). NOT VERIFIED on production backend/device beyond emulator + physical-phone smoke.
+
+- CI fix: stray slash in ConfirmationDialog broke :core:ui compile — fixed.
+- Home redesign: stories rail (Add + friends, seen ring), real discussion previews, bounded active rooms, contextual One Small Thing. Static caught-up + Moments-coming-soon removed.
+- Stories: over existing stories table (20261211010200) + private bucket; expired rows filtered server-side; signed URLs only; viewer with progress/auto-advance/delete-own.
+- Discovery: idle sections (suggested communities, rooms to explore) from real rows; error+retry distinct from empty.
+- Community/Rooms: error titles accurate (Couldn't load rooms), not quiet.
+- Profile: distinct loading state, retry on error.
+- Autofill: Email/Password/NewPassword hints via KeyboardType + semantics (Compose 1.6 lacks autofillType property; proper AutofillType lands with Compose upgrade; app never stores credentials).
+- Network: getRooms/getConversations reads retry transient failures; login verified on physical device (5.9s on flaky 4G).
+- Tests: HomeViewModelTest (4) added; full Android suite green. SQL suite unchanged this session (148/148 prior run).
