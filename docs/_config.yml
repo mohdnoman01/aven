@@ -1,0 +1,8 @@
+# GitHub Pages serves only the static site from docs/.
+# Everything else in docs/ is internal documentation (also published by
+# Jekyll by default, which slowed/broke the build) — exclude it all.
+exclude:
+  - "*.md"
+  - "*.local.md"
+  - "adr/"
+  - "**/*.sql"
