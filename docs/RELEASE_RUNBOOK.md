@@ -3,6 +3,7 @@
 ## Release gate (automated)
 
 Tag `v*` push → `.github/workflows/release.yml`:
+
 1. **Signing gate:** all 4 secrets must exist (`KEYSTORE_BASE64`,
    `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) or the run FAILS
    before building. Partial config can never produce a debug-signed
@@ -30,6 +31,7 @@ halt rollout, forward-fix (below), re-tag.
 ## Rollback reality (mobile)
 
 Installed APKs **cannot be silently downgraded**. Options:
+
 - **Halt:** stop sharing the bad link / Play rollout halt.
 - **Forward-fix:** ship a hotfix build with a higher versionCode.
 - **Backend kill-switch:** `app_settings` flags (e.g. system messages)
@@ -59,6 +61,7 @@ always dry-run first. New fix migrations only — never edit applied ones.
 ## Secrets rotation (if leaked)
 
 1. Rotate Supabase anon key + service-role key in dashboard (app update
-   needed for anon). 2. Re-encode keystore secrets in GitHub.
+   needed for anon).
+2. Re-encode keystore secrets in GitHub.
 3. `release.jks` compromised → new keystore = new Play identity problem;
    treat as P0 and tell all testers to reinstall.

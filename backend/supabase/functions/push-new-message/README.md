@@ -11,9 +11,11 @@ Source is committed; deployment is owner-run only. Steps:
    - `PUSH_WEBHOOK_SECRET` — a long random string you invent
    - `FCM_SERVICE_ACCOUNT_JSON` — the service-account JSON file content
 4. Deploy:
+
    ```powershell
    supabase --workdir backend functions deploy push-new-message
    ```
+
 5. Create the database webhook: Supabase Dashboard → Database → Webhooks →
    new webhook on `public.messages` INSERT → HTTP POST to
    `https://<PROJECT_REF>.supabase.co/functions/v1/push-new-message`

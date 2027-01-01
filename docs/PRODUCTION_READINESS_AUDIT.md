@@ -47,6 +47,7 @@ production data was changed during this audit.
 | `supabase --workdir backend db reset` + `test db` (Docker started) | **PASS — 94 tests, 11 files** (after two fixes below) |
 
 Fixes applied during this re-verification:
+
 - `09_seen_receipts.sql`: `get_message_receipts` OUT parameter `user_id`
   clashed with the table column → qualified `mr.user_id` in the EXISTS
   check. Fixed in `20261220000400` (local fidelity) **and** carried to
