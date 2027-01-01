@@ -8,7 +8,8 @@ import java.io.IOException
 import kotlin.math.pow
 
 /**
- * Bounded retry for idempotent network reads only (TODO 1).
+ * Bounded retry for idempotent network reads (TODO 1) and — with
+ * maxAttempts = 2 — transient network failures on sign-in only.
  *
  * Retries ONLY transient transport failures: [SupabaseNetworkException] and
  * raw [IOException] (which includes Ktor connect/socket/request timeouts).
@@ -17,6 +18,9 @@ import kotlin.math.pow
  * Never call this around writes: message sends, room creation, account
  * deletion and similar non-idempotent operations have no idempotency key
  * and must stay single-attempt (catch in the existing `dbCall` wrappers).
+ * Sign-in is the single exception: it creates no duplicate side effect on
+ * a transport retry (no row is written twice) and flaky mobile networks
+ * were timing it out in practice.
  *
  * Cancellation always propagates: [CancellationException] is rethrown
  * before anything else, and [ensureActive] is checked between attempts.

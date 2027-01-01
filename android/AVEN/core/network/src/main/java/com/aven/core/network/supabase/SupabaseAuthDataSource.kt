@@ -21,12 +21,17 @@ class SupabaseAuthDataSource @Inject constructor(
     val session: Flow<SupabaseSession> = supabaseClient.authSessionFlow()
 
     suspend fun signIn(email: String, password: String): SupabaseUser = withOpLog("auth.sign_in") {
-        authCall {
-            supabaseClient.auth.signInWith(Email) {
-                this.email = email
-                this.password = password
+        // One bounded retry ONLY on transient transport failures (flaky
+        // mobile networks timed out "Could not reach the server" here).
+        // Wrong-password errors are SupabaseAuthException and never retried.
+        retryTransientReads(maxAttempts = 2, baseDelayMs = 800, maxDelayMs = 1500) {
+            authCall {
+                supabaseClient.auth.signInWith(Email) {
+                    this.email = email
+                    this.password = password
+                }
+                currentUser()
             }
-            currentUser()
         }
     }
 
