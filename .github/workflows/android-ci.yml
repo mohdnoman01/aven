@@ -39,9 +39,9 @@ jobs:
           for f in files:
               if 'test' in f.lower() or 'example' in f.lower():
                   continue
-              # Edge Function strips PEM headers in code; the literal
+              # Edge Functions strip PEM headers in code; the literal
               # header string there is not a key (key comes from env).
-              if f == 'backend/supabase/functions/push-new-message/index.ts':
+              if f.startswith('backend/supabase/functions/') and f.endswith('index.ts'):
                   continue
               try:
                   t = open(f, encoding='utf-8', errors='ignore').read()

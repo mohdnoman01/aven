@@ -202,3 +202,9 @@ Status: IMPLEMENTED + TESTED locally (Android build/test/lint green). NOT VERIFI
 - Login identifier accepts email, username, or phone (bare 10-digit Indian numbers normalize to +91 E.164). Phone recovery: OTP via /auth/v1/otp create_user=false (SDK 2.2.3 has no phone OTP sign-in), then verify + set password.
 - No DB migration: phone identity lives in auth.users (profiles unchanged, no phone column to leak via RLS). Verified-state mapping now counts phone_confirmed_at.
 - BLOCKED on owner dashboard setup for real SMS: Twilio (or other provider) credentials + sender; repo config has SMS enabled but no secrets. Steps in local issues.md.
+
+## 2027-01-01 update: release notifications (push + Home popup)
+
+- New version tag -> release workflow -> notify-new-version Edge Function -> data-only FCM app_update push to all registered tokens (tag only, no content).
+- App open -> Home silently checks GitHub releases; newer version shows Update now / Later popup. Later snoozes that exact version; Update now opens Settings updater (in-app download + install).
+- IMPLEMENTED locally (Android suite green pending final run); push broadcast VERIFIED only after owner deploys function + sets RELEASE_NOTIFY_SECRET (Supabase + GitHub) and Firebase is configured (google-services.json).

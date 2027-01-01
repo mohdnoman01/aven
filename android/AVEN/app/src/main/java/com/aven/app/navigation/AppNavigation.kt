@@ -294,6 +294,9 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                         },
                         onOpenNotifications = {
                             navController.navigate(NavigationDestination.Notifications.route)
+                        },
+                        onOpenSettings = {
+                            navController.navigate(NavigationDestination.Settings.route)
                         }
                     )
                 }

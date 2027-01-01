@@ -87,3 +87,20 @@ jobs:
               gh release create "$GITHUB_REF_NAME" "$AAB" "$APK" --title "$GITHUB_REF_NAME" --generate-notes
             fi
           fi
+      - name: Notify users about new version
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          RELEASE_NOTIFY_SECRET: ${{ secrets.RELEASE_NOTIFY_SECRET }}
+        run: |
+          # Best-effort broadcast via Edge Function (notify-new-version).
+          # Skips with a warning when the secret is not configured, and a
+          # failed call never fails the release itself.
+          if [ -z "$RELEASE_NOTIFY_SECRET" ]; then
+            echo "::warning::RELEASE_NOTIFY_SECRET not set - skipping user notification. See backend/supabase/functions/notify-new-version/README.md"
+            exit 0
+          fi
+          curl -s -X POST "https://gfdlgdarhnograbkpjmh.supabase.co/functions/v1/notify-new-version" \
+            -H "x-release-secret: $RELEASE_NOTIFY_SECRET" \
+            -H "Content-Type: application/json" \
+            -d "{\"tag\": \"$GITHUB_REF_NAME\"}" \
+          || echo "::warning::Version notification call failed (non-fatal)."

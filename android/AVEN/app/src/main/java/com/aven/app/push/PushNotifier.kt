@@ -72,6 +72,55 @@ class PushNotifier(
         }
     }
 
+    /**
+     * Handles a data-only "new version out" push. Tap just opens the app;
+     * the Home update popup (Update now / Later) takes over from there.
+     */
+    fun onAppUpdate(tag: String) {
+        scope.launch {
+            ensureUpdateChannel()
+            val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?.apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                } ?: return@launch
+            val pending = PendingIntent.getActivity(
+                context,
+                NOTIF_UPDATE_ID,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val versionText = tag.removePrefix("v").trim().takeIf { it.isNotBlank() }
+            val notification = NotificationCompat.Builder(context, CHANNEL_UPDATES)
+                .setSmallIcon(android.R.drawable.ic_dialog_email)
+                .setContentTitle("AVEN update available")
+                .setContentText(
+                    if (versionText != null) {
+                        "Version $versionText is ready. Tap to update."
+                    } else {
+                        "A new version is ready. Tap to update."
+                    }
+                )
+                .setContentIntent(pending)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .build()
+            runCatching {
+                NotificationManagerCompat.from(context).notify(NOTIF_UPDATE_ID, notification)
+            }
+            logOp("push.app_update", "ok")
+        }
+    }
+
+    private fun ensureUpdateChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        if (manager.getNotificationChannel(CHANNEL_UPDATES) == null) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_UPDATES, "App updates", NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+    }
+
     /** Handles a data-only push: fetches preview with the user's session. */
     fun onMessage(roomId: String, messageId: String) {
         if (roomId.isBlank() || messageId.isBlank()) return
@@ -135,5 +184,7 @@ class PushNotifier(
 
     companion object {
         const val CHANNEL_ID = "messages"
+        const val CHANNEL_UPDATES = "updates"
+        const val NOTIF_UPDATE_ID = 9001
     }
 }

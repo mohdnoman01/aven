@@ -25,9 +25,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,6 +83,7 @@ fun HomeScreen(
     onOpenNotifications: () -> Unit,
     onOpenDiscussions: () -> Unit = {},
     onOpenCommunityPosts: (String, String) -> Unit = { _, _ -> },
+    onOpenSettings: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
@@ -242,6 +245,35 @@ fun HomeScreen(
             onClose = { viewerStoryId = null },
             onMarkViewed = viewModel::markStoryViewed,
             onDeleteMine = { id -> viewModel.deleteStory(id) { viewerStoryId = null } }
+        )
+    }
+
+    // New-version popup: shown once per version (Later snoozes that version).
+    state.updateAvailable?.let { update ->
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissUpdate() },
+            title = { Text("Update available") },
+            text = {
+                Text(
+                    "AVEN v${update.tag} is ready with the latest fixes and improvements. " +
+                        "Update now to stay secure and keep everything running smoothly."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.dismissUpdate()
+                        onOpenSettings()
+                    }
+                ) {
+                    Text("Update now", color = MintAccent)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissUpdate() }) {
+                    Text("Later", color = MintAccent)
+                }
+            }
         )
     }
 }

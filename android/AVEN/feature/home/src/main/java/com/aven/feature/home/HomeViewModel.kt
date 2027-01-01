@@ -1,5 +1,6 @@
 package com.aven.feature.home
 
+import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,10 +13,15 @@ import com.aven.core.domain.usecase.room.GetJoinedRoomsUseCase
 import com.aven.core.model.CommunityPost
 import com.aven.core.model.Room
 import com.aven.core.model.Story
+import com.aven.core.network.update.AppUpdateChecker
+import com.aven.core.network.update.LatestFetch
+import com.aven.core.network.update.LatestRelease
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class HomeUiState(
     val rooms: List<Room> = emptyList(),
@@ -23,7 +29,9 @@ data class HomeUiState(
     val recentPosts: List<CommunityPost> = emptyList(),
     val isLoading: Boolean = true,
     val storiesLoading: Boolean = true,
-    val error: String? = null
+    val error: String? = null,
+    /** Set when a newer release exists and this version was not dismissed. */
+    val updateAvailable: LatestRelease? = null
 ) {
     val myStory: Story? get() = stories.firstOrNull { it.isMine }
     val friendStories: List<Story> get() = stories.filter { !it.isMine }
@@ -33,7 +41,8 @@ data class HomeUiState(
 class HomeViewModel @Inject constructor(
     private val getJoinedRoomsUseCase: GetJoinedRoomsUseCase,
     private val storyRepository: StoryRepository,
-    private val discussionRepository: CommunityDiscussionRepository
+    private val discussionRepository: CommunityDiscussionRepository,
+    private val app: Application
 ) : ViewModel() {
 
     var uiState by mutableStateOf(HomeUiState())
@@ -43,6 +52,40 @@ class HomeViewModel @Inject constructor(
         loadRooms()
         loadStories()
         loadRecentPosts()
+        checkForUpdate()
+    }
+
+    /**
+     * One silent check per Home session: if a newer release exists and the
+     * user has not dismissed that exact version, surface the popup. Any
+     * failure (offline, rate-limited) stays silent — Home must never be
+     * blocked by an update check.
+     */
+    fun checkForUpdate() {
+        viewModelScope.launch {
+            val current = runCatching {
+                app.packageManager.getPackageInfo(app.packageName, 0).versionName
+            }.getOrNull().orEmpty()
+            if (current.isBlank()) return@launch
+            val result = withContext(Dispatchers.IO) { AppUpdateChecker.fetchLatest() }
+            if (result is LatestFetch.Found && AppUpdateChecker.isNewer(result.release.tag, current)) {
+                val dismissed = app.getSharedPreferences(PREFS_UPDATES, 0)
+                    .getString(KEY_DISMISSED_VERSION, null)
+                if (dismissed != result.release.tag) {
+                    uiState = uiState.copy(updateAvailable = result.release)
+                }
+            }
+        }
+    }
+
+    /** "Later": hide the popup until a NEWER version than this one exists. */
+    fun dismissUpdate() {
+        uiState.updateAvailable?.let { release ->
+            app.getSharedPreferences(PREFS_UPDATES, 0).edit()
+                .putString(KEY_DISMISSED_VERSION, release.tag)
+                .apply()
+        }
+        uiState = uiState.copy(updateAvailable = null)
     }
 
     fun loadRooms() {
@@ -115,5 +158,10 @@ class HomeViewModel @Inject constructor(
             if (ok) loadStories()
             onDone(ok)
         }
+    }
+
+    private companion object {
+        const val PREFS_UPDATES = "aven_updates"
+        const val KEY_DISMISSED_VERSION = "dismissed_version"
     }
 }

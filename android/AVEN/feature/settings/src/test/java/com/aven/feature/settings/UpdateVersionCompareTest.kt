@@ -1,5 +1,6 @@
 package com.aven.feature.settings
 
+import com.aven.core.network.update.compareAppVersions
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

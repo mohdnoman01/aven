@@ -24,6 +24,10 @@ class AvenFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        if (message.data["kind"] == "app_update") {
+            pushNotifier.onAppUpdate(message.data["tag"].orEmpty())
+            return
+        }
         val roomId = message.data["room_id"].orEmpty()
         val messageId = message.data["message_id"].orEmpty()
         if (roomId.isBlank() || messageId.isBlank()) return

@@ -65,3 +65,19 @@ always dry-run first. New fix migrations only — never edit applied ones.
 2. Re-encode keystore secrets in GitHub.
 3. `release.jks` compromised → new keystore = new Play identity problem;
    treat as P0 and tell all testers to reinstall.
+
+## New-version notification (push + in-app popup)
+
+1. Tag push publishes the release, then the workflow calls the
+   `notify-new-version` Edge Function with the `RELEASE_NOTIFY_SECRET`
+   GitHub secret (skipped with a warning when unset; never fails the
+   release).
+2. The function sends a data-only FCM `app_update` message to every
+   token in `push_tokens`; Android shows a system notification.
+3. Opening the app also checks GitHub releases on Home; a newer version
+   shows an Update now / Later popup (Later snoozes that exact version).
+
+Owner setup: deploy `notify-new-version`, set `RELEASE_NOTIFY_SECRET` +
+`FCM_SERVICE_ACCOUNT_JSON` as Supabase secrets, plus the same
+`RELEASE_NOTIFY_SECRET` as a GitHub secret. See
+`backend/supabase/functions/notify-new-version/README.md`.

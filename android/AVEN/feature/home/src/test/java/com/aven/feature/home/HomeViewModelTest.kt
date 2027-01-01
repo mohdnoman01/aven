@@ -62,7 +62,7 @@ class HomeViewModelTest {
                 story("f1", mine = false, createdAt = 300)
             )
         )
-        val vm = HomeViewModel(getRooms, stories, discussions)
+        val vm = HomeViewModel(getRooms, stories, discussions, mockk(relaxed = true))
         assertEquals("mine", vm.uiState.myStory?.id)
         assertEquals(listOf("f2", "f1"), vm.uiState.friendStories.map { it.id })
     }
@@ -70,7 +70,7 @@ class HomeViewModelTest {
     @Test
     fun `expired filtering is server side - empty result yields no stories`() {
         coEvery { stories.getActiveStories() } returns Resource.Success(emptyList())
-        val vm = HomeViewModel(getRooms, stories, discussions)
+        val vm = HomeViewModel(getRooms, stories, discussions, mockk(relaxed = true))
         assertTrue(vm.uiState.stories.isEmpty())
         assertNull(vm.uiState.myStory)
         assertTrue(vm.uiState.friendStories.isEmpty())
@@ -79,7 +79,7 @@ class HomeViewModelTest {
     @Test
     fun `rooms error does not leak into stories state`() {
         coEvery { getRooms() } returns flowOf(Resource.Error(com.aven.core.common.result.AppError.NetworkError(message = "down")))
-        val vm = HomeViewModel(getRooms, stories, discussions)
+        val vm = HomeViewModel(getRooms, stories, discussions, mockk(relaxed = true))
         assertEquals("down", vm.uiState.error)
         assertTrue(vm.uiState.stories.isEmpty())
     }
