@@ -1,11 +1,21 @@
 package com.aven.core.network.supabase
 
+import com.aven.core.network.BuildConfig
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.gotrue.OtpType
 import io.github.jan.supabase.gotrue.auth
 import io.github.jan.supabase.gotrue.providers.builtin.Email
+import io.github.jan.supabase.gotrue.providers.builtin.Phone
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.isSuccess
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.rpc
 import java.io.IOException
@@ -58,6 +68,19 @@ class SupabaseAuthDataSource @Inject constructor(
         }
     }
 
+    suspend fun signInWithPhone(phone: String, password: String): SupabaseUser =
+        withOpLog("auth.sign_in_phone") {
+            retryTransientReads(maxAttempts = 2, baseDelayMs = 800, maxDelayMs = 1500) {
+                authCall {
+                    supabaseClient.auth.signInWith(Phone) {
+                        this.phone = phone
+                        this.password = password
+                    }
+                    currentUser()
+                }
+            }
+        }
+
     suspend fun signUp(email: String, password: String, username: String): SupabaseUser = authCall {
         val result = supabaseClient.auth.signUpWith(Email) {
             this.email = email
@@ -87,6 +110,73 @@ class SupabaseAuthDataSource @Inject constructor(
 
     suspend fun resendVerificationEmail(email: String): Unit = authCall {
         supabaseClient.auth.resendEmail(OtpType.Email.SIGNUP, email)
+    }
+
+    /** Phone signup: creates the user and sends an SMS OTP; verify follows. */
+    suspend fun signUpWithPhone(phone: String, password: String, username: String): Unit = authCall {
+        supabaseClient.auth.signUpWith(Phone) {
+            this.phone = phone
+            this.password = password
+            this.channel = Phone.Channel.SMS
+            data = buildJsonObject {
+                put("username", username)
+                put("display_name", username)
+            }
+        }
+        Unit
+    }
+
+    suspend fun verifyPhoneOtp(phone: String, token: String): SupabaseUser = authCall {
+        supabaseClient.auth.verifyPhoneOtp(OtpType.Phone.SMS, phone, token)
+        currentUser()
+    }
+
+    suspend fun resendPhoneOtp(phone: String): Unit = authCall {
+        supabaseClient.auth.resendPhone(OtpType.Phone.SMS, phone)
+    }
+
+    /**
+     * Sends a phone OTP for an EXISTING user (password recovery). supabase-kt
+     * 2.2.3 has no phone OTP sign-in API, so POST /auth/v1/otp directly with
+     * create_user=false — this can never create an account. The phone is
+     * validated E.164 upstream, so interpolating it into the JSON is safe.
+     */
+    suspend fun requestPhoneOtp(phone: String): Unit = authCall {
+        val client = HttpClient(OkHttp) {}
+        try {
+            val response = client.post("${BuildConfig.SUPABASE_URL}/auth/v1/otp") {
+                header("apikey", BuildConfig.SUPABASE_ANON_KEY)
+                header("Authorization", "Bearer ${BuildConfig.SUPABASE_ANON_KEY}")
+                header(HttpHeaders.ContentType, ContentType.Application.Json)
+                setBody("{\"phone\":\"$phone\",\"create_user\":false}")
+            }
+            if (!response.status.isSuccess()) {
+                throw SupabaseAuthException(
+                    serverMessage = "phone_otp_failed",
+                    message = "Could not send a code to that number."
+                )
+            }
+        } finally {
+            client.close()
+        }
+        Unit
+    }
+
+    suspend fun resetPhonePassword(phone: String, token: String, newPassword: String): Unit = authCall {
+        var recoverySessionCreated = false
+        try {
+            supabaseClient.auth.verifyPhoneOtp(OtpType.Phone.SMS, phone, token)
+            recoverySessionCreated = true
+            supabaseClient.auth.modifyUser { password = newPassword }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (recoverySessionCreated) {
+                runCatching { supabaseClient.auth.clearSession() }
+            }
+            throw e
+        }
+        signOut()
     }
 
     suspend fun requestPasswordReset(email: String): Unit = authCall {

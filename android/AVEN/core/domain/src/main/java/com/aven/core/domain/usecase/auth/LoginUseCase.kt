@@ -16,7 +16,10 @@ class LoginUseCase @Inject constructor(private val repository: AuthRepository) {
             return Resource.Error(AppError.ValidationError(it))
         }
         val trimmed = identifier.trim()
-        val normalized = if (trimmed.contains('@')) trimmed else trimmed.lowercase()
+        val normalized = when {
+            trimmed.contains('@') -> trimmed
+            else -> AuthValidator.normalizePhone(trimmed) ?: trimmed.lowercase()
+        }
         return repository.login(normalized, pass)
     }
 }

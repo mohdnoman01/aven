@@ -195,3 +195,10 @@ Status: IMPLEMENTED + TESTED locally (Android build/test/lint green). NOT VERIFI
 - Profile on device: username dev_nomii, bio Founder saved + verified on @dev_nomii profile screen.
 - Username login: migration 20261228000800_username_login.sql adds resolve_login_email (username -> auth email; email passes through). Android login field accepts email or username; unknown username returns generic incorrect-credentials error. SQL tests 153/153 PASS locally. Remote push PENDING owner (supabase db push).
 - Tradeoff noted: resolve RPC reveals email for a known public username; passwords never exposed. Phone-only accounts use phone+password (next phase).
+
+## 2027-01-01 update: phone-first auth
+
+- New signups are phone-first: username + phone + password -> SMS OTP -> verify (VerifyPhone). Email signup kept as fallback toggle on the same screen; existing email accounts unchanged.
+- Login identifier accepts email, username, or phone (bare 10-digit Indian numbers normalize to +91 E.164). Phone recovery: OTP via /auth/v1/otp create_user=false (SDK 2.2.3 has no phone OTP sign-in), then verify + set password.
+- No DB migration: phone identity lives in auth.users (profiles unchanged, no phone column to leak via RLS). Verified-state mapping now counts phone_confirmed_at.
+- BLOCKED on owner dashboard setup for real SMS: Twilio (or other provider) credentials + sender; repo config has SMS enabled but no secrets. Steps in local issues.md.

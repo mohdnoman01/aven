@@ -35,3 +35,4 @@ Thumbs.db
 # Local issue notes
 docs/CURRENT_ISSUES.local.md
 docs/*.local.md
+/issues.md

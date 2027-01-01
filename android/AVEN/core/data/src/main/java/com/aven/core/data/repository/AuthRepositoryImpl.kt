@@ -37,6 +37,11 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     override suspend fun login(identifier: String, pass: String): Resource<User> {
+        // Phone identifiers arrive normalized to E.164 from LoginUseCase and
+        // sign in with phone+password directly (no email resolution).
+        if (identifier.startsWith("+")) {
+            return call { dataSource.signInWithPhone(identifier, pass).toDomain() }
+        }
         val email = try {
             dataSource.resolveLoginEmail(identifier)
         } catch (e: CancellationException) {
@@ -58,21 +63,17 @@ class AuthRepositoryImpl @Inject constructor(
         pass: String,
         username: String
     ): Resource<User> {
-        val available = try {
-            dataSource.isUsernameAvailable(username)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (e.isMissingUsernameRpc()) {
-                true
-            } else {
-                return Resource.Error(e.toAppError())
-            }
-        }
-        if (!available) {
-            return Resource.Error(AppError.ValidationError("That username is taken."))
-        }
+        usernameUnavailableError(username)?.let { return Resource.Error(it) }
         return call { dataSource.signUp(email, pass, username).toDomain() }
+    }
+
+    override suspend fun signUpWithPhone(
+        phone: String,
+        pass: String,
+        username: String
+    ): Resource<Unit> {
+        usernameUnavailableError(username)?.let { return Resource.Error(it) }
+        return call { dataSource.signUpWithPhone(phone, pass, username) }
     }
 
     override suspend fun verifyEmailOtp(email: String, code: String): Resource<User> = call {
@@ -95,6 +96,26 @@ class AuthRepositoryImpl @Inject constructor(
         dataSource.resetPassword(email, code, newPassword)
     }
 
+    override suspend fun verifyPhoneOtp(phone: String, code: String): Resource<User> = call {
+        dataSource.verifyPhoneOtp(phone, code).toDomain()
+    }
+
+    override suspend fun resendPhoneOtp(phone: String): Resource<Unit> = call {
+        dataSource.resendPhoneOtp(phone)
+    }
+
+    override suspend fun requestPhonePasswordReset(phone: String): Resource<Unit> = call {
+        dataSource.requestPhoneOtp(phone)
+    }
+
+    override suspend fun resetPhonePassword(
+        phone: String,
+        code: String,
+        newPassword: String
+    ): Resource<Unit> = call {
+        dataSource.resetPhonePassword(phone, code, newPassword)
+    }
+
     override suspend fun logout(): Resource<Unit> = call {
         dataSource.signOut()
     }
@@ -114,6 +135,26 @@ class AuthRepositoryImpl @Inject constructor(
 
     override fun getCurrentUser(): Flow<User?> = authState.map { state ->
         (state as? AuthState.Authenticated)?.user
+    }
+
+    /**
+     * Returns the error to show when [username] cannot be used, or null when
+     * it can. A schema-cache miss (RPC not deployed yet) counts as usable;
+     * the signup trigger still enforces uniqueness.
+     */
+    private suspend fun usernameUnavailableError(username: String): AppError? {
+        val available = try {
+            dataSource.isUsernameAvailable(username)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e.isMissingUsernameRpc()) {
+                true
+            } else {
+                return e.toAppError()
+            }
+        }
+        return if (available) null else AppError.ValidationError("That username is taken.")
     }
 
     // Preflight is optional: a schema-cache miss means the RPC is not deployed yet; the signup trigger still enforces uniqueness.

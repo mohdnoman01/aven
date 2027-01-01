@@ -46,6 +46,7 @@ import com.aven.feature.auth.login.LoginScreen
 import com.aven.feature.auth.reset.ResetPasswordScreen
 import com.aven.feature.auth.signup.SignUpScreen
 import com.aven.feature.auth.verify.VerifyEmailScreen
+import com.aven.feature.auth.verify.VerifyPhoneScreen
 import com.aven.feature.chat.ChatScreen
 import com.aven.feature.chat.FriendsScreen
 import com.aven.feature.community.CommunityScreen
@@ -209,6 +210,13 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                             ) {
                                 popUpTo(NavigationDestination.SignUp.route) { inclusive = true }
                             }
+                        },
+                        onPhoneOtpSent = { phone ->
+                            navController.navigate(
+                                NavigationDestination.VerifyPhone.createRoute(phone)
+                            ) {
+                                popUpTo(NavigationDestination.SignUp.route) { inclusive = true }
+                            }
                         }
                     )
                 }
@@ -223,6 +231,21 @@ fun AppNavigation(viewModel: AppViewModel = hiltViewModel()) {
                     VerifyEmailScreen(
                         email = entry.arguments
                             ?.getString(NavigationDestination.VerifyEmail.ARG_EMAIL)
+                            .orEmpty(),
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+                composable(
+                    route = NavigationDestination.VerifyPhone.route,
+                    arguments = listOf(
+                        navArgument(NavigationDestination.VerifyPhone.ARG_PHONE) {
+                            type = NavType.StringType
+                        }
+                    )
+                ) { entry ->
+                    VerifyPhoneScreen(
+                        phone = entry.arguments
+                            ?.getString(NavigationDestination.VerifyPhone.ARG_PHONE)
                             .orEmpty(),
                         onBack = { navController.popBackStack() }
                     )
@@ -499,6 +522,7 @@ private val authRoutes = setOf(
     NavigationDestination.Login.route,
     NavigationDestination.SignUp.route,
     NavigationDestination.VerifyEmail.route,
+    NavigationDestination.VerifyPhone.route,
     NavigationDestination.ResetPassword.route
 )
 

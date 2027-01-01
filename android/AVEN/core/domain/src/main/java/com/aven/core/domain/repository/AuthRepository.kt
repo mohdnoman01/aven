@@ -15,6 +15,11 @@ interface AuthRepository {
     suspend fun resendVerificationEmail(email: String): Resource<Unit>
     suspend fun requestPasswordReset(email: String): Resource<Unit>
     suspend fun resetPassword(email: String, code: String, newPassword: String): Resource<Unit>
+    suspend fun signUpWithPhone(phone: String, pass: String, username: String): Resource<Unit>
+    suspend fun verifyPhoneOtp(phone: String, code: String): Resource<User>
+    suspend fun resendPhoneOtp(phone: String): Resource<Unit>
+    suspend fun requestPhonePasswordReset(phone: String): Resource<Unit>
+    suspend fun resetPhonePassword(phone: String, code: String, newPassword: String): Resource<Unit>
     suspend fun logout(): Resource<Unit>
     suspend fun deleteAccount(): Resource<Unit>
     suspend fun retrySessionRestore(): Resource<Unit>

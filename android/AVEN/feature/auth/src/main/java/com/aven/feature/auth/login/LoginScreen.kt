@@ -54,7 +54,7 @@ fun LoginScreen(
         )
         Spacer(modifier = Modifier.height(8.dp))
         TextButton(
-            onClick = { onForgotPasswordClick(state.identifier.takeIf { it.contains('@') } ?: "") }
+            onClick = { onForgotPasswordClick(state.identifier) }
         ) {
             Text(text = "Forgot password?", color = MintAccent)
         }

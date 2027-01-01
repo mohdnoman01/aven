@@ -44,7 +44,10 @@ class AuthValidatorTest {
 
     @Test
     fun `identifier accepts email or lowercase-normalizable username`() {
-        assertEquals("Email or username is required.", AuthValidator.identifierError("  "))
+        assertEquals(
+            "Email, username, or phone is required.",
+            AuthValidator.identifierError("  ")
+        )
         assertNull(AuthValidator.identifierError("person@example.com"))
         assertEquals(
             "Enter a valid email address.",
@@ -54,6 +57,36 @@ class AuthValidatorTest {
         assertEquals(
             "Use 3-24 lowercase letters, numbers or underscores.",
             AuthValidator.identifierError("bad name")
+        )
+    }
+
+    @Test
+    fun `phone normalizes Indian numbers to E164`() {
+        assertEquals("+919876543210", AuthValidator.normalizePhone("9876543210"))
+        assertEquals("+919876543210", AuthValidator.normalizePhone("+91 98765 43210"))
+        assertEquals("+919876543210", AuthValidator.normalizePhone("09876543210"))
+        assertEquals("+919876543210", AuthValidator.normalizePhone("919876543210"))
+        assertEquals("+12025550123", AuthValidator.normalizePhone("+12025550123"))
+    }
+
+    @Test
+    fun `phone rejects implausible numbers`() {
+        assertEquals(null, AuthValidator.normalizePhone(""))
+        assertEquals(null, AuthValidator.normalizePhone("12345"))
+        assertEquals(
+            "Enter a valid phone number with country code (for example +91 98765 43210).",
+            AuthValidator.phoneError("12345")
+        )
+        assertNull(AuthValidator.phoneError("9876543210"))
+    }
+
+    @Test
+    fun `identifier treats ten digit Indian number as phone`() {
+        assertNull(AuthValidator.identifierError("9876543210"))
+        assertNull(AuthValidator.identifierError("dev_nomii"))
+        assertEquals(
+            "Use 3-24 lowercase letters, numbers or underscores.",
+            AuthValidator.identifierError("ab")
         )
     }
 

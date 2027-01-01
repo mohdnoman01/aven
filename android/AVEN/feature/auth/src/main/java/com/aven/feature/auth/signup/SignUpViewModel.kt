@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aven.core.common.result.Resource
 import com.aven.core.domain.usecase.auth.SignUpUseCase
+import com.aven.core.domain.usecase.auth.SignUpWithPhoneUseCase
+import com.aven.core.domain.validation.AuthValidator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -14,16 +16,21 @@ import kotlinx.coroutines.launch
 data class SignUpUiState(
     val username: String = "",
     val email: String = "",
+    val phone: String = "",
+    /** Phone-first by default; email signup stays as the fallback path. */
+    val useEmail: Boolean = false,
     val password: String = "",
     val confirmPassword: String = "",
     val isLoading: Boolean = false,
     val error: String? = null,
-    val registeredEmail: String? = null
+    val registeredEmail: String? = null,
+    val registeredPhone: String? = null
 )
 
 @HiltViewModel
 class SignUpViewModel @Inject constructor(
-    private val signUpUseCase: SignUpUseCase
+    private val signUpUseCase: SignUpUseCase,
+    private val signUpWithPhoneUseCase: SignUpWithPhoneUseCase
 ) : ViewModel() {
 
     var uiState by mutableStateOf(SignUpUiState())
@@ -35,6 +42,14 @@ class SignUpViewModel @Inject constructor(
 
     fun onEmailChange(email: String) {
         uiState = uiState.copy(email = email, error = null)
+    }
+
+    fun onPhoneChange(phone: String) {
+        uiState = uiState.copy(phone = phone, error = null)
+    }
+
+    fun setUseEmail(useEmail: Boolean) {
+        uiState = uiState.copy(useEmail = useEmail, error = null)
     }
 
     fun onPasswordChange(password: String) {
@@ -53,20 +68,38 @@ class SignUpViewModel @Inject constructor(
         }
         uiState = uiState.copy(isLoading = true, error = null)
         viewModelScope.launch {
-            when (val result = signUpUseCase(
-                email = uiState.email,
-                pass = uiState.password,
-                username = uiState.username
-            )) {
-                is Resource.Success -> uiState = uiState.copy(
-                    isLoading = false,
-                    registeredEmail = uiState.email.trim()
-                )
-                is Resource.Error -> uiState = uiState.copy(
-                    isLoading = false,
-                    error = result.error.message
-                )
-                Resource.Loading -> Unit
+            if (uiState.useEmail) {
+                when (val result = signUpUseCase(
+                    email = uiState.email,
+                    pass = uiState.password,
+                    username = uiState.username
+                )) {
+                    is Resource.Success -> uiState = uiState.copy(
+                        isLoading = false,
+                        registeredEmail = uiState.email.trim()
+                    )
+                    is Resource.Error -> uiState = uiState.copy(
+                        isLoading = false,
+                        error = result.error.message
+                    )
+                    Resource.Loading -> Unit
+                }
+            } else {
+                when (val result = signUpWithPhoneUseCase(
+                    phone = uiState.phone,
+                    pass = uiState.password,
+                    username = uiState.username
+                )) {
+                    is Resource.Success -> uiState = uiState.copy(
+                        isLoading = false,
+                        registeredPhone = AuthValidator.normalizePhone(uiState.phone)
+                    )
+                    is Resource.Error -> uiState = uiState.copy(
+                        isLoading = false,
+                        error = result.error.message
+                    )
+                    Resource.Loading -> Unit
+                }
             }
         }
     }

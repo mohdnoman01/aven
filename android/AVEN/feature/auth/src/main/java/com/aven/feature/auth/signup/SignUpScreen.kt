@@ -22,6 +22,7 @@ import com.aven.feature.auth.components.PasswordTextField
 fun SignUpScreen(
     onBack: () -> Unit,
     onRegistered: (String) -> Unit,
+    onPhoneOtpSent: (String) -> Unit,
     viewModel: SignUpViewModel = hiltViewModel()
 ) {
     val state = viewModel.uiState
@@ -29,10 +30,17 @@ fun SignUpScreen(
     LaunchedEffect(state.registeredEmail) {
         state.registeredEmail?.let(onRegistered)
     }
+    LaunchedEffect(state.registeredPhone) {
+        state.registeredPhone?.let(onPhoneOtpSent)
+    }
 
     AuthScaffold(
         title = "Create your account",
-        subtitle = "Choose a username and confirm your email.",
+        subtitle = if (state.useEmail) {
+            "Choose a username and confirm your email."
+        } else {
+            "Choose a username and confirm your phone number."
+        },
         onBack = onBack
     ) {
         AvenTextField(
@@ -43,14 +51,26 @@ fun SignUpScreen(
             supportingText = "3-24 lowercase letters, numbers or underscores."
         )
         Spacer(modifier = Modifier.height(12.dp))
-        AvenTextField(
-            value = state.email,
-            onValueChange = viewModel::onEmailChange,
-            label = "Email",
-            placeholder = "you@example.com",
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            autofillHint = "Email address"
-        )
+        if (state.useEmail) {
+            AvenTextField(
+                value = state.email,
+                onValueChange = viewModel::onEmailChange,
+                label = "Email",
+                placeholder = "you@example.com",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                autofillHint = "Email address"
+            )
+        } else {
+            AvenTextField(
+                value = state.phone,
+                onValueChange = viewModel::onPhoneChange,
+                label = "Phone number",
+                placeholder = "+91 98765 43210",
+                supportingText = "We will text a 6-digit code to this number.",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                autofillHint = "Phone number"
+            )
+        }
         Spacer(modifier = Modifier.height(12.dp))
         PasswordTextField(
             value = state.password,
@@ -70,11 +90,26 @@ fun SignUpScreen(
         AuthError(state.error)
         Spacer(modifier = Modifier.height(8.dp))
         AvenButton(
-            text = if (state.isLoading) "Creating account..." else "Create account",
+            text = when {
+                state.isLoading && !state.useEmail -> "Sending code..."
+                state.isLoading -> "Creating account..."
+                state.useEmail -> "Create account"
+                else -> "Send OTP"
+            },
             onClick = viewModel::signUp,
             enabled = !state.isLoading
         )
         Spacer(modifier = Modifier.height(8.dp))
+        TextButton(onClick = { viewModel.setUseEmail(!state.useEmail) }) {
+            Text(
+                text = if (state.useEmail) {
+                    "Sign up with phone instead"
+                } else {
+                    "Sign up with email instead"
+                },
+                color = MintAccent
+            )
+        }
         TextButton(onClick = onBack) {
             Text(text = "Already have an account? Sign in", color = MintAccent)
         }

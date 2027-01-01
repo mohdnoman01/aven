@@ -135,6 +135,27 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun `phone login signs in with the phone provider directly`() = runTest {
+        coEvery { dataSource.signInWithPhone("+919876543210", "password123") } returns user
+
+        val result = repository.login("+919876543210", "password123")
+
+        assertTrue(result is Resource.Success)
+        coVerify(exactly = 0) { dataSource.resolveLoginEmail(any()) }
+    }
+
+    @Test
+    fun `phone sign up stops when the username is taken`() = runTest {
+        coEvery { dataSource.isUsernameAvailable("aven_user") } returns false
+
+        val result = repository.signUpWithPhone("+919876543210", "password123", "aven_user")
+
+        assertTrue(result is Resource.Error)
+        assertEquals("That username is taken.", (result as Resource.Error).error.message)
+        coVerify(exactly = 0) { dataSource.signUpWithPhone(any(), any(), any()) }
+    }
+
+    @Test
     fun `auth errors are mapped to friendly messages`() = runTest {
         coEvery { dataSource.resolveLoginEmail("person@example.com") } returns "person@example.com"
         coEvery { dataSource.signIn(any(), any()) } throws SupabaseAuthException(

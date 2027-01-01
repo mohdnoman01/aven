@@ -30,7 +30,7 @@ fun ResetPasswordScreen(
     val state = viewModel.uiState
 
     LaunchedEffect(email) {
-        viewModel.setEmail(email)
+        viewModel.setIdentifier(email)
     }
     LaunchedEffect(state.isReset) {
         if (state.isReset) onResetComplete()
@@ -39,19 +39,28 @@ fun ResetPasswordScreen(
     AuthScaffold(
         title = "Reset password",
         subtitle = if (state.codeSent) {
-            "Enter the code sent to ${state.email} and choose a new password."
+            "Enter the code sent to ${state.identifier} and choose a new password."
         } else {
-            "We will email a 6-digit reset code."
+            "We will send a 6-digit reset code to your email or phone."
         },
         onBack = onBack
     ) {
         if (!state.codeSent) {
             AvenTextField(
-                value = state.email,
-                onValueChange = viewModel::onEmailChange,
-                label = "Email",
-                placeholder = "you@example.com",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                value = state.identifier,
+                onValueChange = viewModel::onIdentifierChange,
+                label = "Email or phone",
+                placeholder = "you@example.com or +91 98765 43210",
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (
+                        state.identifier.isNotBlank() && !state.identifier.contains('@')
+                    ) {
+                        KeyboardType.Phone
+                    } else {
+                        KeyboardType.Email
+                    }
+                ),
+                autofillHint = "Email or phone number"
             )
             AuthError(state.error)
             Spacer(modifier = Modifier.height(8.dp))

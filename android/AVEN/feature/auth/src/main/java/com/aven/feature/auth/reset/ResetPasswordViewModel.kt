@@ -7,13 +7,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aven.core.common.result.Resource
 import com.aven.core.domain.usecase.auth.RequestPasswordResetUseCase
+import com.aven.core.domain.usecase.auth.RequestPhonePasswordResetUseCase
 import com.aven.core.domain.usecase.auth.ResetPasswordUseCase
+import com.aven.core.domain.usecase.auth.ResetPhonePasswordUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 data class ResetPasswordUiState(
-    val email: String = "",
+    /** Email address or phone number, depending on the account type. */
+    val identifier: String = "",
     val code: String = "",
     val newPassword: String = "",
     val confirmPassword: String = "",
@@ -27,20 +30,22 @@ data class ResetPasswordUiState(
 @HiltViewModel
 class ResetPasswordViewModel @Inject constructor(
     private val requestPasswordResetUseCase: RequestPasswordResetUseCase,
-    private val resetPasswordUseCase: ResetPasswordUseCase
+    private val resetPasswordUseCase: ResetPasswordUseCase,
+    private val requestPhonePasswordResetUseCase: RequestPhonePasswordResetUseCase,
+    private val resetPhonePasswordUseCase: ResetPhonePasswordUseCase
 ) : ViewModel() {
 
     var uiState by mutableStateOf(ResetPasswordUiState())
         private set
 
-    fun setEmail(email: String) {
-        if (uiState.email.isBlank()) {
-            uiState = uiState.copy(email = email)
+    fun setIdentifier(identifier: String) {
+        if (uiState.identifier.isBlank()) {
+            uiState = uiState.copy(identifier = identifier)
         }
     }
 
-    fun onEmailChange(email: String) {
-        uiState = uiState.copy(email = email, error = null)
+    fun onIdentifierChange(identifier: String) {
+        uiState = uiState.copy(identifier = identifier, error = null)
     }
 
     fun onCodeChange(code: String) {
@@ -59,11 +64,21 @@ class ResetPasswordViewModel @Inject constructor(
         if (uiState.isLoading) return
         uiState = uiState.copy(isLoading = true, error = null, message = null)
         viewModelScope.launch {
-            when (val result = requestPasswordResetUseCase(uiState.email)) {
+            val isEmail = uiState.identifier.contains('@')
+            val result = if (isEmail) {
+                requestPasswordResetUseCase(uiState.identifier)
+            } else {
+                requestPhonePasswordResetUseCase(uiState.identifier)
+            }
+            when (result) {
                 is Resource.Success -> uiState = uiState.copy(
                     isLoading = false,
                     codeSent = true,
-                    message = "If that email exists, a reset code is on its way."
+                    message = if (isEmail) {
+                        "If that email exists, a reset code is on its way."
+                    } else {
+                        "If that number exists, a reset code is on its way."
+                    }
                 )
                 is Resource.Error -> uiState = uiState.copy(
                     isLoading = false,
@@ -82,11 +97,20 @@ class ResetPasswordViewModel @Inject constructor(
         }
         uiState = uiState.copy(isLoading = true, error = null)
         viewModelScope.launch {
-            when (val result = resetPasswordUseCase(
-                email = uiState.email,
-                code = uiState.code,
-                newPassword = uiState.newPassword
-            )) {
+            val result = if (uiState.identifier.contains('@')) {
+                resetPasswordUseCase(
+                    email = uiState.identifier,
+                    code = uiState.code,
+                    newPassword = uiState.newPassword
+                )
+            } else {
+                resetPhonePasswordUseCase(
+                    phone = uiState.identifier,
+                    code = uiState.code,
+                    newPassword = uiState.newPassword
+                )
+            }
+            when (result) {
                 is Resource.Success -> uiState = uiState.copy(isLoading = false, isReset = true)
                 is Resource.Error -> uiState = uiState.copy(
                     isLoading = false,

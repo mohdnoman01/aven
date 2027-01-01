@@ -10,6 +10,10 @@ sealed class NavigationDestination(val route: String) {
         const val ARG_EMAIL = "email"
         fun createRoute(email: String): String = "verify-email/${Uri.encode(email)}"
     }
+    data object VerifyPhone : NavigationDestination("verify-phone/{phone}") {
+        const val ARG_PHONE = "phone"
+        fun createRoute(phone: String): String = "verify-phone/${Uri.encode(phone)}"
+    }
     data object ResetPassword : NavigationDestination("reset-password?email={email}") {
         const val ARG_EMAIL = "email"
         fun createRoute(email: String): String =

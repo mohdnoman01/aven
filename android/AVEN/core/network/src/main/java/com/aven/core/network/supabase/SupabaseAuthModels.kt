@@ -40,5 +40,7 @@ internal fun UserInfo.toSupabaseUser(): SupabaseUser = SupabaseUser(
     id = id,
     email = email,
     username = (userMetadata?.get("username") as? JsonPrimitive)?.contentOrNull,
-    isEmailVerified = emailConfirmedAt != null
+    // Phone signups confirm phone_confirmed_at instead of email; either one
+    // means the account identity is verified (field name kept for callers).
+    isEmailVerified = emailConfirmedAt != null || phoneConfirmedAt != null
 )

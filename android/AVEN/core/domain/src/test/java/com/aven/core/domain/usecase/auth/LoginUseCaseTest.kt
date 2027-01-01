@@ -43,6 +43,21 @@ class LoginUseCaseTest {
         override suspend fun resetPassword(email: String, code: String, newPassword: String): Resource<Unit> =
             Resource.Success(Unit)
 
+        override suspend fun signUpWithPhone(phone: String, pass: String, username: String): Resource<Unit> =
+            Resource.Success(Unit)
+
+        override suspend fun verifyPhoneOtp(phone: String, code: String): Resource<User> =
+            Resource.Success(User(id = "1", username = "dev_nomii", email = ""))
+
+        override suspend fun resendPhoneOtp(phone: String): Resource<Unit> =
+            Resource.Success(Unit)
+
+        override suspend fun requestPhonePasswordReset(phone: String): Resource<Unit> =
+            Resource.Success(Unit)
+
+        override suspend fun resetPhonePassword(phone: String, code: String, newPassword: String): Resource<Unit> =
+            Resource.Success(Unit)
+
         override suspend fun logout(): Resource<Unit> = Resource.Success(Unit)
         override suspend fun deleteAccount(): Resource<Unit> = Resource.Success(Unit)
         override suspend fun retrySessionRestore(): Resource<Unit> = Resource.Success(Unit)
@@ -63,6 +78,14 @@ class LoginUseCaseTest {
         val result = LoginUseCase(repo)("  dev@example.com ", "password123")
         assertTrue(result is Resource.Success)
         assertEquals("dev@example.com", repo.loginIdentifier)
+    }
+
+    @Test
+    fun `bare Indian phone number is normalized to E164`() = runBlocking {
+        val repo = FakeAuthRepository()
+        val result = LoginUseCase(repo)("9876543210", "password123")
+        assertTrue(result is Resource.Success)
+        assertEquals("+919876543210", repo.loginIdentifier)
     }
 
     @Test
