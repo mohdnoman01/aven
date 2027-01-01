@@ -11,6 +11,7 @@ import io.github.jan.supabase.gotrue.Auth
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
+import io.ktor.client.engine.okhttp.OkHttp
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 
@@ -31,6 +32,9 @@ object NetworkModule {
             supabaseUrl = url,
             supabaseKey = anonKey,
         ) {
+            // OkHttp engine: CIO failed TLS-stage requests on real-device
+            // carrier networks (repeated "Could not reach the server").
+            httpEngine = OkHttp.create()
             install(Auth) {
                 autoLoadFromStorage = true
                 alwaysAutoRefresh = true

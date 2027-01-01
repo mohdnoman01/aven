@@ -65,7 +65,10 @@ dependencies {
     implementation(libs.supabase.postgrest)
     implementation(libs.supabase.realtime)
     implementation(libs.supabase.storage)
-    implementation(libs.ktor.client.cio)
+    // OkHttp engine (not CIO): CIO timed out on real-device carrier TLS
+    // paths ("Could not reach the server" on sign-in) while ping/DNS and
+    // the same host from PC worked. OkHttp uses the platform TLS stack.
+    api(libs.ktor.client.okhttp)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

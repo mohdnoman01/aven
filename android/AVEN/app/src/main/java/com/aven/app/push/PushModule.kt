@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.ktor.client.engine.okhttp.OkHttp
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.gotrue.Auth
 import io.github.jan.supabase.postgrest.Postgrest
@@ -27,6 +28,8 @@ object PushModule {
             supabaseUrl = NetworkBuildConfig.SUPABASE_URL,
             supabaseKey = NetworkBuildConfig.SUPABASE_ANON_KEY
         ) {
+            // Same OkHttp engine as the main client (CIO failed on device TLS).
+            httpEngine = OkHttp.create()
             install(Auth)
             install(Postgrest)
             install(Realtime)
