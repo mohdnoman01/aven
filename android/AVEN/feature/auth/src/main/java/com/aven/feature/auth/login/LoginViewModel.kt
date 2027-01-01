@@ -12,7 +12,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 data class LoginUiState(
-    val email: String = "",
+    val identifier: String = "",
     val password: String = "",
     val isLoading: Boolean = false,
     val error: String? = null
@@ -26,8 +26,8 @@ class LoginViewModel @Inject constructor(
     var uiState by mutableStateOf(LoginUiState())
         private set
 
-    fun onEmailChange(email: String) {
-        uiState = uiState.copy(email = email, error = null)
+    fun onIdentifierChange(identifier: String) {
+        uiState = uiState.copy(identifier = identifier, error = null)
     }
 
     fun onPasswordChange(password: String) {
@@ -38,7 +38,7 @@ class LoginViewModel @Inject constructor(
         if (uiState.isLoading) return
         uiState = uiState.copy(isLoading = true, error = null)
         viewModelScope.launch {
-            when (val result = loginUseCase(uiState.email, uiState.password)) {
+            when (val result = loginUseCase(uiState.identifier, uiState.password)) {
                 is Resource.Success -> uiState = uiState.copy(isLoading = false)
                 is Resource.Error -> uiState = uiState.copy(
                     isLoading = false,

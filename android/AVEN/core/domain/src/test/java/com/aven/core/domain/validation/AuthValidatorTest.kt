@@ -43,6 +43,21 @@ class AuthValidatorTest {
     }
 
     @Test
+    fun `identifier accepts email or lowercase-normalizable username`() {
+        assertEquals("Email or username is required.", AuthValidator.identifierError("  "))
+        assertNull(AuthValidator.identifierError("person@example.com"))
+        assertEquals(
+            "Enter a valid email address.",
+            AuthValidator.identifierError("person@nodot")
+        )
+        assertNull(AuthValidator.identifierError("Dev_Nomii"))
+        assertEquals(
+            "Use 3-24 lowercase letters, numbers or underscores.",
+            AuthValidator.identifierError("bad name")
+        )
+    }
+
+    @Test
     fun `otp requires exactly six digits`() {
         assertEquals("Enter the 6-digit code.", AuthValidator.otpError("12345"))
         assertEquals("Enter the 6-digit code.", AuthValidator.otpError("abcdef"))

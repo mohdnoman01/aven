@@ -12,7 +12,10 @@ import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 
 class SupabaseAuthDataSource @Inject constructor(
@@ -32,6 +35,26 @@ class SupabaseAuthDataSource @Inject constructor(
                 }
                 currentUser()
             }
+        }
+    }
+
+    /**
+     * Resolves a login identifier to the email Supabase Auth expects.
+     * Emails pass through; usernames go through the resolve_login_email RPC
+     * (SECURITY DEFINER, joins profiles -> auth.users). Returns null when
+     * the username does not exist.
+     */
+    suspend fun resolveLoginEmail(identifier: String): String? {
+        val value = identifier.trim()
+        if (value.contains('@')) return value
+        return authCall {
+            val json = supabaseClient.postgrest.rpc(
+                function = "resolve_login_email",
+                parameters = buildJsonObject {
+                    put("p_identifier", value.lowercase())
+                }
+            ).decodeAs<JsonElement>()
+            (json as? JsonPrimitive)?.contentOrNull
         }
     }
 

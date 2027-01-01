@@ -188,3 +188,10 @@ Status: IMPLEMENTED + TESTED locally (Android build/test/lint green). NOT VERIFI
 - Autofill: Email/Password/NewPassword hints via KeyboardType + semantics (Compose 1.6 lacks autofillType property; proper AutofillType lands with Compose upgrade; app never stores credentials).
 - Network: getRooms/getConversations reads retry transient failures; login verified on physical device (5.9s on flaky 4G).
 - Tests: HomeViewModelTest (4) added; full Android suite green. SQL suite unchanged this session (148/148 prior run).
+
+## 2027-01-01 update: device login fix + username login
+
+- Network: Ktor CIO engine timed out on physical-device carrier TLS (login failed while ping worked); both Supabase clients now use OkHttp engine. Device sign-in verified ok (658ms).
+- Profile on device: username dev_nomii, bio Founder saved + verified on @dev_nomii profile screen.
+- Username login: migration 20261228000800_username_login.sql adds resolve_login_email (username -> auth email; email passes through). Android login field accepts email or username; unknown username returns generic incorrect-credentials error. SQL tests 153/153 PASS locally. Remote push PENDING owner (supabase db push).
+- Tradeoff noted: resolve RPC reveals email for a known public username; passwords never exposed. Phone-only accounts use phone+password (next phase).

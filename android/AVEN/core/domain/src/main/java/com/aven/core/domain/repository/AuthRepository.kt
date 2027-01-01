@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.Flow
 interface AuthRepository {
     val authState: Flow<AuthState>
 
-    suspend fun login(email: String, pass: String): Resource<User>
+    /** Accepts an email, a username, or (later) a phone number as identifier. */
+    suspend fun login(identifier: String, pass: String): Resource<User>
     suspend fun signUp(email: String, pass: String, username: String): Resource<User>
     suspend fun verifyEmailOtp(email: String, code: String): Resource<User>
     suspend fun resendVerificationEmail(email: String): Resource<Unit>

@@ -89,12 +89,37 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `login returns success with the mapped user`() = runTest {
+        coEvery { dataSource.resolveLoginEmail("person@example.com") } returns "person@example.com"
         coEvery { dataSource.signIn("person@example.com", "password123") } returns user
 
         val result = repository.login("person@example.com", "password123")
 
         assertTrue(result is Resource.Success)
         assertEquals("aven_user", (result as Resource.Success).data.username)
+    }
+
+    @Test
+    fun `username login resolves the email before signing in`() = runTest {
+        coEvery { dataSource.resolveLoginEmail("aven_user") } returns "person@example.com"
+        coEvery { dataSource.signIn("person@example.com", "password123") } returns user
+
+        val result = repository.login("aven_user", "password123")
+
+        assertTrue(result is Resource.Success)
+    }
+
+    @Test
+    fun `unknown username fails generically without a sign-in attempt`() = runTest {
+        coEvery { dataSource.resolveLoginEmail("ghost_user") } returns null
+
+        val result = repository.login("ghost_user", "password123")
+
+        assertTrue(result is Resource.Error)
+        assertEquals(
+            "Incorrect email, username, or password.",
+            (result as Resource.Error).error.message
+        )
+        coVerify(exactly = 0) { dataSource.signIn(any(), any()) }
     }
 
     @Test
@@ -111,6 +136,7 @@ class AuthRepositoryImplTest {
 
     @Test
     fun `auth errors are mapped to friendly messages`() = runTest {
+        coEvery { dataSource.resolveLoginEmail("person@example.com") } returns "person@example.com"
         coEvery { dataSource.signIn(any(), any()) } throws SupabaseAuthException(
             serverMessage = "Invalid login credentials",
             message = "Invalid login credentials"

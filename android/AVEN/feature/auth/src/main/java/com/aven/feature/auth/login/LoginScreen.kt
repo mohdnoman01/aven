@@ -31,12 +31,12 @@ fun LoginScreen(
         subtitle = "Sign in to find your people."
     ) {
         AvenTextField(
-            value = state.email,
-            onValueChange = viewModel::onEmailChange,
-            label = "Email",
-            placeholder = "you@example.com",
+            value = state.identifier,
+            onValueChange = viewModel::onIdentifierChange,
+            label = "Email, username, or phone",
+            placeholder = "Email, @username, or phone",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-            autofillHint = "Email address"
+            autofillHint = "Email or username"
         )
         Spacer(modifier = Modifier.height(12.dp))
         PasswordTextField(
@@ -53,12 +53,14 @@ fun LoginScreen(
             enabled = !state.isLoading
         )
         Spacer(modifier = Modifier.height(8.dp))
-        TextButton(onClick = { onForgotPasswordClick(state.email) }) {
+        TextButton(
+            onClick = { onForgotPasswordClick(state.identifier.takeIf { it.contains('@') } ?: "") }
+        ) {
             Text(text = "Forgot password?", color = MintAccent)
         }
         TextButton(
-            onClick = { onVerifyEmailClick(state.email) },
-            enabled = state.email.isNotBlank()
+            onClick = { onVerifyEmailClick(state.identifier) },
+            enabled = state.identifier.contains('@')
         ) {
             Text(text = "Need to verify your email?", color = MintAccent)
         }

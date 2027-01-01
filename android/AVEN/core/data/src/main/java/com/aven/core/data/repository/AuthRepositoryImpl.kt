@@ -36,8 +36,21 @@ class AuthRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun login(email: String, pass: String): Resource<User> = call {
-        dataSource.signIn(email, pass).toDomain()
+    override suspend fun login(identifier: String, pass: String): Resource<User> {
+        val email = try {
+            dataSource.resolveLoginEmail(identifier)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return Resource.Error(e.toAppError())
+        }
+        if (email.isNullOrBlank()) {
+            // Generic message: never reveal whether the identifier exists.
+            return Resource.Error(
+                AppError.ValidationError("Incorrect email, username, or password.")
+            )
+        }
+        return call { dataSource.signIn(email, pass).toDomain() }
     }
 
     override suspend fun signUp(

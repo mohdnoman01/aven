@@ -13,6 +13,15 @@ object AuthValidator {
         else -> null
     }
 
+    fun identifierError(identifier: String): String? {
+        val value = identifier.trim()
+        return when {
+            value.isBlank() -> "Email or username is required."
+            value.contains('@') -> emailError(value)
+            else -> usernameError(value.lowercase())
+        }
+    }
+
     fun passwordError(password: String): String? = when {
         password.length < MIN_PASSWORD_LENGTH ->
             "Password must be at least $MIN_PASSWORD_LENGTH characters."

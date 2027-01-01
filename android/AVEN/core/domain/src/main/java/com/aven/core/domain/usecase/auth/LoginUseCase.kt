@@ -8,13 +8,15 @@ import com.aven.core.model.User
 import javax.inject.Inject
 
 class LoginUseCase @Inject constructor(private val repository: AuthRepository) {
-    suspend operator fun invoke(email: String, pass: String): Resource<User> {
-        AuthValidator.emailError(email)?.let {
+    suspend operator fun invoke(identifier: String, pass: String): Resource<User> {
+        AuthValidator.identifierError(identifier)?.let {
             return Resource.Error(AppError.ValidationError(it))
         }
         AuthValidator.passwordError(pass)?.let {
             return Resource.Error(AppError.ValidationError(it))
         }
-        return repository.login(email.trim(), pass)
+        val trimmed = identifier.trim()
+        val normalized = if (trimmed.contains('@')) trimmed else trimmed.lowercase()
+        return repository.login(normalized, pass)
     }
 }
