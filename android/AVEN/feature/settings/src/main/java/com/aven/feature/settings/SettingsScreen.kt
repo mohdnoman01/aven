@@ -335,11 +335,31 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 Text(message, style = MaterialTheme.typography.bodyMedium, color = if (update.isNewer) MintAccent else TextSecondary)
             }
-            if (update.isNewer && !update.releaseUrl.isNullOrBlank()) {
+            if (update.isNewer && !update.apkUrl.isNullOrBlank()) {
                 Spacer(Modifier.height(12.dp))
-                AvenButton(text = "Download update", onClick = {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
-                })
+                when {
+                    update.downloadProgress in 0..100 -> {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { update.downloadProgress / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "Downloading… ${update.downloadProgress}%",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    update.downloadProgress == 101 -> {
+                        AvenButton(text = "Install update", onClick = { updateViewModel.installDownloaded() })
+                    }
+                    update.downloadFailed -> {
+                        AvenButton(text = "Retry download", onClick = { updateViewModel.downloadAndInstall() })
+                    }
+                    else -> {
+                        AvenButton(text = "Download update", onClick = { updateViewModel.downloadAndInstall() })
+                    }
+                }
             }
 
             Spacer(Modifier.height(20.dp))

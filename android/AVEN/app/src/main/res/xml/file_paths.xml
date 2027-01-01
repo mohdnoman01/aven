@@ -2,4 +2,5 @@
 <paths>
     <cache-path name="camera_cache" path="camera/" />
     <cache-path name="shared_cache" path="shared/" />
+    <cache-path name="updates_cache" path="updates/" />
 </paths>

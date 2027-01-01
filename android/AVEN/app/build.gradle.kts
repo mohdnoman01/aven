@@ -20,8 +20,8 @@ android {
         applicationId = "com.aven.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.0.0-beta.5"
+        versionCode = 7
+        versionName = "1.0.0-beta.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -129,6 +129,7 @@ dependencies {
     implementation(libs.androidx.ui)
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
+    debugImplementation(libs.androidx.ui.tooling)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.navigation.compose)
 
